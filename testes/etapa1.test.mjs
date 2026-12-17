@@ -1,0 +1,179 @@
+// Teste local com o SQLite real e um substituto HTTP da Anthropic. Execute após dotnet build.
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { setTimeout as esperar } from 'node:timers/promises'
+
+async function ouvir(servidor) {
+  servidor.listen(0, '127.0.0.1')
+  await once(servidor, 'listening')
+  return 'http://127.0.0.1:' + servidor.address().port
+}
+
+async function iniciarApi(pasta, provedor) {
+  const reserva = createServer()
+  const url = await ouvir(reserva)
+  await new Promise(resolve => reserva.close(resolve))
+  const processo = spawn('dotnet', ['bin/Debug/net10.0/DoceControle.dll'], {
+    cwd: new URL('../backend/DoceControle.Api/', import.meta.url),
+    windowsHide: true,
+    env: {
+      ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: url,
+      Hospedagem__Local: 'true', Hospedagem__AbrirNavegador: 'false',
+      Dados__Pasta: pasta, ConnectionStrings__Padrao: '',
+      ANTHROPIC_BASE_URL: provedor, ANTHROPIC_API_KEY: '', IA__ChaveApi: randomUUID(),
+      IA__LimiteDiarioGratuito: '2', IA__TempoLimiteSegundos: '5',
+    },
+  })
+  let log = ''
+  for (const canal of [processo.stdout, processo.stderr]) canal.on('data', dados => { log += dados })
+  const encerrar = async () => {
+    if (processo.exitCode !== null || processo.signalCode !== null) return
+    const fim = once(processo, 'exit')
+    processo.kill()
+    await fim
+  }
+  for (let i = 0; i < 150 && processo.exitCode === null; i++) {
+    if ((await fetch(url + '/saude').catch(() => null))?.ok) return { url, encerrar }
+    await esperar(200)
+  }
+  await encerrar()
+  throw new Error('API indisponível. Confira o build. ' + log.slice(-1000))
+}
+
+test('Etapa 1 com base descartável', async t => {
+  const raiz = await realpath(tmpdir())
+  const pasta = await mkdtemp(join(raiz, 'DoceControle-teste-'))
+  const pedidos = []
+  const ia = createServer(async (req, res) => {
+    let dados = ''
+    for await (const parte of req) dados += parte
+    pedidos.push(JSON.parse(dados))
+    const texto = JSON.stringify({
+      limiteCarboDia: 140, metaProteinaDia: null, jejumMaxHoras: 3.5, observacao: null,
+      refeicoes: [{ nome: ' Almoço ', horario: '25:30', limiteCarbo: 70 }],
+    })
+    res.writeHead(200, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify({
+      id: 'msg_teste', type: 'message', role: 'assistant', model: 'claude-opus-5-5',
+      content: [{ type: 'text', text: texto }], stop_reason: 'end_turn', stop_sequence: null,
+      usage: { input_tokens: 20, output_tokens: 50 },
+    }))
+  })
+  let api
+  t.after(async () => {
+    await api?.encerrar()
+    ia.close()
+    if (dirname(await realpath(pasta)) === raiz) await rm(pasta, { recursive: true, maxRetries: 3 })
+  })
+  const provedor = await ouvir(ia)
+  api = await iniciarApi(pasta, provedor)
+  let cookie = ''
+  async function chamar(metodo, rota, dados, status = 200) {
+    const resposta = await fetch(api.url + '/api' + rota, {
+      method: metodo, headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify(dados),
+    })
+    const texto = await resposta.text()
+    assert.equal(resposta.status, status, metodo + ' ' + rota + ' ' + texto.slice(0, 250))
+    const sessao = resposta.headers.get('set-cookie')
+    if (sessao) {
+      assert.match(sessao, /httponly/i)
+      cookie = sessao.split(';')[0]
+    }
+    return texto ? JSON.parse(texto) : null
+  }
+
+  const conta = { nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true }
+  const dia = '2025-01-02'
+  const metas = {
+    hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60, jejumMaxMin: 90,
+    refeicoes: [{ nome: 'Jantar', horario: '19:00' }, { nome: 'Café', horario: '07:00' }, { nome: 'Almoço', horario: '12:00' }],
+  }
+  const jejum = hora => chamar('GET', '/jejum?agora=' + dia + 'T' + hora)
+  await t.test('cadastro, consentimento obrigatório e sessão', async () => {
+    await chamar('GET', '/conta', undefined, 401)
+    await chamar('POST', '/conta/cadastro', { ...conta, consentimentoDadosSaude: false }, 400)
+    await chamar('POST', '/conta/cadastro', conta)
+    assert.equal((await chamar('GET', '/conta')).temPlanoAlimentar, false)
+    assert.equal((await jejum('09:00')).estado, 'SemLimite')
+    assert.equal((await chamar('GET', '/dia?data=' + dia)).planoAlimentar, null)
+  })
+  await t.test('metas manuais, divisão, vigência e validações', async () => {
+    await chamar('PUT', '/metas', { ...metas, hoje: '2025-01-01', limiteCarboDia: 90 })
+    await chamar('PUT', '/metas', { ...metas, limiteCarboDia: 120 })
+    const plano = await chamar('PUT', '/metas', metas)
+    assert.deepEqual(plano.refeicoes.map(r => r.limiteCarbo), [33.6, 33.6, 33.6])
+    assert.equal(plano.refeicoes[0].nome, 'Café')
+    assert.equal(plano.refeicoes[0].metaProteina, 20)
+    await chamar('PUT', '/metas', { ...metas, divisaoPersonalizada: true,
+      refeicoes: metas.refeicoes.map(r => ({ ...r, limiteCarbo: 40 })) }, 400)
+    await chamar('PUT', '/metas', { ...metas, refeicoes: [...metas.refeicoes, { nome: 'cafe', horario: '10:00' }] }, 400)
+    assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
+    assert.equal((await jejum('08:30')).estado, 'Contando')
+    assert.equal((await jejum('08:31')).estado, 'Excedido')
+  })
+  await t.test('porções, nutrientes, histórico, relatório e jejum após edição e exclusão', async () => {
+    const [arroz] = await chamar('GET', '/alimentos?busca=arroz%20branco')
+    const refeicao = { dataHora: dia + 'T09:00', refeicao: 'Café', itens: [{ alimentoId: arroz.id, quantidadeG: 100 }] }
+    const { registro } = await chamar('POST', '/refeicoes', refeicao)
+    assert.equal(registro.totalCarbo, arroz.carboPor100g)
+    assert.equal((await jejum('09:10')).minutos, 10)
+    const painel = await chamar('GET', '/dia?data=' + dia)
+    assert.match(painel.avisoOrientacao, /nutricionista ou médico/)
+    assert.ok(painel.refeicoes[1].exemplos.length > 0)
+    for (const r of painel.refeicoes) assert.ok(r.exemplos.every(e => e.carbo <= r.carboRestante))
+    const periodo = '?dias=2&ate=' + dia
+    const relatorio = await chamar('GET', '/relatorio' + periodo)
+    assert.deepEqual(relatorio.dias, await chamar('GET', '/historico' + periodo))
+    assert.deepEqual(relatorio.dias.map(d => d.carboLimite), [90, 101])
+    assert.doesNotMatch(JSON.stringify([relatorio, painel]), /glicemia|lembrete|prescricao|medicoes/i)
+    await chamar('PUT', '/refeicoes/' + registro.id, { ...refeicao, refeicao: 'Jantar', dataHora: dia + 'T19:00' })
+    assert.equal((await jejum('20:00')).estado, 'Encerrado')
+    await chamar('DELETE', '/refeicoes/' + registro.id)
+    assert.equal((await jejum('20:00')).estado, 'Excedido')
+  })
+  await t.test('documento, confirmação por envio, consentimento, cota de IA e revisão antes de salvar', async () => {
+    const rota = '/ia/plano-alimentar'
+    const pdf = { arquivoBase64: Buffer.from('%PDF-1.4\nTeste local').toString('base64'), confirmaEnvio: true }
+    await chamar('POST', rota, pdf, 403)
+    await chamar('PUT', '/conta/consentimento-ia', { consentir: true })
+    await chamar('POST', rota, { ...pdf, confirmaEnvio: false }, 400)
+    await chamar('POST', rota, { ...pdf, arquivoBase64: 'invalido' }, 400)
+    assert.equal(pedidos.length, 0)
+    const resultado = await chamar('POST', rota, pdf)
+    assert.equal(resultado.usosRestantes, 1)
+    assert.equal(resultado.leitura.jejumMaxMin, 210)
+    assert.equal(resultado.leitura.refeicoes[0].horario, null)
+    assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
+    assert.doesNotMatch(JSON.stringify(pedidos[0]), /glicemia|insulina|diabetes|lembretes/i)
+    assert.ok(pedidos[0].output_config.format.schema.properties.refeicoes)
+    const jpeg = Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64')
+    await chamar('POST', rota, { ...pdf, arquivoBase64: jpeg })
+    await chamar('POST', rota, pdf, 429)
+    assert.equal(pedidos.length, 2)
+    await chamar('PUT', '/conta/consentimento-ia', { consentir: false })
+    await chamar('POST', rota, pdf, 403)
+  })
+  await t.test('persistência de cookie, metas e cota após reinício, saída e novo login', async () => {
+    await api.encerrar()
+    api = await iniciarApi(pasta, provedor)
+    const usuario = await chamar('GET', '/conta')
+    assert.equal(usuario.temPlanoAlimentar, true)
+    assert.equal(usuario.ia.usosHoje, 2)
+    assert.equal(usuario.ia.consentida, false)
+    await chamar('POST', '/conta/sair')
+    await chamar('GET', '/conta', undefined, 401)
+    await chamar('POST', '/conta/entrar', { email: conta.email, senha: conta.senha })
+    assert.equal((await chamar('GET', '/conta')).email, conta.email)
+    for (const rota of ['/lembretes', '/prescricao']) await chamar('GET', rota, undefined, 404)
+    for (const rota of ['/glicemias', '/ia/prescricao']) await chamar('POST', rota, {}, 404)
+    await chamar('POST', '/conta/excluir', { senha: conta.senha })
+    await chamar('GET', '/conta', undefined, 401)
+  })
+})
