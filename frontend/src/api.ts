@@ -97,6 +97,7 @@ export interface NovoAlimento {
 }
 
 export interface PropostaAlimento {
+  caloriasPor100g: number | null
   nome: string
   categoria: string
   carboPor100g: number | null

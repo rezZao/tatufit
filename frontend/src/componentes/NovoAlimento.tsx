@@ -51,7 +51,7 @@ export function NovoAlimento({
     setCategoria(p.categoria)
     setCarbo(p.carboPor100g === null ? '' : String(p.carboPor100g))
     setProteina(p.proteinaPor100g === null ? '' : String(p.proteinaPor100g))
-    setKcal('')
+    setKcal(String(p.caloriasPor100g ?? ''))
     setGordura(p.gorduraPor100g === null ? '' : String(p.gorduraPor100g))
     setPorcaoG(String(p.porcaoPadraoG))
     setPorcaoDescricao(p.porcaoDescricao)

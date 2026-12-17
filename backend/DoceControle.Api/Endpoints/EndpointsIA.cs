@@ -232,7 +232,8 @@ public static class EndpointsIA
             Numero(estimado.CarboPor100g, 100), Numero(estimado.ProteinaPor100g, 100), Numero(estimado.GorduraPor100g, 100),
             Numero(estimado.PorcaoPadraoG, 2000) is > 0 and var porcao ? porcao : 100,
             Limpo(estimado.PorcaoDescricao, 40, "1 porção"), OrigemAlimento.IA, null,
-            string.IsNullOrWhiteSpace(estimado.Observacao) ? null : Limpo(estimado.Observacao, 300));
+            string.IsNullOrWhiteSpace(estimado.Observacao) ? null : Limpo(estimado.Observacao, 300),
+            estimado.CaloriasPor100g is >= 0 and <= 1000 ? estimado.CaloriasPor100g : null);
         return Results.Ok(new AlimentoEstimadoDto(proposta, restantes));
     }
 

@@ -27,7 +27,7 @@ async function iniciarApi(pasta, provedor) {
       ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: url,
       Hospedagem__Local: 'true', Hospedagem__AbrirNavegador: 'false',
       Dados__Pasta: pasta, ConnectionStrings__Padrao: '',
-      ANTHROPIC_BASE_URL: provedor, ANTHROPIC_API_KEY: '', IA__ChaveApi: randomUUID(),
+      CodigoBarras__UrlBase: provedor + '/', ANTHROPIC_BASE_URL: provedor, ANTHROPIC_API_KEY: '', IA__ChaveApi: randomUUID(),
       IA__LimiteDiarioGratuito: '2', IA__TempoLimiteSegundos: '5',
     },
   })
@@ -52,6 +52,11 @@ test('TatuFit com base descartável', async t => {
   const pasta = await mkdtemp(join(raiz, 'DoceControle-teste-'))
   const pedidos = []
   const ia = createServer(async (req, res) => {
+    if (req.url.startsWith('/api/v2/product/')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ product: { product_name: 'Teste', nutriments: { 'energy-kcal_100g': 183 } } }))
+      return
+    }
     let dados = ''
     for await (const parte of req) dados += parte
     pedidos.push(JSON.parse(dados))
@@ -103,6 +108,8 @@ test('TatuFit com base descartável', async t => {
     assert.equal((await chamar('GET', '/dia?data=' + dia)).planoAlimentar, null)
   })
   await t.test('calorias sem limite de carboidratos e alimento com kcal do rótulo', async () => {
+    const codigo = await chamar('GET', '/alimentos/codigo/7894900011517')
+    assert.equal(codigo.proposta.caloriasPor100g, 183)
     const hoje = '2024-12-31'
     const base = { ...metas, hoje, limiteCarboDia: null }
     await chamar('PUT', '/metas', base, 400)

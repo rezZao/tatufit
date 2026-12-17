@@ -70,15 +70,19 @@ export function ResumoPeriodo({ dias }: { dias: DiaHistorico[] }) {
         </dd>
       </div>
       <div>
+        <dt>Média de calorias por dia registrado</dt>
+        <dd>{comRegistro.length ? fmt(comRegistro.reduce((s, d) => s + d.caloriasConsumidas, 0) / comRegistro.length) + ' kcal' : '—'}</dd>
+      </div>
+      <div>
         <dt>Média de carboidratos por dia registrado</dt>
         <dd>{mediaCarbo === null ? '—' : gramas(mediaCarbo)}</dd>
       </div>
-      <div>
-        <dt>Dias acima do limite</dt>
+      {comLimite.length > 0 && <div>
+        <dt>Dias acima do limite de carboidratos</dt>
         <dd>
           {comLimite.filter((d) => d.limiteUltrapassado).length} de {comLimite.length}
         </dd>
-      </div>
+      </div>}
     </dl>
   )
 }
@@ -116,7 +120,7 @@ export function Historico() {
           </section>
           <p>
             <Link className="botao botao-secundario" to="/relatorio">
-              Gerar relatório para a consulta
+              Gerar relatório alimentar
             </Link>
           </p>
         </>

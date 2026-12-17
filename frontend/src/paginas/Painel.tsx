@@ -5,13 +5,13 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api, mensagemDeErro, type Dia, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
 import { Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { dataIso, dataLonga, fmt, gramas, horaDe, somarDias, useDados } from '../util'
+import { dataDoDiario, dataIso, dataLonga, fmt, gramas, horaDe, somarDias, useDados } from '../util'
 
 export function SeletorDeDia({ data, aoMudar }: { data: string; aoMudar: (data: string) => void }) {
   const hoje = dataIso()
   return (
     <div className="seletor-dia">
-      <button className="botao-icone" onClick={() => aoMudar(somarDias(data, -1))} aria-label="Dia anterior">
+      <button className="botao-icone" disabled={data <= '2000-01-01'} onClick={() => aoMudar(somarDias(data, -1))} aria-label="Dia anterior">
         <Icone nome="seta-esq" />
       </button>
       <div>
@@ -198,7 +198,7 @@ export function Painel() {
   const [parametros, setParametros] = useSearchParams()
   const local = useLocation()
   const hoje = dataIso()
-  const data = parametros.get('data') ?? hoje
+  const data = dataDoDiario(parametros.get('data'))
   const { dados: dia, erro, recarregar } = useDados(() => api.dia(data), [data])
   const avisosDoRegistro = (local.state as { avisos?: string[]; gravado?: boolean } | null) ?? null
 
@@ -247,24 +247,24 @@ export function Painel() {
               <p>Adicione o que você comeu ou organize os horários em <Link to="/metas">Metas</Link>.</p>
             </div>
           )}
-      {dia.refeicoes.length > 0 && (
-        <section aria-labelledby="titulo-refeicoes">
-          <ul className="refeicoes">
-            {dia.refeicoes.map((r) => (
-              <LinhaRefeicao key={r.nome} r={r} data={data} aoMudar={atualizarRegistros} />
-            ))}
-          </ul>
-        </section>
-      )}
+          {dia.refeicoes.length > 0 && (
+            <section aria-labelledby="titulo-refeicoes">
+              <ul className="refeicoes">
+                {dia.refeicoes.map((r) => (
+                  <LinhaRefeicao key={r.nome} r={r} data={data} aoMudar={atualizarRegistros} />
+                ))}
+              </ul>
+            </section>
+          )}
 
-      {dia.outrosRegistros.length > 0 && (
-        <section className="cartao" aria-labelledby="titulo-outros">
-          <h2 id="titulo-outros" className="cartao-titulo">
-            {dia.planoAlimentar ? 'Outros registros' : 'Registros'}
-          </h2>
-          <ListaRegistros registros={dia.outrosRegistros} aoMudar={atualizarRegistros} />
-        </section>
-      )}
+          {dia.outrosRegistros.length > 0 && (
+            <section className="cartao" aria-labelledby="titulo-outros">
+              <h2 id="titulo-outros" className="cartao-titulo">
+                {dia.planoAlimentar ? 'Outros registros' : 'Registros'}
+              </h2>
+              <ListaRegistros registros={dia.outrosRegistros} aoMudar={atualizarRegistros} />
+            </section>
+          )}
 
         </div>
         <section>

@@ -128,6 +128,6 @@ public static class EndpointsAlimentos
             OrigemAlimento.CodigoBarras, codigo,
             incompleto
                 ? "Produto encontrado, mas sem todos os valores nutricionais: complete pelo rótulo."
-                : "Dados do Open Food Facts, uma base colaborativa. Confira com o rótulo antes de salvar.")));
+                : "Dados do Open Food Facts, uma base colaborativa. Confira com o rótulo antes de salvar.", produto.CaloriasPor100g)));
     }
 }

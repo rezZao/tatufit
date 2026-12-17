@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, mensagemDeErro, type Atividades, type Treino } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { Energia } from '../componentes/Energia'
-import { dataHoraLocal, dataIso, fmt, horaDe, lerNumero, paraApi, useDados } from '../util'
+import { dataDoDiario, dataHoraLocal, fmt, horaDe, lerNumero, paraApi, useDados } from '../util'
 import { SeletorDeDia } from './Painel'
 
 const ritmos: Record<string, string[]> = {
@@ -127,7 +127,7 @@ function Formulario({ data, treino, atividades, aoSalvar, cancelar }: Props) {
 
 export function Treinos() {
   const [params, navegar] = useSearchParams()
-  const data = params.get('data') || dataIso()
+  const data = dataDoDiario(params.get('data'))
   const { dados: dia, erro, recarregar } = useDados(() => api.dia(data), [data])
   const catalogo = useDados(api.atividades, [])
   const [falha, setFalha] = useState('')

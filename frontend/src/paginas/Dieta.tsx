@@ -18,9 +18,9 @@ export function Dieta() {
     return (
       <>
         <div className="cabecalho-pagina">
-        <h1>Alimentação</h1>
-        <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
-      </div>
+          <h1>Alimentação</h1>
+          <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
+        </div>
         <Energia dia={dia} />
         <Orientacao texto={dia.avisoOrientacao} />
       </>

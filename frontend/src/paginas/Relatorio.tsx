@@ -11,7 +11,7 @@ export function RelatorioPagina() {
   return (
     <>
       <div className="nao-imprimir">
-        <h1>Relatório para a consulta</h1>
+        <h1>Relatório alimentar</h1>
         <div className="abas" role="group" aria-label="Período do relatório">
           {[7, 14, 30, 90].map((n) => (
             <button key={n} type="button" aria-pressed={periodo === n} onClick={() => setPeriodo(n)}>
@@ -38,7 +38,7 @@ export function RelatorioPagina() {
               {new Date().toLocaleDateString('pt-BR')}
             </p>
             <p className="texto-apoio">
-              Dados informados pelo próprio usuário. Os nutrientes foram calculados a partir de uma base nutricional.
+              Dados informados pelo próprio usuário. Os valores são aproximados. A meta de calorias inclui o ajuste dos treinos de cada dia.
             </p>
           </header>
 

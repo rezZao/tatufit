@@ -8,7 +8,7 @@ public record ResultadoIA(List<ItemIdentificado> Itens);
 
 public record AlimentoEstimado(
     string Nome, string Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g, double PorcaoPadraoG,
-    string PorcaoDescricao, string? Observacao);
+    string PorcaoDescricao, string? Observacao, double? CaloriasPor100g);
 
 public class IAIndisponivelException(string mensagem, Exception? causa = null) : Exception(mensagem, causa);
 

@@ -45,7 +45,7 @@ public record NovoAlimentoReq(
 
 public record PropostaAlimentoDto(
     string Nome, string Categoria, double? CarboPor100g, double? ProteinaPor100g, double? GorduraPor100g, double PorcaoPadraoG,
-    string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, string? Observacao);
+    string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, string? Observacao, double? CaloriasPor100g);
 
 public record CodigoBarrasDto(AlimentoDto? Existente, PropostaAlimentoDto? Proposta);
 

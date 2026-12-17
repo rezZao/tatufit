@@ -50,7 +50,7 @@ export function ContaPagina() {
         </p>
         <p>
           <Link className="botao botao-secundario" to="/relatorio">
-            Relatório para a consulta
+            Relatório alimentar
           </Link>
         </p>
       </section>

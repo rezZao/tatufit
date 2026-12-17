@@ -4,6 +4,7 @@ import { fmt } from '../util'
 import { Anel, Icone } from './Base'
 
 export function Energia({ dia }: { dia: Dia }) {
+  const base = dia.planoAlimentar?.metaCaloriasDia
   return (
     <section className="cartao energia" aria-label="Balanço de calorias">
       {dia.metaFinal !== null ? (
@@ -16,9 +17,9 @@ export function Energia({ dia }: { dia: Dia }) {
       )}
       <div className="energia-contas">
         <h2>Calorias do dia</h2>
-        {dia.metaFinal !== null ? (
+        {dia.metaFinal !== null && base != null ? (
           <dl>
-            <div><dt>Meta base</dt><dd>{fmt(dia.planoAlimentar!.metaCaloriasDia!)} kcal</dd></div>
+            <div><dt>Meta base</dt><dd>{fmt(base)} kcal</dd></div>
             <div><dt>Treinos {dia.planoAlimentar?.percentualTreino != null && '(' + dia.planoAlimentar.percentualTreino + '%)'}</dt><dd>+{fmt(dia.ajusteTreino)} kcal</dd></div>
             <div><dt>Consumo</dt><dd>{fmt(dia.caloriasConsumidas)} kcal</dd></div>
             <div><dt>Meta final</dt><dd>{fmt(dia.metaFinal)} kcal</dd></div>

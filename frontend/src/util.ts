@@ -13,6 +13,12 @@ export function dataHoraLocal(d: Date = new Date()): string {
 
 export const paraApi = (dataHora: string) => (dataHora.length === 16 ? dataHora + ':00' : dataHora)
 
+export function dataDoDiario(valor: string | null) {
+  const hoje = dataIso()
+  if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor < '2000-01-01' || valor > hoje) return hoje
+  return somarDias(valor, 0) === valor ? valor : hoje
+}
+
 export function somarDias(iso: string, dias: number): string {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() + dias)

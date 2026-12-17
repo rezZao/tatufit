@@ -124,7 +124,7 @@ export function GraficoCarbo({ dias }: { dias: DiaHistorico[] }) {
       unidade="g"
       legenda={
         <>
-          <span><i className="chave chave-serie" /> Dentro do limite</span>
+          <span><i className="chave chave-serie" /> Consumo</span>
           <span><i className="chave chave-critico" /> Acima do limite</span>
           <span><i className="chave chave-linha" /> Limite diário</span>
         </>
