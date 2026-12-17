@@ -510,42 +510,26 @@ input[type='file'] {
 
 .aviso {
   display: flex;
-  gap: 0.6rem;
   align-items: flex-start;
-  padding: 0.8rem 0.9rem;
-  border-radius: 10px;
-  border-left: 5px solid;
-  margin-bottom: 0.9rem;
+  gap: .75rem;
+  padding: .9rem 1rem;
+  border-radius: 14px;
+  margin-bottom: .9rem;
+  font-size: .95rem;
+  color: var(--tinta);
+  overflow-wrap: anywhere;
 }
 
-.aviso-titulo {
-  display: block;
-}
-
-.aviso .botao-texto {
-  display: inline-flex;
-  align-items: center;
-}
-
-.aviso-info {
-  background: var(--acento-fundo);
-  border-color: var(--acento);
-}
-
-.aviso-ok {
-  background: var(--ok-fundo);
-  border-color: var(--ok-texto);
-}
-
-.aviso-alerta {
-  background: var(--alerta-fundo);
-  border-color: var(--alerta-texto);
-}
-
-.aviso-erro {
-  background: var(--critico-fundo);
-  border-color: var(--critico-texto);
-}
+.aviso > .icone { color: var(--tom-aviso); margin-top: .05rem; }
+.aviso > div { min-width: 0; }
+.aviso p:last-child { margin-bottom: 0; }
+.aviso-titulo { display: block; margin-bottom: .15rem; }
+.aviso .botao-texto { display: inline-flex; align-items: center; }
+.aviso-info { background: var(--plano); --tom-aviso: var(--mudo); }
+.aviso-ok { background: var(--ok-fundo); --tom-aviso: var(--ok-texto); }
+.aviso-alerta { background: var(--alerta-fundo); --tom-aviso: var(--alerta-texto); }
+.aviso-erro { background: var(--critico-fundo); --tom-aviso: var(--critico-texto); }
+.importar-plano .aviso-info { background: transparent; padding: .4rem 0; margin: 0; }
 
 .orientacao {
   display: flex;
