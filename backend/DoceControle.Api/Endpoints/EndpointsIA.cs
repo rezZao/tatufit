@@ -21,7 +21,7 @@ public static class EndpointsIA
         g.MapDelete("/sugestoes/{id:int}", Descartar);
         g.MapPost("/alimentos/texto", EstimarAlimentoPorTexto);
         g.MapPost("/alimentos/foto", EstimarAlimentoPorFoto);
-        g.MapPost("/prescricao", LerPrescricao);
+        g.MapPost("/plano-alimentar", LerPlanoAlimentar);
     }
 
     // Regras comuns a todo uso da IA
@@ -245,11 +245,11 @@ public static class EndpointsIA
     private static double Numero(double valor, double max) =>
         double.IsFinite(valor) ? Math.Clamp(Math.Round(valor, 1), 0, max) : 0;
 
-    // Prescrição
+    // Plano alimentar
 
-    // prescrição é dado sensível: além do consentimento geral, pede confirmação a cada envio; o arquivo não é guardado
-    private static async Task<IResult> LerPrescricao(
-        LerPrescricaoReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, CancellationToken ct)
+    // o plano é um dado sensível: além do consentimento geral, pede confirmação a cada envio; o arquivo não é guardado
+    private static async Task<IResult> LerPlanoAlimentar(
+        LerPlanoAlimentarReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, CancellationToken ct)
     {
         if (!req.ConfirmaEnvio)
             return Erro.Invalido("Confirme que concorda com o envio deste documento à IA.", "sem_confirmacao_envio");
@@ -273,19 +273,19 @@ public static class EndpointsIA
         var (autorizacao, negado) = await AutorizarAsync(principal, db, ia, config, exigePremium: false, ct);
         if (negado is not null) return negado;
 
-        PrescricaoLida lida;
+        PlanoAlimentarLido lida;
         try
         {
-            lida = await ia.LerPrescricaoAsync(arquivo, pdf, ct);
+            lida = await ia.LerPlanoAlimentarAsync(arquivo, pdf, ct);
         }
         catch (IAIndisponivelException ex)
         {
-            return Erro.Status(503, ex.Message + " Você pode preencher a prescrição manualmente.", "ia_indisponivel");
+            return Erro.Status(503, ex.Message + " Você pode preencher as metas manualmente.", "ia_indisponivel");
         }
 
         var restantes = await ConsumirAsync(db, autorizacao!, ct);
-        return Results.Ok(new PrescricaoLidaRespostaDto(SaneadorPrescricao.Sanear(lida), restantes));
+        return Results.Ok(new PlanoAlimentarLidoRespostaDto(SaneadorPlanoAlimentar.Sanear(lida), restantes));
     }
 }
 
-public record LerPrescricaoReq(string? ArquivoBase64, bool ConfirmaEnvio);
+public record LerPlanoAlimentarReq(string? ArquivoBase64, bool ConfirmaEnvio);
