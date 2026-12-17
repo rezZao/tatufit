@@ -38,9 +38,10 @@ public static class SaneadorPlanoAlimentar
                 Faixa(r.LimiteCarbo, 0, 1000)))
             .ToList();
 
+        var observacao = lida.Observacao?.Trim();
         return new PlanoAlimentarLidoDto(
             limite, Faixa(lida.MetaProteinaDia, 1, 500), jejum, refeicoes,
-            string.IsNullOrWhiteSpace(lida.Observacao) ? null : lida.Observacao.Trim()[..Math.Min(300, lida.Observacao.Trim().Length)]);
+            string.IsNullOrEmpty(observacao) ? null : observacao[..Math.Min(300, observacao.Length)]);
     }
 
     private static double? Faixa(double? valor, double min, double max) =>

@@ -102,7 +102,9 @@ export function ProvedorJejum({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.title = jejumExcedido ? 'Tempo sem comer - DoceControle' : 'DoceControle'
-    return () => { document.title = 'DoceControle' }
+    return () => {
+      document.title = 'DoceControle'
+    }
   }, [jejumExcedido])
 
   const pedirNotificacoes = useCallback(async () => {
@@ -118,7 +120,8 @@ export function ProvedorJejum({ children }: { children: ReactNode }) {
         <div className="faixa-jejum" role="alert">
           <Icone nome="alerta" />
           <span>
-            <strong>Tempo máximo sem comer ultrapassado.</strong> {duracao(jejum.minutos)} desde a última refeição ou o início do plano. O máximo informado é {duracao(jejum.limiteMin ?? 0)}. {jejum.aviso}
+            <strong>Tempo máximo sem comer ultrapassado.</strong> {duracao(jejum.minutos)} desde a última refeição ou
+            o início do plano. O máximo informado é {duracao(jejum.limiteMin ?? 0)}. {jejum.aviso}
           </span>
           <Link className="botao botao-pequeno" to="/refeicao/nova">
             Registrar refeição

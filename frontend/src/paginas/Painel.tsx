@@ -282,8 +282,8 @@ export function Painel() {
           <h2>Monte sua dieta</h2>
           <p>
             {data === hoje
-              ? "Defina as metas e os horários das refeições. Você também pode registrar o que comeu sem configurar metas."
-              : "Não havia metas cadastradas nesta data."}
+              ? 'Defina metas e horários para suas refeições. Você pode registrar o que comeu mesmo sem metas.'
+              : 'Não havia metas cadastradas nesta data.'}
           </p>
           <Link className="botao" to="/metas">
             Definir metas

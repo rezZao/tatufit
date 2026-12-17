@@ -87,7 +87,7 @@ public static class Regras
 
         var minutos = (int)Math.Floor((agora - referencia.Value).TotalMinutes);
         var restante = limiteMin.Value - minutos;
-        // Exatamente no limite ainda está dentro do tempo orientado.
+        // Exatamente no limite ainda está dentro do tempo definido.
         return new(restante < 0 ? EstadoJejum.Excedido : EstadoJejum.Contando, minutos, restante);
     }
 
