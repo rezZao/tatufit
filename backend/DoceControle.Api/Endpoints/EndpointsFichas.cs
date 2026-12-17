@@ -24,7 +24,7 @@ public static class EndpointsFichas
     }
 
     private static object ParaDto(Ficha f) => new { f.Id, Plano = f.Ler() };
-    private static object ParaDto(SessaoTreino s) => new { s.Id, s.InicioUtc, Plano = s.Plano(), Series = s.Series(), s.Versao };
+    private static object ParaDto(SessaoTreino s) => new { s.Id, InicioUtc = DateTime.SpecifyKind(s.InicioUtc, DateTimeKind.Utc), Plano = s.Plano(), Series = s.Series(), s.Versao };
     internal static IResult Conflito() => Erro.Status(409, "A sessão mudou em outra aba. Atualize a página para continuar.");
 
     private static async Task<IResult> Listar(ClaimsPrincipal usuario, BancoDeDados db)

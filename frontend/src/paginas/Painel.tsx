@@ -270,24 +270,24 @@ export function Painel() {
         <section>
           <div className="cabecalho-pagina">
             <h2>Treinos</h2>
-            <Link className="botao botao-pequeno" to={'/treinos?data=' + data + '&novo=1'}><Icone nome="mais" tamanho={18} /> Treino</Link>
+            <Link className="botao botao-pequeno" to={'/treinos?data=' + data}><Icone nome="mais" tamanho={18} /> Treino</Link>
           </div>
           <div className="cartao atividade-dia">
             {dia.treinos.length === 0 ? (
               <div className="vazio">
                 <Icone nome="treino" tamanho={32} />
                 <h3>Nenhum treino registrado</h3>
-                <p>Registre a atividade, a duração e a intensidade.</p>
+                <p>Monte uma ficha ou registre uma atividade.</p>
               </div>
             ) : (
               <ul className="lista-simples">
                 {dia.treinos.map(t => <li key={t.id}>
-                  <strong>{t.atividade}</strong> · {t.minutos} min
+                  <strong>{t.execucao?.nome ?? t.atividade}</strong> · {t.minutos} min
                   <p className="texto-apoio">{horaDe(t.dataHora)} · {fmt(t.caloriasAtivas)} kcal ativas</p>
                 </li>)}
               </ul>
             )}
-            <Link className="botao-texto" to={'/treinos?data=' + data}>Ver treinos <Icone nome="chevron-dir" /></Link>
+            <Link className="botao-texto" to={'/treinos?diario=1&data=' + data}>Ver diário <Icone nome="chevron-dir" /></Link>
           </div>
         </section>
       </div>

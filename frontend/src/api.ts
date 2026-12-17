@@ -22,7 +22,30 @@ export interface Conta {
   minutosSessao: number
 }
 
+export interface Exercicio {
+  codigo: string
+  nome: string
+  grupo: string
+  equipamento: string
+  video: string
+}
+
+export interface MovimentoPlanejado {
+  codigo: string
+  series: number
+  repeticoes: number
+  cargaKg: number | null
+}
+
+export type Serie = Omit<MovimentoPlanejado, 'series'> & { numero: number }
+export type PlanoTreino = { nome: string; exercicios: MovimentoPlanejado[] }
+export type Ficha = { id: number; plano: PlanoTreino }
+export type Sessao = { id: string; inicioUtc: string; plano: PlanoTreino; series: Serie[]; versao: number }
+export type Biblioteca = { exercicios: Exercicio[]; fichas: Ficha[]; sessao: Sessao | null }
+
 export interface TreinoEnvio {
+  sessaoId?: string
+  versao?: number
   dataHora: string
   atividade: string
   intensidade: string
@@ -33,6 +56,7 @@ export interface TreinoEnvio {
 
 export interface Treino extends Omit<TreinoEnvio, 'caloriasInformadas'> {
   id: number
+  execucao: { nome: string; series: Serie[] } | null
   caloriasAtivas: number
 }
 
@@ -292,6 +316,15 @@ const q = (parametros: Record<string, string | number | undefined>) => {
 }
 
 export const api = {
+  biblioteca: () => chamar<Biblioteca>('GET', '/fichas'),
+  gravarFicha: (plano: PlanoTreino, id?: number) =>
+    chamar<Ficha>(id ? 'PUT' : 'POST', id ? '/fichas/' + id : '/fichas', plano),
+  excluirFicha: (id: number) => chamar<void>('DELETE', '/fichas/' + id),
+  iniciar: (id: number) => chamar<Sessao>('POST', '/fichas/' + id + '/iniciar'),
+  registrarSeries: (sessao: Sessao, series: Serie[]) =>
+    chamar<Sessao>('PUT', '/fichas/sessao/' + sessao.id, { versao: sessao.versao, series }),
+  descartarSessao: (sessao: Sessao) =>
+    chamar<void>('DELETE', '/fichas/sessao/' + sessao.id + '?versao=' + sessao.versao),
   atividades: () => chamar<Atividades>('GET', '/treinos/atividades'),
   gravarTreino: (dados: TreinoEnvio, id?: number) =>
     chamar<Treino>(id ? 'PUT' : 'POST', id ? '/treinos/' + id : '/treinos', dados),

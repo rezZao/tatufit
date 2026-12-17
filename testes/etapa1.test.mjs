@@ -258,6 +258,8 @@ test('TatuFit com base descartável', async t => {
     await api.encerrar()
     api = await iniciarApi(pasta, provedor)
     const retomada = await ler()
+    assert.match(retomada.sessao.inicioUtc, /Z$/)
+    assert.equal(retomada.sessao.inicioUtc, sessao.inicioUtc)
     assert.deepEqual(retomada.sessao.series, [serie])
     assert.equal(retomada.sessao.plano.nome, 'Treino A')
     assert.equal(retomada.fichas[0].plano.nome, 'Renomeado')

@@ -3,6 +3,10 @@ import treino from '@material-symbols/svg-400/outlined/fitness_center.svg?raw'
 import historico from '@material-symbols/svg-400/outlined/monitoring.svg?raw'
 import pessoa from '@material-symbols/svg-400/outlined/person.svg?raw'
 import alvo from '@material-symbols/svg-400/outlined/target.svg?raw'
+import play from '@material-symbols/svg-400/outlined/play_arrow.svg?raw'
+import video from '@material-symbols/svg-400/outlined/smart_display.svg?raw'
+import fechar from '@material-symbols/svg-400/outlined/close.svg?raw'
+import buscar from '@material-symbols/svg-400/outlined/search.svg?raw'
 import add from '@material-symbols/svg-400/outlined/add.svg?raw'
 import bedtime from '@material-symbols/svg-400/outlined/bedtime.svg?raw'
 import checkCircle from '@material-symbols/svg-400/outlined/check_circle.svg?raw'
@@ -35,6 +39,10 @@ export const caminhos = {
   alerta: caminho(warning),
   ok: caminho(checkCircle),
   info: caminho(info),
+  play: caminho(play),
+  video: caminho(video),
+  fechar: caminho(fechar),
+  buscar: caminho(buscar),
   mais: caminho(add),
   lixeira: caminho(deleteIcon),
   lapis: caminho(edit),

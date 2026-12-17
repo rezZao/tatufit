@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, mensagemDeErro, type Atividades, type Treino } from '../api'
+import { api, mensagemDeErro, type Atividades, type Treino, type Sessao } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { Energia } from '../componentes/Energia'
 import { dataDoDiario, dataHoraLocal, fmt, horaDe, lerNumero, paraApi, useDados } from '../util'
+import { EditorFicha, EmTreino, MinhasFichas } from './Fichas'
 import { SeletorDeDia } from './Painel'
 
 const ritmos: Record<string, string[]> = {
@@ -17,17 +18,20 @@ const intensidades = ['Leve', 'Moderada', 'Intensa']
 interface Props {
   data: string
   treino?: Treino
+  sessao?: Sessao
   atividades: Atividades
   aoSalvar: (data: string) => void
   cancelar: () => void
 }
 
-function Formulario({ data, treino, atividades, aoSalvar, cancelar }: Props) {
-  const [quando, setQuando] = useState(treino?.dataHora.slice(0, 16) ?? data + 'T' + horaDe(dataHoraLocal()))
+function Formulario({ data, treino, atividades, aoSalvar, cancelar, sessao }: Props) {
+  const inicio = sessao ? new Date(sessao.inicioUtc) : null
+  const duracao = inicio ? Math.max(1, Math.round((Date.now() - inicio.getTime()) / 60000)) : null
+  const [quando, setQuando] = useState(treino?.dataHora.slice(0, 16) ?? (inicio ? dataHoraLocal(inicio) : data + 'T' + horaDe(dataHoraLocal())))
   const [atividade, setAtividade] = useState(treino ? Object.hasOwn(atividades, treino.atividade) ? treino.atividade : 'Outra' : 'Musculação')
   const [outra, setOutra] = useState(treino?.atividade ?? '')
   const [intensidade, setIntensidade] = useState(treino?.intensidade ?? 'Moderada')
-  const [minutos, setMinutos] = useState(String(treino?.minutos ?? ''))
+  const [minutos, setMinutos] = useState(String(treino?.minutos ?? duracao ?? ''))
   const [peso, setPeso] = useState(String(treino?.pesoKg ?? ''))
   const [manual, setManual] = useState(treino ? treino.pesoKg === null : false)
   const [kcal, setKcal] = useState(treino?.pesoKg === null ? String(treino.caloriasAtivas) : '')
@@ -48,6 +52,7 @@ function Formulario({ data, treino, atividades, aoSalvar, cancelar }: Props) {
     setErro('')
     try {
       const salvo = await api.gravarTreino({
+        sessaoId: sessao?.id, versao: sessao?.versao,
         dataHora: paraApi(quando), atividade: atividade === 'Outra' ? outra.trim() : atividade,
         intensidade, minutos: Number(minutos), pesoKg: informar ? null : kg, caloriasInformadas: informar ? valor : null,
       }, treino?.id)
@@ -60,11 +65,12 @@ function Formulario({ data, treino, atividades, aoSalvar, cancelar }: Props) {
 
   return (
     <form className="cartao formulario treino-form" onSubmit={salvar}>
-      <h2>{treino ? 'Editar treino' : 'Novo treino'}</h2>
+      <h2>{sessao ? 'Finalizar ' + sessao.plano.nome : treino ? 'Editar treino' : 'Registrar atividade'}</h2>
+      {sessao && <p className="texto-apoio">Você marcou {sessao.series.length} {sessao.series.length === 1 ? 'série' : 'séries'}. Confira o tempo total, incluindo pausas, e o gasto antes de salvar.</p>}
       <div className="formulario-linha">
         <label className="campo">
           <span>Atividade</span>
-          <select value={atividade} onChange={e => setAtividade(e.target.value)}>
+          <select disabled={!!sessao || !!treino?.execucao} value={atividade} onChange={e => setAtividade(e.target.value)}>
             {[...Object.keys(atividades), 'Outra'].map(a => <option key={a}>{a}</option>)}
           </select>
         </label>
@@ -118,7 +124,7 @@ function Formulario({ data, treino, atividades, aoSalvar, cancelar }: Props) {
       </p>}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       <div className="botoes">
-        <button className="botao" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar treino'}</button>
+        <button className="botao" disabled={salvando}>{salvando ? 'Salvando…' : sessao ? 'Concluir e registrar' : 'Salvar treino'}</button>
         <button className="botao botao-secundario" type="button" disabled={salvando} onClick={cancelar}>Cancelar</button>
       </div>
     </form>
@@ -130,13 +136,28 @@ export function Treinos() {
   const data = dataDoDiario(params.get('data'))
   const { dados: dia, erro, recarregar } = useDados(() => api.dia(data), [data])
   const catalogo = useDados(api.atividades, [])
+  const biblioteca = useDados(api.biblioteca, [])
+  const [progresso, setProgresso] = useState<Sessao | null>(null)
+  const [tela, setTela] = useState<'lista' | 'sessao' | 'fechar' | 'editor'>('lista')
+  const [fichaId, setFichaId] = useState<number>()
+  const voltarTopo = () => window.scrollTo(0, 0)
+  function listar(atualizar = false) {
+    setTela('lista')
+    if (atualizar || tela === 'sessao') {
+      setProgresso(null)
+      void biblioteca.recarregar()
+    }
+    voltarTopo()
+  }
   const [falha, setFalha] = useState('')
   const [retorno, setRetorno] = useState('')
   const treino = dia?.treinos.find(t => t.id === Number(params.get('editar')))
   const aberto = params.has('novo') || !!treino
 
   function mostrar(nova: string, aviso = '') {
-    navegar({ data: nova })
+    if (tela === 'fechar') listar(true)
+    navegar({ data: nova, diario: '1' }, { replace: true })
+    voltarTopo()
     setRetorno(aviso)
     setFalha('')
     if (nova === data && aviso) void recarregar()
@@ -152,8 +173,33 @@ export function Treinos() {
     }
   }
 
+  if (biblioteca.erro) return <Aviso tipo="erro">{biblioteca.erro}</Aviso>
+  const banco = biblioteca.dados
+  if (!banco || biblioteca.carregando) return <Carregando />
+  const sessao = progresso ?? banco.sessao
   if (erro || catalogo.erro) return <Aviso tipo="erro">{erro ?? catalogo.erro}</Aviso>
   if (!dia || !catalogo.dados || dia.data !== data) return <Carregando />
+  if (tela === 'editor') return <>
+    <div className="cabecalho-pagina painel"><h1>{fichaId ? 'Editar ficha' : 'Criar ficha'}</h1>
+      <button className="botao-texto" onClick={() => document.querySelector('.composicao')?.scrollIntoView()}>Ir para a ficha</button>
+    </div>
+    <EditorFicha catalogo={banco.exercicios} ficha={banco.fichas.find(f => f.id === fichaId)}
+      voltar={salvou => { listar(salvou); setRetorno(salvou ? 'Ficha salva.' : '') }} />
+    <Orientacao />
+  </>
+  if (tela === 'sessao' && sessao) return <>
+    <h1>Meu treino</h1>
+    <EmTreino sessao={sessao} catalogo={banco.exercicios} atualizar={setProgresso} voltar={listar}
+      concluir={() => { setTela('fechar'); voltarTopo() }} />
+    <Orientacao />
+  </>
+  if (tela === 'fechar' && sessao) return <>
+    <h1>Resumo do treino</h1>
+    <Formulario data={data} sessao={sessao} atividades={catalogo.dados} cancelar={() => setTela('sessao')}
+      aoSalvar={nova => mostrar(nova, 'Treino registrado no diário.')} />
+    <Orientacao />
+  </>
+  const diario = params.has('diario')
   const minutos = dia.treinos.reduce((s,t) => s + t.minutos, 0)
   const gasto = dia.treinos.reduce((s,t) => s + t.caloriasAtivas, 0)
 
@@ -161,15 +207,30 @@ export function Treinos() {
     <>
       <div className="cabecalho-pagina painel">
         <h1>Treinos</h1>
-        {!aberto && <SeletorDeDia data={data} aoMudar={nova => mostrar(nova)} />}
+        {!aberto && diario && <SeletorDeDia data={data} aoMudar={nova => mostrar(nova)} />}
       </div>
+      {!aberto && <div className="abas abas-treino">
+        <button aria-pressed={!diario} onClick={() => { navegar({ data }); setRetorno('') }}>Fichas</button>
+        <button aria-pressed={diario} onClick={() => mostrar(data)}>Diário</button>
+        <button className="registro-rapido" onClick={() => navegar({ data, novo: '1' })}><Icone nome="mais" tamanho={18} /> Atividade</button>
+      </div>}
+      {retorno && !aberto && <Aviso tipo="ok">{retorno}</Aviso>}
       {aberto ? (
         <Formulario data={data} treino={treino} atividades={catalogo.dados} cancelar={() => mostrar(data)}
           aoSalvar={nova => mostrar(nova, 'Treino salvo.')} />
+      ) : !diario ? (
+        <MinhasFichas biblioteca={banco}
+          editar={id => { setFichaId(id); setTela('editor'); voltarTopo() }}
+          retomar={() => { setTela('sessao'); voltarTopo() }}
+          aoMudar={iniciou => {
+            setRetorno('')
+            void biblioteca.recarregar()
+            if (iniciou) setTela('sessao')
+            voltarTopo()
+          }} />
       ) : (
         <>
           {falha && <Aviso tipo="erro">{falha}</Aviso>}
-          {retorno && <Aviso tipo="ok">{retorno}</Aviso>}
           <div className="grade-dia">
             <Energia dia={dia} />
             <section className="cartao nutrientes">
@@ -183,14 +244,23 @@ export function Treinos() {
           </div>
           <div className="cabecalho-pagina">
             <h2>Atividades</h2>
-            <button className="botao" onClick={() => navegar({ data, novo: '1' })}><Icone nome="mais" /> Novo treino</button>
+            <button className="botao-texto" onClick={() => navegar({ data })}>Ver fichas</button>
           </div>
           {dia.treinos.length === 0 && <section className="cartao vazio">Nenhum treino registrado neste dia.</section>}
           {dia.treinos.map(t => (
             <article className="cartao treino-linha" key={t.id}>
               <Icone nome="treino" tamanho={28} />
               <div>
-                <h3>{t.atividade} · {t.minutos} min</h3>
+                <h3>{t.execucao?.nome ?? t.atividade} · {t.minutos} min</h3>
+                {t.execucao && <details>
+                  <summary>{t.execucao.series.length} {t.execucao.series.length === 1 ? 'série concluída' : 'séries concluídas'}</summary>
+                  <ul>{t.execucao.series.map(serie => (
+                    <li key={serie.codigo + serie.numero}>
+                      {banco.exercicios.find(e => e.codigo === serie.codigo)?.nome} · {serie.numero}ª série · {serie.repeticoes} rep.
+                      {serie.cargaKg !== null && ' · ' + fmt(serie.cargaKg) + ' kg'}
+                    </li>
+                  ))}</ul>
+                </details>}
                 <p className="texto-apoio">{horaDe(t.dataHora)} · {t.intensidade} · {fmt(t.caloriasAtivas)} kcal {t.pesoKg === null ? 'informadas' : 'estimadas'}</p>
               </div>
               <button className="botao-icone" aria-label={'Editar ' + t.atividade} onClick={() => navegar({ data, editar: String(t.id) })}><Icone nome="lapis" /></button>
