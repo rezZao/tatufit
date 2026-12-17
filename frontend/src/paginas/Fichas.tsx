@@ -9,32 +9,43 @@ const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,
 const total = (lista: MovimentoPlanejado[]) => lista.reduce((soma, item) => soma + item.series, 0)
 const carga = (kg: number | null) => kg == null ? '' : ' · ' + fmt(kg) + ' kg'
 
+const porPagina = 12
+const filtros = [
+  ['Peso corporal', /^Peso corporal/], ['Halteres', /^Halter/], ['Barra', /^Barra/],
+  ['Máquina', /^Máquina/], ['Polia', /^Polia/], ['Elástico', /Elástico|Miniband/],
+  ['Banco', /banco/i], ['Smith', /^Smith/], ['Kettlebell', /^Kettlebell/],
+  ['Suspensão', /suspensão/],
+] as const
+
 function Video({ ex }: { ex: Exercicio }) {
-  return <a className="link-video" href={'https://www.youtube.com/watch?v=' + ex.video}
-    target="_blank" rel="noopener noreferrer" aria-label={'Ver vídeo de ' + ex.nome + ' no YouTube em outra aba'}>
-    <Icone nome="video" tamanho={20} /> Ver vídeo
+  const url = ex.video ? 'https://www.youtube.com/watch?v=' + ex.video
+    : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.nome + ' ' + ex.equipamento + ' execução exercício')
+  const rotulo = ex.video ? 'Ver vídeo' : 'Buscar vídeo'
+  return <a className="link-video" href={url}
+    target="_blank" rel="noopener noreferrer" aria-label={rotulo + ' de ' + ex.nome + ' no YouTube em outra aba'}>
+    <Icone nome="video" tamanho={20} /> {rotulo}
   </a>
 }
 
 function Exemplo({ ex, grande = false }: { ex: Exercicio; grande?: boolean }) {
+  const [aberto, setAberto] = useState(false)
   const modal = useRef<HTMLDialogElement>(null)
   return <>
     <button type="button" className={'miniatura' + (grande ? ' grande' : '')}
-      aria-label={'Ver movimento de ' + ex.nome} onClick={() => modal.current?.showModal()}>
+      aria-label={'Ver movimento de ' + ex.nome} onClick={() => { setAberto(true); modal.current?.showModal() }}>
       <Movimento codigo={ex.codigo} />
       {grande && <span><Icone nome="buscar" tamanho={18} /></span>}
     </button>
-    <dialog className="demonstracao" ref={modal} aria-label={ex.nome}>
+    <dialog onClose={() => setAberto(false)} className="demonstracao" ref={modal} aria-label={ex.nome}>
       <div className="linha-ficha">
         <div><span className="texto-apoio">{ex.grupo} · {ex.equipamento}</span><h2>{ex.nome}</h2></div>
         <button type="button" className="botao-icone" aria-label="Fechar" onClick={() => modal.current?.close()}><Icone nome="fechar" /></button>
       </div>
-      <div className="dupla-poses">
-        <Movimento codigo={ex.codigo} segunda={false} />
-        <Icone nome="seta-dir" />
-        <Movimento codigo={ex.codigo} />
-      </div>
-      <p className="texto-apoio">Ilustração do movimento. Confira a execução completa no vídeo.</p>
+      {aberto && <div className="dupla-poses">
+        <figure><Movimento codigo={ex.codigo} segunda={false} /><figcaption>Início</figcaption></figure>
+        <figure><Movimento codigo={ex.codigo} /><figcaption>Fim</figcaption></figure>
+      </div>}
+      <p className="texto-apoio">Ilustrações de referência. Para conferir a técnica e os ajustes do equipamento, procure orientação profissional.</p>
       <Video ex={ex} />
     </dialog>
   </>
@@ -54,8 +65,33 @@ export function EditorFicha({ catalogo, ficha, voltar }: EditorProps) {
   const [erro, setErro] = useState('')
   const [gravando, setGravando] = useState(false)
   const lista = useRef<HTMLElement>(null)
-  const opcoes = catalogo.filter(e => (!grupo || e.grupo === grupo) &&
-    normalizar([e.nome, e.equipamento, e.grupo].join(' ')).includes(normalizar(busca)))
+  const [equipamento, setEquipamento] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const topo = useRef<HTMLDivElement>(null)
+  const termos = normalizar(busca).replaceAll('-', ' ').split(/\s+/)
+  const filtro = filtros.find(([nome]) => nome === equipamento)?.[1]
+  const opcoes = catalogo.filter(e => {
+    if (grupo && e.grupo !== grupo) return false
+    if (filtro && !filtro.test(e.equipamento)) return false
+    if (equipamento === 'Outros' && filtros.some(([, padrao]) => padrao.test(e.equipamento))) return false
+    const texto = normalizar([e.nome, e.grupo, e.equipamento, e.busca].join(' ')).replaceAll('-', ' ')
+    return termos.every(t => texto.includes(t))
+  })
+  const paginas = Math.ceil(opcoes.length / porPagina)
+  const visiveis = opcoes.slice((pagina - 1) * porPagina, pagina * porPagina)
+
+  function navegar(destino: number) {
+    setPagina(destino)
+    topo.current?.scrollIntoView({ block: 'start' })
+    topo.current?.focus({ preventScroll: true })
+  }
+
+  function limpar() {
+    setBusca('')
+    setGrupo('')
+    setEquipamento('')
+    setPagina(1)
+  }
 
   function trocar(i: number, j: number) {
     const copia = [...itens]
@@ -83,16 +119,24 @@ export function EditorFicha({ catalogo, ficha, voltar }: EditorProps) {
 
   return <div className="montagem">
     <section className="biblioteca">
-      <div className="linha-ficha"><h2>Exercícios</h2><span className="texto-apoio">{opcoes.length} de {catalogo.length}</span></div>
+      <div ref={topo} tabIndex={-1} className="linha-ficha topo-ex"><h2>Exercícios</h2><span role="status" className="texto-apoio">{opcoes.length} de {catalogo.length}</span></div>
       <div className="busca-exercicio"><Icone nome="buscar" />
-        <input type="search" aria-label="Buscar exercício" placeholder="Nome, músculo ou equipamento" value={busca} onChange={e => setBusca(e.target.value)}/>
+        <input type="search" aria-label="Buscar exercício" placeholder="Nome, músculo ou equipamento" value={busca} onChange={e => { setBusca(e.target.value); setPagina(1) }}/>
       </div>
       <div className="filtros-exercicio" role="group" aria-label="Grupo muscular">
         {['', ...new Set(catalogo.map(e => e.grupo))].map(g =>
-          <button key={g} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{g || 'Todos'}</button>)}
+          <button key={g} aria-pressed={g === grupo} onClick={() => { setGrupo(g); setPagina(1) }}>{g || 'Todos'}</button>)}
+      </div>
+      <div className="linha-ficha ferramentas-ex">
+        <select aria-label="Equipamento" value={equipamento} onChange={e => { setEquipamento(e.target.value); setPagina(1) }}>
+          <option value="">Todos os equipamentos</option>
+          {filtros.map(([nome]) => <option key={nome}>{nome}</option>)}
+          <option>Outros</option>
+        </select>
+        {(grupo || equipamento || busca) && <button className="botao-texto" onClick={limpar}>Limpar filtros</button>}
       </div>
       <div className="vitrine">
-        {opcoes.map(ex => {
+        {visiveis.map(ex => {
           const adicionado = itens.some(m => m.codigo === ex.codigo)
           return <article key={ex.codigo} className="exercicio-card" data-selecionado={adicionado}>
             <Exemplo ex={ex} grande />
@@ -111,8 +155,12 @@ export function EditorFicha({ catalogo, ficha, voltar }: EditorProps) {
           </article>
         })}
       </div>
-      {!opcoes.length && <div className="cartao"><p>Nenhum exercício encontrado.</p>
-        <button className="botao-texto" onClick={() => {setBusca(''); setGrupo('')}}>Limpar filtros</button></div>}
+      {!opcoes.length && <p className="cartao">Nenhum exercício encontrado. Tente outro nome ou limpe os filtros.</p>}
+      {paginas > 1 && <div className="linha-ficha paginacao-ex">
+        <button className="botao-texto" disabled={pagina === 1} onClick={() => navegar(pagina - 1)}>Anterior</button>
+        <span aria-live="polite">{pagina} de {paginas}</span>
+        <button className="botao-texto" disabled={pagina === paginas} onClick={() => navegar(pagina + 1)}>Próxima</button>
+      </div>}
     </section>
     <button className="atalho-ficha botao" onClick={() => lista.current?.scrollIntoView({ block: 'start' })}>
       Ver minha ficha ({itens.length}) <Icone nome="expandir" />
@@ -186,13 +234,13 @@ export function MinhasFichas({ biblioteca, editar, aoMudar, retomar }: ListaProp
     </div>}
     {!fichas.length ? <section className="apresentacao-fichas">
       <div>
-        <small>Musculação</small>
+        <small>Musculação · {exercicios.length} exercícios</small>
         <h2>Monte seu treino</h2>
         <p>Escolha os exercícios, organize as séries e registre a carga de cada movimento.</p>
         <button className="botao" onClick={() => editar()}><Icone nome="mais" /> Criar ficha</button>
       </div>
       <div className="amostra" aria-hidden="true">
-        {['lateral','agachamento','supino'].map(c => <Movimento codigo={c} key={c} />)}
+        {['leg-press-45','agachamento','puxada'].map(c => <Movimento codigo={c} key={c} />)}
       </div>
     </section> : <>
       <div className="linha-ficha titulo-fichas"><h2>Minhas fichas</h2>

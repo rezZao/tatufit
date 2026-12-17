@@ -27,7 +27,8 @@ export interface Exercicio {
   nome: string
   grupo: string
   equipamento: string
-  video: string
+  busca: string
+  video: string | null
 }
 
 export interface MovimentoPlanejado {
