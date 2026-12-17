@@ -1,6 +1,6 @@
-# Referência técnica do DoceControle
+# Referência técnica do TatuFit
 
-Este mapa descreve o código da Etapa 1. Para saber o que fazer depois, leia [CONTINUIDADE.md](CONTINUIDADE.md). O [README](README.md) cobre execução, variáveis e publicação.
+Este mapa descreve o código do diário de alimentação e treinos. Para saber o que fazer depois, leia [CONTINUIDADE.md](CONTINUIDADE.md). O [README](README.md) cobre execução, variáveis e publicação.
 
 ## Arquitetura
 
@@ -28,10 +28,11 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 | `Program.cs` | Configuração, pasta de dados, SQLite, DataProtection, cookie, limites de entrada, inicialização, arquivos estáticos e rotas. |
 | `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
 | `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
-| `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, jejum, normalização, validação e textos fixos. |
+| `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, calorias, METs, ajuste de meta, normalização, validação e textos fixos. |
 | `Dados/BancoDeDados.cs` | Mapeamento do EF Core, relacionamentos, índices e carga inicial a partir de `Dados/alimentos.json`. |
 | `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
-| `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validações e cálculo de jejum. |
+| `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validação de calorias e percentual de ajuste. |
+| `Endpoints/EndpointsTreinos.cs` | Catálogo de atividades, validação e gravação do gasto, edição e exclusão por usuário. |
 | `Endpoints/EndpointsRegistros.cs` | Criação, consulta, edição e exclusão de refeições, dia, histórico e relatório. |
 | `Endpoints/EndpointsAlimentos.cs` | Busca, cadastro, exclusão e consulta por código de barras. |
 | `Endpoints/EndpointsIA.cs` | Autorização de uso, cota, tratamento de arquivos e propostas de IA. |
@@ -46,6 +47,7 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 
 ```mermaid
 erDiagram
+    Usuario ||--o{ Treino : realiza
     Usuario ||--o{ PlanoAlimentar : define
     PlanoAlimentar ||--|{ MetaDeRefeicao : distribui
     Usuario ||--o{ RegistroRefeicao : registra
@@ -60,11 +62,12 @@ erDiagram
 | Entidade | Dados e relações relevantes |
 |---|---|
 | `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. |
-| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Limite de carboidratos, proteína opcional, intervalo opcional e modo de divisão. |
+| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína e modo de divisão. |
 | `MetaDeRefeicao` | Nome, horário, ordem e valores por refeição, vinculados por `PlanoAlimentarId`. |
 | `RegistroRefeicao` | Usuário, data e hora local, nome da refeição e itens. Índice por usuário e data/hora. |
 | `ItemRefeicao` | Quantidade em gramas e referências ao registro, alimento e eventual sugestão. Os nutrientes são calculados com o alimento associado. |
-| `Alimento` | Nutrientes por 100 g, categoria, porção, origem, tipos e ordem. `UsuarioId` nulo identifica o catálogo comum. Índices em `NomeBusca` e `CodigoBarras`. |
+| `Treino` | Data/hora, atividade, intensidade, minutos e kcal ativas. Peso nulo indica valor informado. Índice por usuário e data/hora. Exclusão em cascata com a conta. |
+| `Alimento` | Kcal informadas ou calculadas. Nutrientes por 100 g, categoria, porção, origem, tipos e ordem. `UsuarioId` nulo identifica o catálogo comum. Índices em `NomeBusca` e `CodigoBarras`. |
 | `SugestaoIA` | Entrada por texto ou foto, data, itens estruturados em JSON e confirmação. |
 | `UsoIA` | Contador único por usuário e data do servidor. |
 
@@ -79,15 +82,21 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 | Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. |
 | Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
-| Dieta | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
+| Treinos | `paginas/Treinos.tsx` registra e edita atividades. `componentes/Energia.tsx` exibe o mesmo cálculo em Hoje, Treinos e Alimentação. |
+| Alimentação | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
 | Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. |
 | Registrar | `paginas/Refeicao.tsx`, `componentes/NovoAlimento.tsx` e `codigoDeBarras.ts` tratam busca, porções, edição, IA e códigos. |
 | Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos. |
-| Jejum | `componentes/Jejum.tsx` mantém o relógio na área autenticada e atualiza o estado por minuto, ao recuperar o foco e após alterações de metas ou refeições. |
 | Conta e navegação | `paginas/Mais.tsx` e `paginas/Conta.tsx` reúnem atalhos, assinatura, consentimento de IA e exclusão. |
 | Interface compartilhada | `componentes/Base.tsx`, `Marca.tsx` e `AlternarTema.tsx`, além de `icones.ts`, `tema.ts`, `util.ts` e `estilo.css`. |
 
+## Persistência e compatibilidade
+
+`CargaInicial.AtualizarEsquemaAsync` verifica as colunas do SQLite e executa atualizações aditivas em transação. `MetaCaloriasDia` e `PercentualTreino` são opcionais. A coluna `LimiteCarboDia` do esquema anterior não aceita nulo. O valor interno zero significa ausência de limite no plano e sai como `null` nos contratos. Um limite individual de zero continua válido em divisão personalizada com limite diário positivo. Colunas antigas de jejum são ignoradas. Em banco novo elas não são criadas.
+
 ## Fluxos que atravessam várias camadas
+
+- **Treino** — `ServicoDia` consulta atividades e refeições por usuário e período. A meta final é derivada na leitura para não acumular ajustes ao salvar novamente. Alterar a data move o gasto para o novo dia. O histórico usa o plano vigente em cada data.
 
 - **Metas** — O formulário envia `PUT /api/metas`. A API valida, ordena as refeições, aplica a divisão e substitui o plano da mesma data em transação. O painel e o histórico selecionam o plano vigente para cada dia.
 - **Refeição** — A API recebe identificadores e quantidades, busca os alimentos, confirma uma sugestão quando aplicável, grava os itens e recalcula avisos. O painel agrupa pelo nome normalizado da refeição. Registros sem correspondência continuam nos totais.

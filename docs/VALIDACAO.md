@@ -1,4 +1,4 @@
-# Validação da Etapa 1
+# Validação do TatuFit
 
 Execução local em 17/12/2026 no Windows. SDK .NET 10.0.400, Node 24.24.0 e npm 11.6.2. Consulte [README.md](../README.md) para instalar as dependências e iniciar o site.
 
@@ -9,6 +9,7 @@ Execute na raiz do repositório com Node e npm no PATH. Na primeira execução o
 ```powershell
 dotnet build
 npm --prefix frontend run build
+dotnet run --no-build --project backend/DoceControle.Tests
 node --test testes/etapa1.test.mjs
 git diff --check
 ```
@@ -34,29 +35,36 @@ Os testes exigem conexão local entre processos no endereço `127.0.0.1`. Se o a
 |---|---|
 | `dotnet build` | Aprovado, sem avisos ou erros de compilação. |
 | `npm --prefix frontend run build` | Aprovado com verificação de tipos e build de produção do Vite. |
-| `node --test testes/etapa1.test.mjs` | Seis testes contabilizados pelo Node, incluindo o agrupador e os cinco cenários abaixo. Nenhuma falha. |
+| `node --test testes/etapa1.test.mjs` | Oito testes contabilizados pelo Node, incluindo o agrupador e sete cenários. Nenhuma falha. |
 
-O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado com SQLite temporário, substitui o provedor da Anthropic por um servidor local, gera credenciais fictícias por execução, reinicia a API e remove a pasta de teste ao terminar.
+O projeto `backend/DoceControle.Tests` executa 11 verificações das funções puras sem servidor. Todas passaram. Execute com `dotnet run` conforme acima.
+
+O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado com SQLite temporário, substitui a Anthropic e o catálogo de códigos de barras por um servidor local, gera credenciais fictícias por execução, reinicia a API e remove a pasta de teste ao terminar.
 
 1. **Conta** — Rejeitar acesso anônimo e cadastro sem consentimento obrigatório. Cadastrar, receber cookie HttpOnly e conferir dia sem plano.
-2. **Metas** — Conferir ordenação, divisão, validação de nomes repetidos, limite personalizado, substituição na mesma data, limite exato de tempo sem comer e primeiro minuto excedido.
-3. **Registros** — Conferir alimento e totais, exemplos, histórico, relatório, alteração de refeição, encerramento do intervalo e recálculo após exclusão.
-4. **IA simulada** — Bloquear envio sem autorizações, validar arquivo, converter intervalo para minutos, descartar horário inválido e conferir que a leitura não salva o plano. Consumir a cota de dois usos configurada só para o teste, verificar 429 e revogar o consentimento.
+2. **Metas** — Conferir ordenação, divisão, validação de nomes repetidos, limite personalizado e substituição na mesma data.
+3. **Registros** — Conferir alimento e totais, exemplos, histórico, relatório, alteração de refeição e recálculo após exclusão.
+4. **IA simulada** — Bloquear envio sem autorizações, validar arquivo, transcrever meta de kcal, descartar horário inválido e conferir que a leitura não salva o plano. Consumir a cota de dois usos configurada só para o teste, verificar 429 e revogar o consentimento.
 5. **Reinício** — Preservar a sessão, existência das metas, consentimento e cota. Testar saída, novo login, rotas antigas indisponíveis e exclusão da conta de teste.
+6. **Calorias** — Validar a meta sem limite de carboidratos, a proporcionalidade por porção, o cálculo com e sem rótulo e a consulta simulada por código.
+7. **Treinos** — Testar atividade estimada e informada, percentual ausente e em 0, 50 e 100%, edição de data e duração, mudança de vigência, exclusão, reinício e separação entre contas.
 
-## Roteiro de interface verificado
+## Interface do TatuFit
+
+Em uma instância local com base separada e IA desligada, criar conta de teste, definir 2.000 kcal com 50% sem limite de carboidratos, registrar musculação moderada de 60 minutos com peso fictício de 80 kg. Foram exibidos 200 kcal ativas, ajuste de 100 kcal e meta de 2.100 kcal em Hoje, Alimentação e Treinos. O campo de tempo sem comer não apareceu. Conferidos entrada e painel em desktop e a navegação, as metas e o formulário de treino em 360 px simulados. Os últimos ajustes de layout e leitura de produtos foram compilados e testados na API, sem nova rodada visual completa.
+
+## Roteiro de interface da Etapa 1, antes da reformulação
 
 - Com IA desativada, criar uma conta fictícia e configurar 180 g de carboidratos e 90 g de proteína em seis refeições. Conferir 30 g e 15 g por refeição em Dieta e as metas diárias em Hoje.
 - Navegar pelo menu, histórico e relatório. Conferir que a tabela mostra dia, carboidratos, limite, proteínas e gorduras. Encerrar a sessão.
 - Em larguras de 390 e 320 pixels, conferir o menu, o gráfico, a distribuição e o atalho de confirmação. Os testes foram em navegador com largura simulada.
-- Na tela Metas da dieta, tentar salvar o intervalo inválido de 14 horas. Conferir foco no campo, mensagem com limites válidos e preservação dos demais valores. Corrigir para 11,5 e verificar a conversão para 11 h 30 min.
-- Com o provedor simulado, abrir **Importar plano alimentar com IA** e confirmar o envio do arquivo fictício. A proposta de 165 g foi dividida em 95 g e 70 g, com 72 g de proteína no dia. A leitura preservou o intervalo ausente no documento. A cota exibida caiu de cinco para quatro. O botão de envio voltou a ficar bloqueado até nova confirmação. A mensagem de revisão desapareceu após salvar.
+- Com o provedor simulado, abrir **Importar plano alimentar com IA** e confirmar o envio do arquivo fictício. A proposta de 165 g foi dividida em 95 g e 70 g, com 72 g de proteína no dia. A cota exibida caiu de cinco para quatro. O botão de envio voltou a ficar bloqueado até nova confirmação. A mensagem de revisão desapareceu após salvar.
 
 Todos os valores são dados fictícios de teste do software.
 
 ## O que falta validar
 
 - A simulação testa o contrato e a revisão. Não comprova a qualidade da extração de fotos ou PDFs reais pelo modelo externo.
-- Não foram testados nesta etapa o pagamento externo, a impressão física, o leitor com fotos reais, as notificações de sistema em aparelhos físicos, o executável Windows e a publicação Render/Vercel. O pagamento atual é apenas simulado.
+- Não foram testados nesta etapa o pagamento externo, a impressão física, o leitor com fotos reais, o executável Windows e a publicação Render/Vercel. O pagamento atual é apenas simulado.
 - A cota foi verificada em uso sequencial. O cenário simultâneo e as operações atômicas fazem parte da revisão de persistência prevista na Etapa 4.
 - O DataProtection local pode emitir aviso de chaves XML sem criptografia em repouso. A sessão foi verificada no reinício com a mesma pasta protegida pelo sistema operacional. Avaliar proteção adicional das chaves antes de produção.

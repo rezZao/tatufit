@@ -1,5 +1,20 @@
 # Histórico de entregas
 
+## 17/12/2026 · TatuFit
+
+O produto passou a ser um diário para uso pessoal e entre amigos, com possível comercialização futura. Lucas escolheu TatuFit e o tatu como símbolo. A identidade técnica foi preservada para não invalidar caminhos, cookies e registros.
+
+| Commit | Mudança |
+|---|---|
+| `07f5ba3` | Retirados limite de tempo sem comer, notificações, consulta periódica, campo da IA e `GET /api/jejum`. RN15 mantém o aviso de orientação profissional. |
+| `16840e4` | Marca, favicon, ilustração, tema, navegação e entrada responsiva. |
+| `a4211d1` | Metas de kcal, totais, porções e painel. RN03 e RN05 condicionadas ao limite de carboidratos. RN06 estendida para energia. |
+| `a063131` | Treinos, estimativas, valor informado, escolha de percentual, ajuste por vigência e testes de isolamento. |
+| `5379d18` | Energia de rótulos, leitura de produtos, histórico e ajustes de layout. |
+| `00ab03f` | Onze verificações de funções puras em C#. |
+
+A primeira versão usa meta base manual. O cálculo automático de perfil depende de novas decisões. A antiga RN08 continua desativada. A atualização do esquema SQLite é aditiva. A aplicação local foi reiniciada e testada sem publicação. Veja [validação](VALIDACAO.md).
+
 ## 17/12/2026 · Etapa 1 · Dieta geral
 
 **Objetivo atingido** — A pessoa define suas metas de alimentação e revisa os valores de um plano importado. A aplicação mantém as refeições e o acompanhamento sem exigir dados de diabetes.

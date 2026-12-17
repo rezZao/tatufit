@@ -1,4 +1,4 @@
-# Contratos da API · Etapa 1
+# Contratos da API · TatuFit
 
 Os caminhos das tabelas recebem o prefixo `/api`. A exceção é `GET /saude`, público e fora do grupo, que responde `ok`. O navegador usa o cookie HttpOnly de sessão. Apenas cadastro, entrada e saída estão abertos no grupo. Os demais recursos exigem autenticação.
 
@@ -22,7 +22,6 @@ Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../
 |---|---|
 | `GET /metas?data=2026-12-17` | Plano vigente na data solicitada ou ausência de plano. |
 | `PUT /metas` | Recebe os campos abaixo e devolve o plano gerado, com ID, vigência e distribuição por refeição. |
-| `GET /jejum?agora=2026-12-17T14:30` | Estado, minutos, limite, saldo de tempo e eventual aviso. |
 | `GET /dia?data=2026-12-17` | `planoAlimentar`, totais, refeições previstas, exemplos, outros registros e aviso de orientação. |
 | `GET /historico?ate=2026-12-17&dias=7` | Lista de dias em ordem cronológica, incluindo dias sem registro e o último dia solicitado. |
 | `GET /relatorio?ate=2026-12-17&dias=14` | Nome, intervalo, `planoAlimentarVigente` no último dia, resumo por dia e aviso. |
@@ -36,9 +35,10 @@ Corpo fictício para `PUT /api/metas` com divisão automática.
 ```json
 {
   "hoje": "2026-12-17",
+  "metaCaloriasDia": 2000,
+  "percentualTreino": 50,
   "limiteCarboDia": 150,
   "metaProteinaDia": null,
-  "jejumMaxMin": null,
   "divisaoPersonalizada": false,
   "refeicoes": [
     { "nome": "Café da manhã", "horario": "07:00", "limiteCarbo": null },
@@ -50,12 +50,39 @@ Corpo fictício para `PUT /api/metas` com divisão automática.
 
 O resultado tem 50 g por refeição. Com `divisaoPersonalizada` verdadeira, cada refeição precisa informar `limiteCarbo`. Os campos removidos na Etapa 1 estão no [histórico de alterações](HISTORICO.md).
 
+Informe pelo menos um dos campos `metaCaloriasDia` e `limiteCarboDia`. Sem limite de carboidratos, envie `divisaoPersonalizada` falsa. O campo `percentualTreino` é opcional e só pode ser usado com kcal definidas. A faixa é inteira de 0 a 100.
+
+O dia contém `caloriasConsumidas`, `treinos`, `ajusteTreino`, `metaFinal` e, quando há plano, `planoAlimentar.metaCaloriasDia` e `planoAlimentar.percentualTreino`. Histórico e relatório incluem consumo, ajuste e meta final por dia. Refeições planejadas usam `caloriasConsumidas`, registros usam `totalCalorias` e itens usam `calorias`.
+
+## Treinos
+
+| Método e caminho | Entrada e efeito |
+|---|---|
+| `GET /treinos/atividades` | Atividades e valores MET por intensidade. |
+| `GET /dia?data=2026-12-17` | Inclui os treinos do usuário ordenados por horário, com ID, peso opcional e `caloriasAtivas`. |
+| `POST /treinos` | Recebe o corpo abaixo. Retorna o treino salvo. |
+| `PUT /treinos/{id}` | Substitui os dados de um treino próprio. Recalcula o gasto se estimado. |
+| `DELETE /treinos/{id}` | Retorna 204. IDs inexistentes ou de outro usuário retornam 404 em edição e exclusão. |
+
+```json
+{
+  "atividade": "Musculação",
+  "intensidade": "Intensa",
+  "dataHora": "2026-12-17T09:00:00",
+  "minutos": 60,
+  "pesoKg": 60,
+  "caloriasInformadas": null
+}
+```
+
+Para registrar o valor ativo de um dispositivo, envie `pesoKg` nulo e `caloriasInformadas` numérico, inclusive zero. Nesse modo o nome da atividade pode ser livre. A intensidade é `Leve`, `Moderada` ou `Intensa`. Os horários são locais, sem sufixo de fuso. Consulte o dia novamente após qualquer gravação.
+
 ## Alimentos e refeições
 
 | Método e caminho | Entrada e efeito |
 |---|---|
 | `GET /alimentos?busca=arroz&limite=12` | Pesquisa normalizada nos alimentos globais e próprios. A API aceita de 1 a 400 resultados e usa 20 por padrão. |
-| `POST /alimentos` | Nome, categoria, macronutrientes por 100 g, porção, descrição, origem e código opcional. |
+| `POST /alimentos` | Nome, categoria, macronutrientes, energia opcional em `caloriasPor100g`, porção, descrição, origem e código opcional. |
 | `DELETE /alimentos/{id}` | Remove um alimento próprio sem uso. |
 | `GET /alimentos/codigo/{codigo}` | Devolve um alimento existente ou uma proposta para conferir. |
 | `POST /refeicoes` | `dataHora`, `refeicao`, `itens` e `sugestaoId` opcional. Cada item leva `alimentoId`, `quantidadeG` e `daSugestao`. Retorna registro e avisos. |
@@ -74,7 +101,7 @@ O resultado tem 50 g por refeição. Com `divisaoPersonalizada` verdadeira, cada
 | `POST /ia/alimentos/foto` | `imagemBase64` e `descricao` opcional. Premium. |
 | `POST /ia/plano-alimentar` | `arquivoBase64` de JPEG ou PDF e `confirmaEnvio` verdadeiro. Retorna `leitura` e `usosRestantes`. |
 
-O máximo por arquivo é 4 MiB depois de decodificar o Base64. Uma descrição de texto admite até 600 caracteres. O esquema do plano aceita limite diário de carboidratos, proteína, intervalo máximo, refeições e observação. O saneador converte horas para minutos e remove horários ou valores inválidos. Dados ausentes podem retornar nulos. A leitura não cria um plano.
+O máximo por arquivo é 4 MiB depois de decodificar o Base64. Uma descrição de texto admite até 600 caracteres. O esquema do plano aceita meta de kcal, limite diário de carboidratos, proteína, refeições e observação. O saneador remove horários ou valores inválidos. Dados ausentes podem retornar nulos. A leitura não cria um plano.
 
 ## Erros comuns
 
