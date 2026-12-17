@@ -32,13 +32,14 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 | `Dados/BancoDeDados.cs` | Mapeamento do EF Core, relacionamentos, índices e carga inicial a partir de `Dados/alimentos.json`. |
 | `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
 | `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validação de calorias e percentual de ajuste. |
-| `Dominio/Fichas.cs` e `Endpoints/EndpointsFichas.cs` | Catálogo, validação de ficha, cópia ao iniciar e progresso por versão. |
+| `Dominio/CatalogoExercicios.cs`, `Dominio/Fichas.cs` e `Endpoints/EndpointsFichas.cs` | Catálogo, validação de ficha, cópia ao iniciar e progresso por versão. |
 | `Endpoints/EndpointsTreinos.cs` | Catálogo de atividades, validação e gravação do gasto, edição e exclusão por usuário. |
 | `Endpoints/EndpointsRegistros.cs` | Criação, consulta, edição e exclusão de refeições, dia, histórico e relatório. |
 | `Endpoints/EndpointsAlimentos.cs` | Busca, cadastro, exclusão e consulta por código de barras. |
 | `Endpoints/EndpointsIA.cs` | Autorização de uso, cota, tratamento de arquivos e propostas de IA. |
 | `Servicos/ServicoDia.cs` | Formatos locais de data e hora, conversões, vigência, totais, saldo, avisos e agregações por período. |
 | `Servicos/IA/ServicoIA.cs` | Interface do provedor e implementação para ambiente sem chave. |
+| `Servicos/IA/AtivarGroq.cs` | O iniciador `Ativar-GroqCloud.cmd` ativa o modo interativo de desenvolvimento. A chave entra pelo ambiente do processo e o teste usa um item fictício. |
 | `Servicos/IA/ServicoIAGroq.cs` | Instruções, esquemas JSON, requisição HTTP para a GroqCloud e erros do provedor. |
 | `Servicos/IA/PlanoAlimentarLido.cs` | Resultado da transcrição, validação de campos e resposta para revisão. |
 | `Servicos/ConsultaCodigoBarras.cs` | Consulta ao catálogo externo e interpretação das informações do produto. |
@@ -87,7 +88,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 | Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. |
 | Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
-| Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` desenha duas posições por código. Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
+| Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
 | Treinos | `paginas/Treinos.tsx` registra e edita atividades. `componentes/Energia.tsx` exibe o mesmo cálculo em Hoje, Treinos e Alimentação. |
 | Alimentação | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
 | Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. |

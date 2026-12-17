@@ -52,7 +52,11 @@ O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado 
 8. **Fichas** — Verificar catálogo, limites, isolamento por conta, cópia da ficha, progresso e UTC após reinício, rejeição de versões antigas e descarte. Duas conclusões simultâneas devolveram 200 e 409. O diário ficou com um registro de 180 kcal e a meta de teste passou de 2.000 para 2.180 kcal.
 9. **IA de texto** — Identificar arroz cadastrado, descartar a sugestão, obter uma proposta de alimento e comprovar bloqueio por consentimento e por cota com o provedor simulado.
 
+O teste de integração aciona o teste inicial de arroz com a GroqCloud simulada. O catálogo tem 304 códigos únicos. Foram lidos 608 arquivos WebP, verificadas as assinaturas e a diferença entre os dois quadros de cada movimento. Uma conferência adicional da entrega decodificou os 608 WebP e comparou seus bytes com os arquivos da versão de origem indicada no índice. O teste grava e exclui uma ficha com leg press e continua validando uma ficha antiga com supino.
+
 ## Interface do TatuFit
+
+Em 17/12/2026, na nova biblioteca em modo escuro, conferir 304 exercícios, a segunda página e a busca por “leg press”. O filtro Máquina mostrou cinco correspondências. A inclusão na ficha e a abertura das duas imagens funcionaram. A verificação visual usou desktop e largura simulada de 360 px. As ilustrações não foram todas inspecionadas visualmente nem validadas por um profissional.
 
 Em conta fictícia, conferir o aviso sem faixa lateral, o editor em desktop e a largura simulada de 360 px. Foram exercitados a abertura das duas posições, a busca, a ordenação e o registro de séries. Após corrigir a leitura do início UTC no SQLite, uma sessão de remada unilateral com 7,5 kg foi retomada e registrada no horário local correto. Os últimos textos de consentimento e do iniciador foram compilados sem nova revisão visual.
 

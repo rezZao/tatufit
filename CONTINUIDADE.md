@@ -1,6 +1,6 @@
 # Retomar o TatuFit em outro chat
 
-**Atualizado em 17/12/2026. GroqCloud é a única IA. Não há chave no servidor de teste. A publicação na Vercel fica para quando Lucas decidir que o projeto está quase pronto.**
+**Atualizado em 17/12/2026. GroqCloud é a única IA. Para testar, abra Ativar-GroqCloud.cmd e use o endereço da janela com IA. A chave informada no iniciador é temporária. A publicação na Vercel fica para quando Lucas decidir que o projeto está quase pronto.**
 
 Esta pasta é o projeto de trabalho. É um repositório Git local independente na branch `main`, iniciado a partir da cópia de referência do commit `ae7b53c`. A cópia original em Downloads fica preservada. Os commits locais não foram enviados a um servidor. Não é preciso importar o projeto de novo.
 
@@ -22,8 +22,8 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 - Marca TatuFit escolhida por Lucas. Entrada ilustrada, painel em duas colunas no desktop, menu inferior no celular e atalho de conta no avatar. A raiz e a solução mantêm o nome técnico DoceControle. A versão anterior pode ser consultada no commit `36b1c6f`.
 - Build do backend e do frontend, testes locais com IA simulada e verificação no navegador. Consulte [VALIDACAO.md](docs/VALIDACAO.md) para saber o que foi testado e quais lacunas permanecem.
 
-- Em Treinos, fichas reutilizáveis com 16 movimentos ilustrados e links do YouTube, séries, repetições, carga e retomada. Finalizar gera um registro de musculação. Avisos sem faixa lateral.
-- IA via GroqCloud. Consulte o [guia de ativação](README.md#ativar-a-groqcloud). O consentimento específico é obrigatório. O navegador converte até três páginas do PDF antes do envio. Validada apenas com respostas simuladas.
+- Em Treinos, fichas reutilizáveis com [304 movimentos e 608 imagens](docs/EXERCICIOS.md), 16 links diretos e 288 buscas no YouTube, séries, repetições, carga e retomada. Finalizar gera um registro de musculação. Avisos sem faixa lateral.
+- IA via GroqCloud. Consulte o [guia de ativação](README.md#ativar-a-groqcloud). O consentimento específico é obrigatório. O navegador converte até três páginas do PDF antes do envio. Os testes automatizados usam respostas simuladas. Veja o registro de validação para os limites da conferência.
 
 ## Decisões de Lucas
 

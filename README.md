@@ -12,13 +12,13 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 
 ## Abrir no Windows
 
-Na pasta já compilada, dê dois cliques em [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd). Abra o endereço mostrado na janela e mantenha-a aberta. Se a porta 5187 estiver ocupada, a segunda instância procura a próxima porta local disponível. As duas usam o mesmo banco por padrão. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
+Na pasta já compilada, abra [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd) para o uso normal ou [Ativar-GroqCloud.cmd](Ativar-GroqCloud.cmd) para [ativar a IA](#ativar-a-groqcloud). Abra o endereço mostrado na janela e mantenha-a aberta. Se a porta 5187 estiver ocupada, a segunda instância procura a próxima porta local disponível. As duas usam o mesmo banco por padrão. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
 
 Ao extrair o ZIP em outra pasta, primeiro siga os três comandos de preparação em [Executar localmente](#executar-localmente). O ZIP contém o código e a documentação, sem banco, credenciais nem arquivos compilados.
 
 ## Montar um treino
 
-1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. Busque por nome, grupo muscular ou equipamento. Toque no desenho para comparar duas posições. **Ver vídeo** abre o YouTube em outra aba.
+1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. A biblioteca reúne [304 movimentos](docs/EXERCICIOS.md). Busque por nome e combine os filtros de grupo muscular e equipamento. Cada página exibe até 12 opções. Toque no desenho para comparar duas posições. **Ver vídeo** abre um vídeo específico nos 16 exercícios originais. **Buscar vídeo** abre a pesquisa do YouTube nos outros 288.
 2. Adicione os exercícios, organize a ordem, ajuste séries, repetições e carga opcional em kg. Dê um nome e clique em **Salvar ficha**.
 3. Clique em **Iniciar treino**. Ajuste os valores realizados e marque cada série. Para sair e voltar, use **Continuar depois** e **Retomar**. Só as séries marcadas ficam salvas.
 4. Em **Finalizar treino**, confira a duração, que inclui o tempo fora da tela. Ajuste se necessário. Escolha a estimativa ou informe o gasto ativo do relógio. Clique em **Concluir e registrar** e confira o **Diário**. A sessão entra no cálculo do dia uma vez. Evite registrar a mesma atividade manualmente.
@@ -52,21 +52,8 @@ Para executar os testes após compilar, rode `dotnet run --no-build --project ba
 A IA roda na nuvem, com [Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b). É um modelo em prévia, sujeito a mudanças. O [plano gratuito](https://console.groq.com/docs/rate-limits) tem limites por minuto e dia compartilhados entre todos os usuários do servidor. Não existe troca automática para outro serviço. O TatuFit não escolhe o plano de cobrança da sua organização.
 
 1. No [console da Groq](https://console.groq.com/keys), use uma organização no plano gratuito. Antes de testar, confira [as opções de privacidade](https://console.groq.com/docs/your-data) e habilite **Zero Data Retention** nos controles de dados. A cota interna do TatuFit é independente dos limites da Groq.
-2. Configure `GROQ_API_KEY` somente no ambiente do processo da API. Para testar no Windows sem gravar a chave no histórico, abra PowerShell na pasta já compilada e execute os comandos abaixo. Cole a chave somente quando o terminal pedir. A entrada fica oculta. O encerramento do processo remove a variável temporária quando ela não existia antes. Não cole a chave em código, no chat ou na interface do site.
-
-```powershell
-$anterior = $env:GROQ_API_KEY
-try {
-    $segredo = Read-Host 'Chave da GroqCloud' -AsSecureString
-    $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', $segredo).Password
-    .\Iniciar-TatuFit.cmd
-} finally {
-    $env:GROQ_API_KEY = $anterior
-    if ($segredo) { $segredo.Dispose() }
-}
-```
-
-3. Abra o endereço exibido no terminal. Em **Conta → Uso de inteligência artificial**, leia e autorize se concordar. A primeira solicitação real valida o acesso. Em **+ Refeição → Descrever**, teste um texto fictício como “100 g de arroz branco”. Revise os valores.
+2. Na pasta compilada, abra [Ativar-GroqCloud.cmd](Ativar-GroqCloud.cmd) com dois cliques. Na linha **Cole a chave da Groq aqui**, use Ctrl+V e pressione Enter. Aparecem asteriscos. O programa testa uma refeição fictícia de 100 g de arroz branco cozido. Isso usa uma solicitação da cota do provedor, sem ler o seu diário nem consumir a cota de uma conta do TatuFit. A chave digitada vale enquanto esta instância estiver aberta. Não a envie pelo chat.
+3. Se o teste passar, o navegador abre automaticamente. Use esse endereço e mantenha a janela de ativação aberta. A instância que já estava em execução continua com sua configuração anterior. Em **Conta → Uso de inteligência artificial**, leia as informações e autorize se concordar. Em **+ Refeição → Descrever**, confira uma sugestão antes de salvar. Se houver falha, confira conexão, chave, modelo disponível e cota. A API também pode receber `GROQ_API_KEY` diretamente pelo ambiente do servidor. Nunca configure a chave no frontend.
 4. Em **Metas → Importar plano alimentar com IA**, escolha uma foto ou PDF de até 4 MB. Para PDFs com mais de três páginas, indique até três, separadas por vírgulas. O PDF.js converte as páginas em imagens no navegador. Confirme antes de cada envio e confira o resultado. Envie menos páginas se exceder a cota por minuto.
 
 ### Dados e configuração

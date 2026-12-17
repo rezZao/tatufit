@@ -83,7 +83,7 @@ Todas as operações exigem sessão autenticada e usam a conta do cookie.
 
 | Operação | Contrato |
 |---|---|
-| `GET /fichas` | `exercicios` com código, nome, grupo, equipamento e ID de vídeo, `fichas` com ID e plano, `sessao` ativa ou nula. |
+| `GET /fichas` | `exercicios` com código, nome, grupo, equipamento, termos de `busca` e ID de `video` opcional. Quando o ID é nulo a interface oferece pesquisa no YouTube. Retorna também `fichas` com ID e plano, `sessao` ativa ou nula. |
 | `POST /fichas` e `PUT /fichas/{id}` | Recebem o plano abaixo e respondem com `{id, plano}`. |
 | `DELETE /fichas/{id}` | 204. Preserva a sessão em andamento e os treinos concluídos. |
 | `POST /fichas/{id}/iniciar` | Sem corpo. Devolve `{id, inicioUtc, plano, series, versao}`. ID da sessão em GUID, início em UTC com Z, versão inicial zero. |

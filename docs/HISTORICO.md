@@ -1,5 +1,12 @@
 # Histórico de entregas
 
+## 17/12/2026 · Biblioteca de treino e ativação assistida
+
+- `c2d4a66` preservou os códigos das fichas antigas e ampliou a biblioteca de 16 para 304 movimentos. Os arquivos de duas posições estão no projeto sob licença CC0.
+- `b37ea2e` substituiu os desenhos anteriores e acrescentou busca combinada, filtro de equipamento, paginação e busca de vídeos para os novos exercícios.
+- `659a457` acrescentou um iniciador Windows para testar a GroqCloud sem salvar a chave. O teste usa um exemplo fictício e exige a identificação de arroz com a quantidade esperada.
+- Sem alteração das regras numeradas do TCC. A hospedagem não foi publicada.
+
 ## 17/12/2026 · GroqCloud
 
 Lucas escolheu usar somente uma IA em nuvem, priorizando o plano gratuito. A publicação fica para depois. O commit `9a500d4` removeu a integração anterior, introduziu a GroqCloud com Qwen 3.8 27B e separou o consentimento. O commit `fc14bb1` adicionou a seleção de páginas, conversão em JPEG e revisão dos textos. Nenhuma RN numerada mudou. A comparação de qualidade com provedores reais permanece pendente.

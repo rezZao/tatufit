@@ -41,11 +41,13 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 
 ## Fichas de musculação
 
-- A ficha tem nome de 1 a 60 caracteres e pelo menos um movimento. A versão atual aceita cada um dos 16 códigos uma vez por ficha. A ordem é livre. Por movimento, são aceitas de 1 a 20 séries, de 1 a 999 repetições e carga opcional de 0 a 2.000 kg. São limites de entrada do software. Os valores iniciais são editáveis e não representam prescrição.
+- A ficha tem nome de 1 a 60 caracteres e pelo menos um movimento. A versão atual aceita cada um dos 304 códigos uma vez por ficha. A ordem é livre. Por movimento, são aceitas de 1 a 20 séries, de 1 a 999 repetições e carga opcional de 0 a 2.000 kg. São limites de entrada do software. Os valores iniciais são editáveis e não representam prescrição.
 - Cada conta tem até uma sessão ativa. Iniciar copia a ficha e guarda o instante UTC. Editar ou excluir a ficha não altera essa cópia. Cada marcação salva a lista de séries realizadas e a versão. O par exercício e número de série é único na sessão.
 - Pode-se concluir com pelo menos uma série marcada. O tempo sugerido inclui pausas e pode ser corrigido. O dia é o do início local indicado no formulário. A carga e as repetições descrevem a execução. O cálculo de energia continua usando duração, intensidade e peso corporal ou as kcal ativas informadas pelo usuário.
 - A sessão em aberto ou descartada não afeta metas. A conclusão grava um treino com o nome e as séries feitas, mesmo com duas tentativas simultâneas. A atividade avulsa é independente. A exclusão da conta também remove fichas e sessões.
 - Os desenhos locais ajudam a reconhecer o movimento. Os links externos abrem o YouTube por escolha do usuário. Os vídeos podem mudar ou sair do ar e a técnica não foi revisada por profissional.
+
+O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens e a licença CC0. Há 288 links de busca no YouTube. A tabela abaixo registra os 16 links diretos originais.
 
 | Movimento e vídeo | Grupo | Equipamento |
 |---|---|---|
