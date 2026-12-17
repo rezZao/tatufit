@@ -75,6 +75,6 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 - O cadastro exige consentimento de tratamento de dados de saúde. A IA tem consentimento separado e revogável. Ao revogá-lo, a API exclui sugestões pendentes. O registro manual continua disponível.
 - A cota soma as operações de IA bem-sucedidas do mesmo usuário no dia do servidor. O plano gratuito permite cinco por padrão. Fotos de refeição e rótulo exigem Premium. A transcrição de plano não exige Premium e requer nova confirmação por envio.
 - A IA preenche uma proposta revisável. A API preserva apenas uma sugestão de refeição pendente por pessoa. A confirmação de uma sugestão ocorre ao registrar a refeição. As metas importadas só são gravadas pelo envio do formulário.
-- A verificação de acesso ao modelo não usa a cota alimentar. As assinaturas e os cancelamentos do TatuFit são simulações. O uso real da API da Anthropic pode ser cobrado pelo provedor.
+- O consentimento específico para GroqCloud é separado de qualquer aceite anterior. O servidor pode enviar parte do catálogo ao identificar refeições. O plano alimentar admite até três imagens por envio. As assinaturas no aplicativo são simuladas e independem da cota da GroqCloud.
 
 Consulte o [roteiro de testes](VALIDACAO.md) antes de alterar as regras.

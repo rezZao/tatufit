@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 17/12/2026 · GroqCloud
+
+Lucas escolheu usar somente uma IA em nuvem, priorizando o plano gratuito. A publicação fica para depois. O commit `9a500d4` removeu a integração anterior, introduziu a GroqCloud com Qwen 3.8 27B e separou o consentimento. O commit `fc14bb1` adicionou a seleção de páginas, conversão em JPEG e revisão dos textos. Nenhuma RN numerada mudou. A comparação de qualidade com provedores reais permanece pendente.
+
 ## 17/12/2026 · Fichas e ativação local da IA
 
 Lucas pediu uma experiência de treino com exercícios reconhecíveis, o fim das faixas nos avisos e a configuração da Anthropic. O SQLite atende a esta entrega e os registros existentes foram preservados. A migração para MongoDB segue separada. Nenhuma RN numerada do TCC mudou nesta entrega.

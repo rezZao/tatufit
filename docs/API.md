@@ -8,11 +8,11 @@ Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../
 
 | Método e caminho | Entrada e efeito |
 |---|---|
-| `POST /conta/cadastro` | `nome`, `email`, `senha`, `consentimentoDadosSaude` e `consentimentoIA`. Cria a conta e inicia a sessão. |
+| `POST /conta/cadastro` | `nome`, `email`, `senha`, `consentimentoDadosSaude` e `consentimentoIA`. Envie também `provedorIA` igual a `Groq` quando autorizar. Cria a conta e inicia a sessão. |
 | `POST /conta/entrar` | E-mail e senha. Inicia a sessão. |
 | `POST /conta/sair` | Encerra a sessão. |
 | `GET /conta` | Perfil da conta, assinatura, `temPlanoAlimentar`, consentimento, cota e estado da IA. |
-| `PUT /conta/consentimento-ia` | `consentir` booleano. Revogar descarta as sugestões pendentes. |
+| `PUT /conta/consentimento-ia` | `consentir` booleano. Para aceitar, envie também `provedorIA` igual a `Groq`. Revogar descarta as sugestões pendentes. |
 | `POST /conta/excluir` | Confirma a senha, cancela a assinatura simulada se necessário, exclui os dados e encerra a sessão. |
 | `POST /assinatura/assinar` e `POST /assinatura/cancelar` | Alternam a assinatura simulada. |
 
@@ -127,9 +127,11 @@ O diário devolve `execucao` nula para uma atividade avulsa ou `{nome, series}` 
 | `DELETE /ia/sugestoes/{id}` | Descarta uma sugestão ainda não confirmada. |
 | `POST /ia/alimentos/texto` | `descricao` do alimento. Retorna proposta de cadastro. |
 | `POST /ia/alimentos/foto` | `imagemBase64` e `descricao` opcional. Premium. |
-| `POST /ia/plano-alimentar` | `arquivoBase64` de JPEG ou PDF e `confirmaEnvio` verdadeiro. Retorna `leitura` e `usosRestantes`. |
+| `POST /ia/plano-alimentar` | `paginasBase64` com um a três JPEG em base64, até 4 MB no total após limpeza, e `confirmaEnvio` verdadeiro. Retorna `leitura` e `usosRestantes`. |
 
 O máximo por arquivo é 4 MiB depois de decodificar o Base64. Uma descrição de texto admite até 600 caracteres. O esquema do plano aceita meta de kcal, limite diário de carboidratos, proteína, refeições e observação. O saneador remove horários ou valores inválidos. Dados ausentes podem retornar nulos. A leitura não cria um plano.
+
+A API só aceita imagens do plano. O navegador converte as páginas escolhidas antes da chamada. A cota da conta é consumida uma vez por leitura bem-sucedida. A indisponibilidade ou o limite da GroqCloud retorna 503, sem consumir uso da conta.
 
 ## Erros comuns
 

@@ -13,7 +13,7 @@ flowchart LR
     Dia --> EF["BancoDeDados e EF Core"]
     API --> EF
     EF --> DB[("SQLite")]
-    API -->|Com consentimento| IA["Anthropic"]
+    API -->|Com consentimento| IA["GroqCloud"]
     API -->|Número do produto| OFF["Open Food Facts"]
 ```
 
@@ -33,14 +33,13 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 | `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
 | `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validação de calorias e percentual de ajuste. |
 | `Dominio/Fichas.cs` e `Endpoints/EndpointsFichas.cs` | Catálogo, validação de ficha, cópia ao iniciar e progresso por versão. |
-| `Servicos/IA/AtivacaoLocal.cs` | O argumento `--ativar-ia` faz a verificação do modelo oficial antes de iniciar. Os dois scripts Windows ficam na raiz. |
 | `Endpoints/EndpointsTreinos.cs` | Catálogo de atividades, validação e gravação do gasto, edição e exclusão por usuário. |
 | `Endpoints/EndpointsRegistros.cs` | Criação, consulta, edição e exclusão de refeições, dia, histórico e relatório. |
 | `Endpoints/EndpointsAlimentos.cs` | Busca, cadastro, exclusão e consulta por código de barras. |
 | `Endpoints/EndpointsIA.cs` | Autorização de uso, cota, tratamento de arquivos e propostas de IA. |
 | `Servicos/ServicoDia.cs` | Formatos locais de data e hora, conversões, vigência, totais, saldo, avisos e agregações por período. |
 | `Servicos/IA/ServicoIA.cs` | Interface do provedor e implementação para ambiente sem chave. |
-| `Servicos/IA/ServicoIAClaude.cs` | Instruções, esquemas JSON, chamada ao SDK da Anthropic e erros do provedor. |
+| `Servicos/IA/ServicoIAGroq.cs` | Instruções, esquemas JSON, requisição HTTP para a GroqCloud e erros do provedor. |
 | `Servicos/IA/PlanoAlimentarLido.cs` | Resultado da transcrição, validação de campos e resposta para revisão. |
 | `Servicos/ConsultaCodigoBarras.cs` | Consulta ao catálogo externo e interpretação das informações do produto. |
 | `Servicos/Apoio.cs` | Pagamento simulado e remoção de metadados de JPEG. |
@@ -99,7 +98,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
 ## Persistência e compatibilidade
 
-`CargaInicial.AtualizarEsquemaAsync` verifica as colunas do SQLite e executa atualizações aditivas em transação. `MetaCaloriasDia` e `PercentualTreino` são opcionais. A coluna `LimiteCarboDia` do esquema anterior não aceita nulo. O valor interno zero significa ausência de limite no plano e sai como `null` nos contratos. Um limite individual de zero continua válido em divisão personalizada com limite diário positivo. Colunas antigas de jejum são ignoradas. Em banco novo elas não são criadas.
+A coluna `Usuarios.ConsentimentoGroqEm` começa vazia nas contas anteriores. O aceite antigo não libera o envio ao novo provedor. `CargaInicial.AtualizarEsquemaAsync` verifica as colunas do SQLite e executa atualizações aditivas em transação. `MetaCaloriasDia` e `PercentualTreino` são opcionais. A coluna `LimiteCarboDia` do esquema anterior não aceita nulo. O valor interno zero significa ausência de limite no plano e sai como `null` nos contratos. Um limite individual de zero continua válido em divisão personalizada com limite diário positivo. Colunas antigas de jejum são ignoradas. Em banco novo elas não são criadas.
 
 ## Fluxos que atravessam várias camadas
 
@@ -107,6 +106,6 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
 - **Metas** — O formulário envia `PUT /api/metas`. A API valida, ordena as refeições, aplica a divisão e substitui o plano da mesma data em transação. O painel e o histórico selecionam o plano vigente para cada dia.
 - **Refeição** — A API recebe identificadores e quantidades, busca os alimentos, confirma uma sugestão quando aplicável, grava os itens e recalcula avisos. O painel agrupa pelo nome normalizado da refeição. Registros sem correspondência continuam nos totais.
-- **Transcrição** — O navegador prepara JPEG ou PDF, o servidor valida o envio, confere a autorização e usa o esquema de plano alimentar. O resultado saneado volta ao formulário. Somente salvar as metas persiste um plano.
+- **Transcrição** — O navegador prepara a foto ou converte as páginas selecionadas do PDF em JPEG com `paginas/pdfPlano.ts`, o servidor valida o envio, confere a autorização e usa o esquema de plano alimentar. O resultado saneado volta ao formulário. Somente salvar as metas persiste um plano.
 
 Consulte os [contratos HTTP](docs/API.md), as [regras de negócio](docs/REGRAS.md) e os [testes](docs/VALIDACAO.md) antes de alterar esses fluxos.

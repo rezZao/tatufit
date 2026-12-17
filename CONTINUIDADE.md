@@ -1,6 +1,6 @@
 # Retomar o TatuFit em outro chat
 
-**Última atualização em 17/12/2026. Fichas, sessões e iniciadores locais prontos. A validação real da IA depende de Lucas inserir uma chave privadamente em Iniciar-TatuFit-IA.cmd. Sem chave no servidor de teste.**
+**Atualizado em 17/12/2026. GroqCloud é a única IA. Não há chave no servidor de teste. A publicação na Vercel fica para quando Lucas decidir que o projeto está quase pronto.**
 
 Esta pasta é o projeto de trabalho. É um repositório Git local independente na branch `main`, iniciado a partir da cópia de referência do commit `ae7b53c`. A cópia original em Downloads fica preservada. Os commits locais não foram enviados a um servidor. Não é preciso importar o projeto de novo.
 
@@ -23,7 +23,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 - Build do backend e do frontend, testes locais com IA simulada e verificação no navegador. Consulte [VALIDACAO.md](docs/VALIDACAO.md) para saber o que foi testado e quais lacunas permanecem.
 
 - Em Treinos, fichas reutilizáveis com 16 movimentos ilustrados e links do YouTube, séries, repetições, carga e retomada. Finalizar gera um registro de musculação. Avisos sem faixa lateral.
-- IA via Anthropic. O [guia de ativação](README.md#ativar-a-ia-da-anthropic) descreve a consulta de acesso e a autorização na conta. A identificação de refeições usa também nomes e porções do catálogo. Os testes automatizados usam um provedor simulado.
+- IA via GroqCloud. Consulte o [guia de ativação](README.md#ativar-a-groqcloud). O consentimento específico é obrigatório. O navegador converte até três páginas do PDF antes do envio. Validada apenas com respostas simuladas.
 
 ## Decisões de Lucas
 
@@ -35,8 +35,8 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 | Carboidratos | Limite opcional quando as calorias estiverem disponíveis. Manter o acompanhamento dos macronutrientes. |
 | Treinos | O ajuste é direto e depende dos treinos realizados, da duração, da intensidade e do gasto. Editar ou excluir deve recalcular o dia. |
 | Proteína | A meta permanece sob controle do usuário. O treino não a altera. |
-| Banco | Preservar o SQLite nesta entrega. Lucas aceitou antecipar MongoDB se necessário. Fichas e Anthropic não dependem dele. Antes de trocar o banco, confirmar o destino dos registros novos. A autorização antiga para descartar dados era sobre testes anteriores. |
-| Biblioteca e IA | Fichas com ilustrações e vídeos externos. Manter Anthropic e configurar no computador. Nenhuma chave pelo chat. |
+| Banco | Preservar o SQLite nesta entrega. Lucas aceitou antecipar MongoDB se necessário. Fichas e GroqCloud não dependem dele. Antes de trocar o banco, confirmar o destino dos registros novos. A autorização antiga para descartar dados era sobre testes anteriores. |
+| Biblioteca e IA | Fichas com ilustrações e vídeos externos. Apenas GroqCloud na nuvem, sem modelo local ou provedor alternativo. Nenhuma chave pelo chat. |
 | Identidade | TatuFit, com tatu como símbolo. Produto de uso pessoal e entre amigos, com eventual comercialização futura. Código, rotas e textos em português, identificadores C# sem acento. |
 
 ## Próximas etapas e decisões pendentes

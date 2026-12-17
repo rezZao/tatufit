@@ -12,7 +12,7 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 
 ## Abrir no Windows
 
-Na pasta já compilada, dê dois cliques em [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd). Para a versão com verificação de acesso à Anthropic, use [Iniciar-TatuFit-IA.cmd](Iniciar-TatuFit-IA.cmd). Abra o endereço mostrado na janela e mantenha-a aberta. Se a porta 5187 estiver ocupada, a segunda instância procura a próxima porta local disponível. As duas usam o mesmo banco por padrão. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
+Na pasta já compilada, dê dois cliques em [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd). Abra o endereço mostrado na janela e mantenha-a aberta. Se a porta 5187 estiver ocupada, a segunda instância procura a próxima porta local disponível. As duas usam o mesmo banco por padrão. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
 
 Ao extrair o ZIP em outra pasta, primeiro siga os três comandos de preparação em [Executar localmente](#executar-localmente). O ZIP contém o código e a documentação, sem banco, credenciais nem arquivos compilados.
 
@@ -34,7 +34,7 @@ Ao extrair o ZIP em outra pasta, primeiro siga os três comandos de preparação
 
 ## Executar localmente
 
-Use o SDK .NET 10 e Node.js com npm. A versão do Vite no projeto aceita Node 20.19 a 20.x ou 22.12 em diante. O ambiente validado usou Node 24. Execute os comandos na pasta que contém `DoceControle.slnx`.
+Use o SDK .NET 10 e Node.js com npm. Para o PDF.js use Node 22.13 ou mais recente da linha 22, ou Node 24 ou superior. O ambiente validado usou Node 24. Execute os comandos na pasta que contém `DoceControle.slnx`.
 
 ```powershell
 npm --prefix frontend ci
@@ -45,14 +45,29 @@ dotnet run --project backend/DoceControle.Api
 
 Abra [o site local](http://localhost:5187). O build do Vite gera `backend/DoceControle.Api/wwwroot`. Se só a API responder, confira o build do frontend. Para recarga automática, mantenha a API na porta 5187 e execute `npm --prefix frontend run dev` em outro terminal. Abra [o Vite](http://localhost:5173), que encaminha `/api` para a API local.
 
-Para executar os testes após compilar, rode `dotnet run --no-build --project backend/DoceControle.Tests` e `node --test testes/etapa1.test.mjs`. Eles usam apenas dados fictícios, SQLite temporário e um servidor local que simula a Anthropic.
+Para executar os testes após compilar, rode `dotnet run --no-build --project backend/DoceControle.Tests` e `node --test testes/etapa1.test.mjs`. Eles usam apenas dados fictícios, SQLite temporário e um servidor local que simula a GroqCloud.
 
-### Ativar a IA da Anthropic
+### Ativar a GroqCloud
 
-1. Use uma chave de API própria do [Console da Anthropic](https://platform.claude.com/settings/keys). Confira os [custos do provedor](https://platform.claude.com/docs/en/about-claude/pricing). A cota do TatuFit é independente da cobrança pela API.
-2. Abra **Iniciar-TatuFit-IA.cmd** e cole a chave somente na janela local quando solicitado. A entrada fica oculta. Enter confirma e Esc cancela. Não envie a chave no chat. O iniciador usa a variável de ambiente do próprio processo, sem salvar a entrada em arquivo. Se uma chave já estiver no ambiente, ela tem prioridade. Após fechar, uma chave digitada precisa ser informada novamente.
-3. O iniciador verifica [acesso ao modelo](https://platform.claude.com/docs/en/api/models/retrieve) sem enviar conteúdo alimentar. Em caso de erro, confira a conexão, a chave e o [modelo disponível](https://platform.claude.com/docs/en/models/overview) para sua conta. Essa verificação não garante saldo para gerar respostas. O modo manual continua acessível pelo iniciador comum.
-4. Abra o endereço **da janela com IA**. No avatar, abra **Conta** e leia **Uso de inteligência artificial**. Se concordar, ative o consentimento. Em **+ Refeição → Descrever**, teste com um texto fictício como “100 g de arroz branco”. Clique em **Identificar alimentos** e revise. O teste utiliza a API e a cota. Para ler um plano, use **Metas → Importar plano alimentar com IA** e confirme o envio.
+A IA roda na nuvem, com [Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/qwen3.8-27b). É um modelo em prévia, sujeito a mudanças. O [plano gratuito](https://console.groq.com/docs/rate-limits) tem limites por minuto e dia compartilhados entre todos os usuários do servidor. Não existe troca automática para outro serviço. O TatuFit não escolhe o plano de cobrança da sua organização.
+
+1. No [console da Groq](https://console.groq.com/keys), use uma organização no plano gratuito. Antes de testar, confira [as opções de privacidade](https://console.groq.com/docs/your-data) e habilite **Zero Data Retention** nos controles de dados. A cota interna do TatuFit é independente dos limites da Groq.
+2. Configure `GROQ_API_KEY` somente no ambiente do processo da API. Para testar no Windows sem gravar a chave no histórico, abra PowerShell na pasta já compilada e execute os comandos abaixo. Cole a chave somente quando o terminal pedir. A entrada fica oculta. O encerramento do processo remove a variável temporária quando ela não existia antes. Não cole a chave em código, no chat ou na interface do site.
+
+```powershell
+$anterior = $env:GROQ_API_KEY
+try {
+    $segredo = Read-Host 'Chave da GroqCloud' -AsSecureString
+    $env:GROQ_API_KEY = [System.Net.NetworkCredential]::new('', $segredo).Password
+    .\Iniciar-TatuFit.cmd
+} finally {
+    $env:GROQ_API_KEY = $anterior
+    if ($segredo) { $segredo.Dispose() }
+}
+```
+
+3. Abra o endereço exibido no terminal. Em **Conta → Uso de inteligência artificial**, leia e autorize se concordar. A primeira solicitação real valida o acesso. Em **+ Refeição → Descrever**, teste um texto fictício como “100 g de arroz branco”. Revise os valores.
+4. Em **Metas → Importar plano alimentar com IA**, escolha uma foto ou PDF de até 4 MB. Para PDFs com mais de três páginas, indique até três, separadas por vírgulas. O PDF.js converte as páginas em imagens no navegador. Confirme antes de cada envio e confira o resultado. Envie menos páginas se exceder a cota por minuto.
 
 ### Dados e configuração
 
@@ -64,7 +79,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 |---|---|
 | `Dados__Pasta` | Diretório base alternativo. A aplicação acrescenta `dieta` para separar banco e chaves desta versão. |
 | `ConnectionStrings__Padrao` | Substituição opcional da conexão SQLite. Se ausente, o programa monta a conexão a partir da pasta de dados. Use um banco vazio ou compatível e isole também as chaves. |
-| `IA__ChaveApi` ou `ANTHROPIC_API_KEY` | A primeira tem prioridade. Sem ambas, somente os recursos de IA ficam desativados. |
+| `GROQ_API_KEY` | Exclusiva da API. Sem ela, o registro manual continua disponível. |
 | `IA__Modelo` e `IA__TempoLimiteSegundos` | Modelo e tempo de espera configurados em `appsettings.json`. O tempo padrão configurado é 30 s. |
 | `IA__LimiteDiarioGratuito` e `IA__LimiteDiarioPremium` | Padrão de cinco usos para o gratuito. Premium sem teto se o seu limite não for positivo. |
 | `Sessao__MinutosInatividade` | Janela de sessão renovável, 60 minutos por padrão. Manter a aba aberta sem realizar requisições não renova a sessão. |
@@ -73,7 +88,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 
 ### Integrações e privacidade
 
-- Para identificar uma refeição, a Anthropic recebe a descrição ou foto escolhida e os nomes e porções do catálogo, inclusive de alimentos pessoais. Fichas, treinos, nome e e-mail da conta não são anexados. Confira se o conteúdo enviado contém dados pessoais.
+- Para identificar uma refeição, a GroqCloud recebe a descrição ou foto escolhida e os nomes e porções do catálogo, inclusive de alimentos pessoais. Fichas, treinos, nome e e-mail da conta não são anexados. Confira se o conteúdo enviado contém dados pessoais.
 - A IA pode identificar refeições ou estimar dados de um alimento. Fotos de refeição e rótulo exigem o plano premium. A leitura de plano alimentar por foto ou PDF exige confirmação específica a cada envio, inclusive no plano gratuito.
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e pode manter dados estruturados de sugestões de refeições. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.
@@ -93,4 +108,4 @@ No Windows, `.\publicar.ps1` gera `dist\DoceControle\DoceControle.exe` e recria 
 - O catálogo inicial tem 91 alimentos com valores aproximados, inspirados na TACO. A base e os textos de saúde ainda precisam de revisão profissional.
 - O pagamento é simulado. A leitura da IA foi validada com respostas simuladas. A validação com o provedor real, imagens de produtos reais e uma publicação em nuvem continua pendente.
 - O SQLite usa `EnsureCreated`. Mudanças de esquema exigem tratamento explícito. Esta versão adiciona colunas e as tabelas de treinos, fichas e sessões na base da Etapa 1. Não aponte para o esquema clínico original.
-- Ícones do Google Material Symbols via `@material-symbols/svg-400`, licença Apache 2.0. Catálogo externo Open Food Facts sob ODbL. Leitura por `barcode-detector` e `zxing-wasm`, licença MIT.
+- PDF.js da Mozilla sob Apache 2.0. Ícones do Google Material Symbols via `@material-symbols/svg-400`, licença Apache 2.0. Catálogo externo Open Food Facts sob ODbL. Leitura por `barcode-detector` e `zxing-wasm`, licença MIT.
