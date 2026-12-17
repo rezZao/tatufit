@@ -1,0 +1,91 @@
+# Contratos da API · Etapa 1
+
+Os caminhos das tabelas recebem o prefixo `/api`. A exceção é `GET /saude`, público e fora do grupo, que responde `ok`. O navegador usa o cookie HttpOnly de sessão. Apenas cadastro, entrada e saída estão abertos no grupo. Os demais recursos exigem autenticação.
+
+Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../frontend/src/api.ts) para os tipos completos. Os campos JSON usam camelCase. Os enums são strings. Datas têm formato `yyyy-MM-dd`, horários `HH:mm` e registros usam data e hora local do navegador sem conversão de fuso. Se uma data de consulta não puder ser lida, a API usa o dia do servidor.
+
+## Conta
+
+| Método e caminho | Entrada e efeito |
+|---|---|
+| `POST /conta/cadastro` | `nome`, `email`, `senha`, `consentimentoDadosSaude` e `consentimentoIA`. Cria a conta e inicia a sessão. |
+| `POST /conta/entrar` | E-mail e senha. Inicia a sessão. |
+| `POST /conta/sair` | Encerra a sessão. |
+| `GET /conta` | Perfil da conta, assinatura, `temPlanoAlimentar`, consentimento, cota e estado da IA. |
+| `PUT /conta/consentimento-ia` | `consentir` booleano. Revogar descarta as sugestões pendentes. |
+| `POST /conta/excluir` | Confirma a senha, cancela a assinatura simulada se necessário, exclui os dados e encerra a sessão. |
+| `POST /assinatura/assinar` e `POST /assinatura/cancelar` | Alternam a assinatura simulada. |
+
+## Plano e acompanhamento
+
+| Método e caminho | Entrada e efeito |
+|---|---|
+| `GET /metas?data=2026-12-17` | Plano vigente na data solicitada ou ausência de plano. |
+| `PUT /metas` | Recebe os campos abaixo e devolve o plano gerado, com ID, vigência e distribuição por refeição. |
+| `GET /jejum?agora=2026-12-17T14:30` | Estado, minutos, limite, saldo de tempo e eventual aviso. |
+| `GET /dia?data=2026-12-17` | `planoAlimentar`, totais, refeições previstas, exemplos, outros registros e aviso de orientação. |
+| `GET /historico?ate=2026-12-17&dias=7` | Lista de dias em ordem cronológica, incluindo dias sem registro e o último dia solicitado. |
+| `GET /relatorio?ate=2026-12-17&dias=14` | Nome, intervalo, `planoAlimentarVigente` no último dia, resumo por dia e aviso. |
+
+O intervalo da API é de um a 90 dias. Sem `dias`, a API considera sete. A tela de relatório inicia com 14.
+
+### Exemplo de gravação de metas
+
+Corpo fictício para `PUT /api/metas` com divisão automática.
+
+```json
+{
+  "hoje": "2026-12-17",
+  "limiteCarboDia": 150,
+  "metaProteinaDia": null,
+  "jejumMaxMin": null,
+  "divisaoPersonalizada": false,
+  "refeicoes": [
+    { "nome": "Café da manhã", "horario": "07:00", "limiteCarbo": null },
+    { "nome": "Almoço", "horario": "12:00", "limiteCarbo": null },
+    { "nome": "Jantar", "horario": "19:00", "limiteCarbo": null }
+  ]
+}
+```
+
+O resultado tem 50 g por refeição. Com `divisaoPersonalizada` verdadeira, cada refeição precisa informar `limiteCarbo`. Os campos removidos na Etapa 1 estão no [histórico de alterações](HISTORICO.md).
+
+## Alimentos e refeições
+
+| Método e caminho | Entrada e efeito |
+|---|---|
+| `GET /alimentos?busca=arroz&limite=12` | Pesquisa normalizada nos alimentos globais e próprios. A API aceita de 1 a 400 resultados e usa 20 por padrão. |
+| `POST /alimentos` | Nome, categoria, macronutrientes por 100 g, porção, descrição, origem e código opcional. |
+| `DELETE /alimentos/{id}` | Remove um alimento próprio sem uso. |
+| `GET /alimentos/codigo/{codigo}` | Devolve um alimento existente ou uma proposta para conferir. |
+| `POST /refeicoes` | `dataHora`, `refeicao`, `itens` e `sugestaoId` opcional. Cada item leva `alimentoId`, `quantidadeG` e `daSugestao`. Retorna registro e avisos. |
+| `GET /refeicoes/{id}` | Busca o registro da pessoa autenticada com itens e totais. |
+| `PUT /refeicoes/{id}` | Recebe a refeição completa e substitui os itens. |
+| `DELETE /refeicoes/{id}` | Exclui o registro e seus itens. |
+
+## IA
+
+| Método e caminho | Entrada e efeito |
+|---|---|
+| `POST /ia/sugestoes/texto` | `descricao` da refeição. Retorna itens sugeridos para revisão. |
+| `POST /ia/sugestoes/foto` | `imagemBase64` em JPEG. Premium. |
+| `DELETE /ia/sugestoes/{id}` | Descarta uma sugestão ainda não confirmada. |
+| `POST /ia/alimentos/texto` | `descricao` do alimento. Retorna proposta de cadastro. |
+| `POST /ia/alimentos/foto` | `imagemBase64` e `descricao` opcional. Premium. |
+| `POST /ia/plano-alimentar` | `arquivoBase64` de JPEG ou PDF e `confirmaEnvio` verdadeiro. Retorna `leitura` e `usosRestantes`. |
+
+O máximo por arquivo é 4 MiB depois de decodificar o Base64. Uma descrição de texto admite até 600 caracteres. O esquema do plano aceita limite diário de carboidratos, proteína, intervalo máximo, refeições e observação. O saneador converte horas para minutos e remove horários ou valores inválidos. Dados ausentes podem retornar nulos. A leitura não cria um plano.
+
+## Erros comuns
+
+A resposta de erro da aplicação contém `mensagem` e pode incluir `codigo`. A autenticação e as rotas inexistentes também podem devolver respostas sem corpo.
+
+| HTTP | Significado |
+|---|---|
+| 400 | Entrada inválida, consentimento obrigatório ausente, documento sem confirmação ou soma das refeições acima do limite. |
+| 401 | Sessão inválida ou credenciais incorretas. |
+| 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão. |
+| 404 | Rota ou registro não encontrado. |
+| 409 | E-mail ou nome de alimento já usado, ou alimento vinculado a uma refeição. |
+| 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. |
+| 503 | IA desativada, falha do provedor ou consulta de produto indisponível. |

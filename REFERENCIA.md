@@ -1,78 +1,96 @@
-# DoceControle — guia de referência
+# Referência técnica do DoceControle
 
-Cópia do projeto no commit `ae7b53c` ("Pasta de dados configurável para a hospedagem"), sem `.git`, `node_modules`
-e builds. Serve de base para transformar o app em um **programa de dieta geral (sem foco em diabetes)**, trabalhando
-com Claude e Codex. Para rodar: veja `README.md` (precisa de .NET SDK 10 e Node 20+).
+Este mapa descreve o código da Etapa 1. Para saber o que fazer depois, leia [CONTINUIDADE.md](CONTINUIDADE.md). O [README](README.md) cobre execução, variáveis e publicação.
 
-Este arquivo pode ser copiado para `AGENTS.md` (Codex) ou `CLAUDE.md` (Claude Code) na raiz do novo projeto.
+## Arquitetura
 
-## Stack
+```mermaid
+flowchart LR
+    UI["React e TypeScript"] -->|"/api e cookie"| API["ASP.NET Core 10"]
+    API --> Dia["ServicoDia"]
+    API --> Regras["Regras e entidades"]
+    Dia --> Regras
+    Dia --> EF["BancoDeDados e EF Core"]
+    API --> EF
+    EF --> DB[("SQLite")]
+    API -->|Com consentimento| IA["Anthropic"]
+    API -->|Número do produto| OFF["Open Food Facts"]
+```
 
-- Backend: C# / ASP.NET Core 10, EF Core, SQLite, minimal APIs — `backend/DoceControle.Api`
-- Frontend: React + TypeScript + Vite — `frontend` (o build vai para `backend/DoceControle.Api/wwwroot`)
-- IA: Claude via `Servicos/IA/ServicoIAClaude.cs` (modelo e chave em `appsettings.json`, seção `IA`)
-- Publicação: Render (API, `Dockerfile` + `render.yaml`), Vercel (site, `frontend/vercel.json`), ou `.exe` no Windows (`publicar.ps1`)
-- Nomes de código, rotas e textos em português, sem acento nos identificadores C#
+O Vite compila o site para a pasta `wwwroot` da API no uso local. Com Vercel e Render, o navegador acessa apenas o domínio do site. A Vercel encaminha as chamadas `/api` à API. O cliente usa `credentials: 'same-origin'`.
 
-## Mapa do backend
+## Backend
 
-| Arquivo | O que tem |
+Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api/).
+
+| Arquivo | Responsabilidade |
 |---|---|
-| `Dominio/Entidades.cs` | Usuario, Prescricao, MetaDeRefeicao, Alimento, RegistroRefeicao, ItemRefeicao, SugestaoIA, RegistroGlicemia, LembreteInsulina, ConfirmacaoLembrete, UsoIA |
-| `Dominio/Regras.cs` | Regras puras: divisão do limite entre refeições, porções de exemplo, jejum máximo, validação de código de barras |
-| `Servicos/ServicoDia.cs` | Monta o "dia" (metas x consumido), histórico e relatório |
-| `Servicos/IA/*` | Sugestão de refeição por texto/foto, estimativa de alimento, leitura de prescrição (foto/PDF) |
-| `Servicos/ConsultaCodigoBarras.cs` | Consulta de produto por código de barras |
-| `Endpoints/*.cs` | `/conta`, `/assinatura`, `/alimentos`, `/refeicoes`, `/dia`, `/historico`, `/relatorio`, `/prescricao`, `/jejum`, `/lembretes`, `/glicemias`, `/ia/*` |
-| `Dados/alimentos.json` | Base de alimentos (carbo, proteína, gordura por 100 g, porção padrão, tipo de refeição) |
-| `Program.cs`, `Contratos.cs` | Configuração, login por cookie, limite de requisições, DTOs |
+| `Program.cs` | Configuração, pasta de dados, SQLite, DataProtection, cookie, limites de entrada, inicialização, arquivos estáticos e rotas. |
+| `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
+| `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
+| `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, jejum, normalização, validação e textos fixos. |
+| `Dados/BancoDeDados.cs` | Mapeamento do EF Core, relacionamentos, índices e carga inicial a partir de `Dados/alimentos.json`. |
+| `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
+| `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validações e cálculo de jejum. |
+| `Endpoints/EndpointsRegistros.cs` | Criação, consulta, edição e exclusão de refeições, dia, histórico e relatório. |
+| `Endpoints/EndpointsAlimentos.cs` | Busca, cadastro, exclusão e consulta por código de barras. |
+| `Endpoints/EndpointsIA.cs` | Autorização de uso, cota, tratamento de arquivos e propostas de IA. |
+| `Servicos/ServicoDia.cs` | Formatos locais de data e hora, conversões, vigência, totais, saldo, avisos e agregações por período. |
+| `Servicos/IA/ServicoIA.cs` | Interface do provedor e implementação para ambiente sem chave. |
+| `Servicos/IA/ServicoIAClaude.cs` | Instruções, esquemas JSON, chamada ao SDK da Anthropic e erros do provedor. |
+| `Servicos/IA/PlanoAlimentarLido.cs` | Resultado da transcrição, validação de campos e resposta para revisão. |
+| `Servicos/ConsultaCodigoBarras.cs` | Consulta ao catálogo externo e interpretação das informações do produto. |
+| `Servicos/Apoio.cs` | Pagamento simulado e remoção de metadados de JPEG. |
 
-## Mapa do frontend
+## Modelo de dados atual
 
-`src/App.tsx` (menu e rotas) · `src/paginas/` (Painel, Dieta, Refeicao, Glicemia, Historico, Prescricao, Relatorio,
-Conta, Mais, Entrada) · `src/componentes/` (Glicemias, Graficos, Lembretes, NovoAlimento, Base...) · `src/api.ts`
-(chamadas à API) · `src/estilo.css` (tema claro/escuro).
+```mermaid
+erDiagram
+    Usuario ||--o{ PlanoAlimentar : define
+    PlanoAlimentar ||--|{ MetaDeRefeicao : distribui
+    Usuario ||--o{ RegistroRefeicao : registra
+    RegistroRefeicao ||--|{ ItemRefeicao : contem
+    Alimento ||--o{ ItemRefeicao : identifica
+    Usuario o|--o{ Alimento : cria
+    Usuario ||--o{ SugestaoIA : recebe
+    SugestaoIA o|--o{ ItemRefeicao : origina
+    Usuario ||--o{ UsoIA : acumula
+```
 
-## O que é específico de diabetes (candidato a mudar ou sair)
+| Entidade | Dados e relações relevantes |
+|---|---|
+| `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. |
+| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Limite de carboidratos, proteína opcional, intervalo opcional e modo de divisão. |
+| `MetaDeRefeicao` | Nome, horário, ordem e valores por refeição, vinculados por `PlanoAlimentarId`. |
+| `RegistroRefeicao` | Usuário, data e hora local, nome da refeição e itens. Índice por usuário e data/hora. |
+| `ItemRefeicao` | Quantidade em gramas e referências ao registro, alimento e eventual sugestão. Os nutrientes são calculados com o alimento associado. |
+| `Alimento` | Nutrientes por 100 g, categoria, porção, origem, tipos e ordem. `UsuarioId` nulo identifica o catálogo comum. Índices em `NomeBusca` e `CodigoBarras`. |
+| `SugestaoIA` | Entrada por texto ou foto, data, itens estruturados em JSON e confirmação. |
+| `UsoIA` | Contador único por usuário e data do servidor. |
 
-Arquivos que mencionam glicemia, glicose, insulina ou diabetes:
+Ao excluir um plano, o EF remove as metas dependentes. A exclusão de refeição remove os itens. Um alimento utilizado não pode ser excluído isoladamente. Excluir uma sugestão desvincula os itens existentes. A exclusão da conta começa pelas refeições, passa pelos alimentos próprios e remove o usuário com os demais dependentes.
 
-**Backend**
-- `Dominio/Entidades.cs`: `SituacaoGlicemia`, `RegistroGlicemia`, `LembreteInsulina`, `ConfirmacaoLembrete`; em `Prescricao`: `GlicemiaMin`, `GlicemiaMax`
-- `Dominio/Regras.cs`: `ClassificarGlicemia`
-- `Endpoints/EndpointsRegistros.cs`: grupo `/glicemias` (CRUD)
-- `Endpoints/EndpointsPrescricao.cs`: validação da faixa de glicemia, `/lembretes` (insulina)
-- `Servicos/ServicoDia.cs`: glicemias dentro do dia, histórico e relatório
-- `Servicos/IA/ServicoIAClaude.cs` e `PrescricaoLida.cs`: o prompt e o schema de leitura de prescrição falam de "pessoa com diabetes", `glicemiaMin/Max` e horários de insulina
-- `Contratos.cs`, `Dados/BancoDeDados.cs`: DTOs e mapeamento das tabelas acima
+## Frontend
 
-**Frontend**
-- Telas/componentes: `paginas/Glicemia.tsx`, `componentes/Glicemias.tsx`, `componentes/Lembretes.tsx`
-- Menção em: `App.tsx` (item "Glicemia" do menu), `Painel.tsx`, `Prescricao.tsx`, `Historico.tsx`, `Relatorio.tsx`, `Conta.tsx`, `Mais.tsx`, `Entrada.tsx`, `Graficos.tsx`, `api.ts`, `estilo.css`
+Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
-**Outros**: `README.md` e texto de aviso `Textos.NaoSubstituiOrientacao` (aviso de que o site não calcula nem sugere dose de insulina).
+| Tela ou módulo | Arquivos e fluxo |
+|---|---|
+| Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. |
+| Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
+| Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
+| Dieta | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
+| Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. |
+| Registrar | `paginas/Refeicao.tsx`, `componentes/NovoAlimento.tsx` e `codigoDeBarras.ts` tratam busca, porções, edição, IA e códigos. |
+| Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos. |
+| Jejum | `componentes/Jejum.tsx` mantém o relógio na área autenticada e atualiza o estado por minuto, ao recuperar o foco e após alterações de metas ou refeições. |
+| Conta e navegação | `paginas/Mais.tsx` e `paginas/Conta.tsx` reúnem atalhos, assinatura, consentimento de IA e exclusão. |
+| Interface compartilhada | `componentes/Base.tsx`, `Marca.tsx` e `AlternarTema.tsx`, além de `icones.ts`, `tema.ts`, `util.ts` e `estilo.css`. |
 
-## O que já serve para uma dieta geral
+## Fluxos que atravessam várias camadas
 
-- Contas de usuário, login por cookie, consentimento, plano gratuito/premium, limite diário de uso da IA
-- Registro de refeições por alimento e quantidade, com carbo, proteína e gordura
-- Metas por refeição (nome, horário, limite de carbo, meta de proteína) e porções de exemplo que cabem na meta
-- Alimentos criados pelo usuário, leitura de código de barras, base de alimentos
-- Registro por descrição ou foto com IA, com confirmação do usuário antes de salvar
-- Tempo máximo sem comer (jejum), histórico, relatório, tema claro/escuro, Windows `.exe`, deploy
+- **Metas** — O formulário envia `PUT /api/metas`. A API valida, ordena as refeições, aplica a divisão e substitui o plano da mesma data em transação. O painel e o histórico selecionam o plano vigente para cada dia.
+- **Refeição** — A API recebe identificadores e quantidades, busca os alimentos, confirma uma sugestão quando aplicável, grava os itens e recalcula avisos. O painel agrupa pelo nome normalizado da refeição. Registros sem correspondência continuam nos totais.
+- **Transcrição** — O navegador prepara JPEG ou PDF, o servidor valida o envio, confere a autorização e usa o esquema de plano alimentar. O resultado saneado volta ao formulário. Somente salvar as metas persiste um plano.
 
-## Sugestão de caminho para a versão geral
-
-1. Trocar a "prescrição do médico" por **metas da dieta** (calorias, carbo, proteína, gordura), com o conceito de limite de carbo deixando de ser o único eixo. Hoje o único limite obrigatório é `LimiteCarboDia`.
-2. Acrescentar **calorias** ao `Alimento` (hoje só há carbo, proteína, gordura) e ao total por refeição e por dia.
-3. Remover glicemia e lembretes de insulina (backend, telas, menu, relatório). Se quiser manter algum lembrete, generalizar para "lembrete de refeição/água/medicação".
-4. Reescrever o prompt de leitura de prescrição (`ServicoIAClaude.cs`) para ler plano alimentar de nutricionista, sem glicemia nem insulina.
-5. Revisar os textos e avisos legais (hoje falam de orientação médica e insulina).
-6. O banco SQLite é criado a partir do modelo; ao remover tabelas, confira `Dados/BancoDeDados.cs` e se há migrações ou criação automática. Dados antigos de teste podem ser descartados.
-
-## Pontos de atenção
-
-- O build do frontend precisa rodar antes de `dotnet run` para o site aparecer (`npm --prefix frontend run build`).
-- Em hospedagem gratuita o SQLite é apagado a cada reinício; use disco persistente (`Dados__Pasta`).
-- A chave da IA fica em `IA__ChaveApi` (variável de ambiente), nunca no repositório.
-- No Windows, mantenha o projeto em caminho curto por causa do limite de 260 caracteres.
+Consulte os [contratos HTTP](docs/API.md), as [regras de negócio](docs/REGRAS.md) e os [testes](docs/VALIDACAO.md) antes de alterar esses fluxos.
