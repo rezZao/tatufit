@@ -578,6 +578,11 @@ input[type='file'] {
   display: block;
 }
 
+.aviso .botao-texto {
+  display: inline-flex;
+  align-items: center;
+}
+
 .aviso-info {
   background: var(--acento-fundo);
   border-color: var(--acento);

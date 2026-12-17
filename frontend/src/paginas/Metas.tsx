@@ -337,8 +337,8 @@ export function MetasPagina() {
         <section className="cartao">
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           {salvo && (
-            <Aviso tipo="ok">
-              Metas salvas. <Link to="/dieta">Ver a dieta do dia</Link>
+            <Aviso tipo="ok" titulo="Metas salvas">
+              <Link className="botao-texto" to="/dieta">Ver a dieta do dia</Link>
             </Aviso>
           )}
           <button className="botao botao-largo" disabled={enviando}>
