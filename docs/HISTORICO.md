@@ -1,5 +1,18 @@
 # Histórico de entregas
 
+## 17/12/2026 · Fichas e ativação local da IA
+
+Lucas pediu uma experiência de treino com exercícios reconhecíveis, o fim das faixas nos avisos e a configuração da Anthropic. O SQLite atende a esta entrega e os registros existentes foram preservados. A migração para MongoDB segue separada. Nenhuma RN numerada do TCC mudou nesta entrega.
+
+| Commit | Mudança |
+|---|---|
+| `23e1264` | Avisos sem faixa lateral e mensagem da IA integrada ao formulário. |
+| `147b1d8` | Catálogo, fichas, progresso por usuário e conclusão única no diário. |
+| `762336d` | Ilustrações próprias, vídeos externos, montagem, execução, retomada e correção do horário UTC no SQLite. |
+| `a97a5c5` | Iniciadores Windows, verificação de modelo, transparência do consentimento e testes simulados de IA. |
+
+Os resultados e as pendências ficam em [VALIDACAO.md](VALIDACAO.md). A conexão com a conta da Anthropic aguarda chave privada fornecida localmente.
+
 ## 17/12/2026 · TatuFit
 
 O produto passou a ser um diário para uso pessoal e entre amigos, com possível comercialização futura. Lucas escolheu TatuFit e o tatu como símbolo. A identidade técnica foi preservada para não invalidar caminhos, cookies e registros.

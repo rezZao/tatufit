@@ -10,11 +10,24 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 - **Para entender o código**, consulte o [mapa técnico e o modelo de dados](REFERENCIA.md), o [catálogo da API](docs/API.md) e as [regras de negócio](docs/REGRAS.md).
 - **Para conferir uma entrega**, veja o [histórico de alterações](docs/HISTORICO.md) e o [roteiro de validação](docs/VALIDACAO.md).
 
+## Abrir no Windows
+
+Na pasta já compilada, dê dois cliques em [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd). Para a versão com verificação de acesso à Anthropic, use [Iniciar-TatuFit-IA.cmd](Iniciar-TatuFit-IA.cmd). Abra o endereço mostrado na janela e mantenha-a aberta. Se a porta 5187 estiver ocupada, a segunda instância procura a próxima porta local disponível. As duas usam o mesmo banco por padrão. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
+
+Ao extrair o ZIP em outra pasta, primeiro siga os três comandos de preparação em [Executar localmente](#executar-localmente). O ZIP contém o código e a documentação, sem banco, credenciais nem arquivos compilados.
+
+## Montar um treino
+
+1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. Busque por nome, grupo muscular ou equipamento. Toque no desenho para comparar duas posições. **Ver vídeo** abre o YouTube em outra aba.
+2. Adicione os exercícios, organize a ordem, ajuste séries, repetições e carga opcional em kg. Dê um nome e clique em **Salvar ficha**.
+3. Clique em **Iniciar treino**. Ajuste os valores realizados e marque cada série. Para sair e voltar, use **Continuar depois** e **Retomar**. Só as séries marcadas ficam salvas.
+4. Em **Finalizar treino**, confira a duração, que inclui o tempo fora da tela. Ajuste se necessário. Escolha a estimativa ou informe o gasto ativo do relógio. Clique em **Concluir e registrar** e confira o **Diário**. A sessão entra no cálculo do dia uma vez. Evite registrar a mesma atividade manualmente.
+
 ## Testar o ciclo do dia
 
 1. Faça login ou crie uma conta. O tratamento de dados de saúde exige consentimento. A IA é opcional.
 2. Em [Metas](http://localhost:5187/metas), defina a meta base em kcal antes do treino. Escolha quanto do gasto ativo entra na meta, de 0 a 100%. Em branco, o ajuste fica desativado. Salve. Você também pode manter apenas o limite de carboidratos. A meta de proteína é opcional.
-3. Em [Treinos](http://localhost:5187/treinos), clique em **Novo treino**. Escolha a atividade, intensidade, data, hora e duração. Para estimar, informe o peso em kg. Para usar um relógio, escolha **Informar o valor** e use as calorias ativas. Outra atividade exige um valor informado.
+3. Em [Treinos](http://localhost:5187/treinos), clique em **+ Atividade** para registrar sem ficha. Escolha a atividade, intensidade, data, hora e duração. Para estimar, informe o peso em kg. Para usar um relógio, escolha **Informar o valor** e use as calorias ativas. Outra atividade exige um valor informado.
 4. Confira o cálculo em **Hoje** ou **Alimentação**. Em um teste com base de 2.000 kcal, ajuste de 50% e treino de 300 kcal ativas, a meta final é 2.150 kcal. Edite ou exclua o treino e confira o recálculo. Esses números são exemplos de teste.
 5. Em **Hoje**, clique em **+ Refeição**. Confira consumo e saldo. **Histórico** permite consultar outros dias e abrir o relatório para imprimir ou salvar em PDF. O avatar abre as opções de conta e saída.
 6. Para importar metas, abra **Importar plano alimentar com IA** em Metas, confirme cada envio e revise as informações antes de salvar. A porcentagem de treino é sempre escolhida por você.
@@ -33,6 +46,13 @@ dotnet run --project backend/DoceControle.Api
 Abra [o site local](http://localhost:5187). O build do Vite gera `backend/DoceControle.Api/wwwroot`. Se só a API responder, confira o build do frontend. Para recarga automática, mantenha a API na porta 5187 e execute `npm --prefix frontend run dev` em outro terminal. Abra [o Vite](http://localhost:5173), que encaminha `/api` para a API local.
 
 Para executar os testes após compilar, rode `dotnet run --no-build --project backend/DoceControle.Tests` e `node --test testes/etapa1.test.mjs`. Eles usam apenas dados fictícios, SQLite temporário e um servidor local que simula a Anthropic.
+
+### Ativar a IA da Anthropic
+
+1. Use uma chave de API própria do [Console da Anthropic](https://platform.claude.com/settings/keys). Confira os [custos do provedor](https://platform.claude.com/docs/en/about-claude/pricing). A cota do TatuFit é independente da cobrança pela API.
+2. Abra **Iniciar-TatuFit-IA.cmd** e cole a chave somente na janela local quando solicitado. A entrada fica oculta. Enter confirma e Esc cancela. Não envie a chave no chat. O iniciador usa a variável de ambiente do próprio processo, sem salvar a entrada em arquivo. Se uma chave já estiver no ambiente, ela tem prioridade. Após fechar, uma chave digitada precisa ser informada novamente.
+3. O iniciador verifica [acesso ao modelo](https://platform.claude.com/docs/en/api/models/retrieve) sem enviar conteúdo alimentar. Em caso de erro, confira a conexão, a chave e o [modelo disponível](https://platform.claude.com/docs/en/models/overview) para sua conta. Essa verificação não garante saldo para gerar respostas. O modo manual continua acessível pelo iniciador comum.
+4. Abra o endereço **da janela com IA**. No avatar, abra **Conta** e leia **Uso de inteligência artificial**. Se concordar, ative o consentimento. Em **+ Refeição → Descrever**, teste com um texto fictício como “100 g de arroz branco”. Clique em **Identificar alimentos** e revise. O teste utiliza a API e a cota. Para ler um plano, use **Metas → Importar plano alimentar com IA** e confirme o envio.
 
 ### Dados e configuração
 
@@ -53,6 +73,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 
 ### Integrações e privacidade
 
+- Para identificar uma refeição, a Anthropic recebe a descrição ou foto escolhida e os nomes e porções do catálogo, inclusive de alimentos pessoais. Fichas, treinos, nome e e-mail da conta não são anexados. Confira se o conteúdo enviado contém dados pessoais.
 - A IA pode identificar refeições ou estimar dados de um alimento. Fotos de refeição e rótulo exigem o plano premium. A leitura de plano alimentar por foto ou PDF exige confirmação específica a cada envio, inclusive no plano gratuito.
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e pode manter dados estruturados de sugestões de refeições. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.
@@ -71,5 +92,5 @@ No Windows, `.\publicar.ps1` gera `dist\DoceControle\DoceControle.exe` e recria 
 
 - O catálogo inicial tem 91 alimentos com valores aproximados, inspirados na TACO. A base e os textos de saúde ainda precisam de revisão profissional.
 - O pagamento é simulado. A leitura da IA foi validada com respostas simuladas. A validação com o provedor real, imagens de produtos reais e uma publicação em nuvem continua pendente.
-- O SQLite usa `EnsureCreated`. Mudanças de esquema exigem tratamento explícito. Esta versão adiciona colunas e a tabela de treinos na base da Etapa 1. Não aponte para o esquema clínico original.
+- O SQLite usa `EnsureCreated`. Mudanças de esquema exigem tratamento explícito. Esta versão adiciona colunas e as tabelas de treinos, fichas e sessões na base da Etapa 1. Não aponte para o esquema clínico original.
 - Ícones do Google Material Symbols via `@material-symbols/svg-400`, licença Apache 2.0. Catálogo externo Open Food Facts sob ODbL. Leitura por `barcode-detector` e `zxing-wasm`, licença MIT.

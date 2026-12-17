@@ -77,6 +77,34 @@ O dia contém `caloriasConsumidas`, `treinos`, `ajusteTreino`, `metaFinal` e, qu
 
 Para registrar o valor ativo de um dispositivo, envie `pesoKg` nulo e `caloriasInformadas` numérico, inclusive zero. Nesse modo o nome da atividade pode ser livre. A intensidade é `Leve`, `Moderada` ou `Intensa`. Os horários são locais, sem sufixo de fuso. Consulte o dia novamente após qualquer gravação.
 
+### Fichas de musculação
+
+Todas as operações exigem sessão autenticada e usam a conta do cookie.
+
+| Operação | Contrato |
+|---|---|
+| `GET /fichas` | `exercicios` com código, nome, grupo, equipamento e ID de vídeo, `fichas` com ID e plano, `sessao` ativa ou nula. |
+| `POST /fichas` e `PUT /fichas/{id}` | Recebem o plano abaixo e respondem com `{id, plano}`. |
+| `DELETE /fichas/{id}` | 204. Preserva a sessão em andamento e os treinos concluídos. |
+| `POST /fichas/{id}/iniciar` | Sem corpo. Devolve `{id, inicioUtc, plano, series, versao}`. ID da sessão em GUID, início em UTC com Z, versão inicial zero. |
+| `PUT /fichas/sessao/{id}` | Recebe a versão atual e todas as séries marcadas. Responde com a sessão atualizada e versão incrementada. Uma lista vazia desmarca todas. |
+| `DELETE /fichas/sessao/{id}?versao=0` | Informe a versão atual. Descarta a sessão e responde 204. |
+| `POST /treinos` | Para concluir, acrescente `sessaoId` e `versao` ao treino de musculação. A remoção da sessão e a gravação de `execucao` ocorrem na mesma transação. |
+
+Exemplo de plano
+
+```json
+{"nome":"Treino A","exercicios":[{"codigo":"supino","series":3,"repeticoes":10,"cargaKg":12}]}
+```
+
+Exemplo de progresso
+
+```json
+{"versao":0,"series":[{"codigo":"supino","numero":1,"repeticoes":9,"cargaKg":12.5}]}
+```
+
+O diário devolve `execucao` nula para uma atividade avulsa ou `{nome, series}` para uma sessão concluída. A edição preserva as séries realizadas. Em caso de conflito, consulte novamente `GET /fichas` antes de continuar.
+
 ## Alimentos e refeições
 
 | Método e caminho | Entrada e efeito |
@@ -113,6 +141,6 @@ A resposta de erro da aplicação contém `mensagem` e pode incluir `codigo`. A 
 | 401 | Sessão inválida ou credenciais incorretas. |
 | 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão. |
 | 404 | Rota ou registro não encontrado. |
-| 409 | E-mail ou nome de alimento já usado, ou alimento vinculado a uma refeição. |
+| 409 | Sessão de treino já aberta, encerrada ou com versão desatualizada. E-mail ou nome de alimento já usado, ou alimento vinculado a uma refeição. |
 | 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. |
 | 503 | IA desativada, falha do provedor ou consulta de produto indisponível. |

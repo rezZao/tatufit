@@ -35,9 +35,9 @@ Os testes exigem conexão local entre processos no endereço `127.0.0.1`. Se o a
 |---|---|
 | `dotnet build` | Aprovado, sem avisos ou erros de compilação. |
 | `npm --prefix frontend run build` | Aprovado com verificação de tipos e build de produção do Vite. |
-| `node --test testes/etapa1.test.mjs` | Oito testes contabilizados pelo Node, incluindo o agrupador e sete cenários. Nenhuma falha. |
+| `node --test testes/etapa1.test.mjs` | Dez testes contabilizados pelo Node, incluindo o agrupador e nove cenários. Nenhuma falha. |
 
-O projeto `backend/DoceControle.Tests` executa 11 verificações das funções puras sem servidor. Todas passaram. Execute com `dotnet run` conforme acima.
+O projeto `backend/DoceControle.Tests` executa 13 verificações sem servidor. São 11 de regras e duas da consulta de modelo com transporte simulado, incluindo recusa sem expor a chave. Todas passaram. Execute com `dotnet run` conforme acima.
 
 O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado com SQLite temporário, substitui a Anthropic e o catálogo de códigos de barras por um servidor local, gera credenciais fictícias por execução, reinicia a API e remove a pasta de teste ao terminar.
 
@@ -49,7 +49,14 @@ O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado 
 6. **Calorias** — Validar a meta sem limite de carboidratos, a proporcionalidade por porção, o cálculo com e sem rótulo e a consulta simulada por código.
 7. **Treinos** — Testar atividade estimada e informada, percentual ausente e em 0, 50 e 100%, edição de data e duração, mudança de vigência, exclusão, reinício e separação entre contas.
 
+8. **Fichas** — Verificar catálogo, limites, isolamento por conta, cópia da ficha, progresso e UTC após reinício, rejeição de versões antigas e descarte. Duas conclusões simultâneas devolveram 200 e 409. O diário ficou com um registro de 180 kcal e a meta de teste passou de 2.000 para 2.180 kcal.
+9. **IA de texto** — Identificar arroz cadastrado, descartar a sugestão, obter uma proposta de alimento e comprovar bloqueio por consentimento e por cota com o provedor simulado.
+
 ## Interface do TatuFit
+
+Em conta fictícia, conferir o aviso sem faixa lateral, o editor em desktop e a largura simulada de 360 px. Foram exercitados a abertura das duas posições, a busca, a ordenação e o registro de séries. Após corrigir a leitura do início UTC no SQLite, uma sessão de remada unilateral com 7,5 kg foi retomada e registrada no horário local correto. Os últimos textos de consentimento e do iniciador foram compilados sem nova revisão visual.
+
+O iniciador da IA recusou entrada redirecionada sem chave, como esperado. Para testar com conta real, seguir [o guia](../README.md#ativar-a-ia-da-anthropic) e usar um exemplo fictício. A verificação inicial consulta apenas o modelo. O envio para identificar uma refeição também inclui nomes e porções de alimentos pessoais. Não registrar credenciais ou conteúdo privado no relatório de testes.
 
 Em uma instância local com base separada e IA desligada, criar conta de teste, definir 2.000 kcal com 50% sem limite de carboidratos, registrar musculação moderada de 60 minutos com peso fictício de 80 kg. Foram exibidos 200 kcal ativas, ajuste de 100 kcal e meta de 2.100 kcal em Hoje, Alimentação e Treinos. O campo de tempo sem comer não apareceu. Conferidos entrada e painel em desktop e a navegação, as metas e o formulário de treino em 360 px simulados. Os últimos ajustes de layout e leitura de produtos foram compilados e testados na API, sem nova rodada visual completa.
 
@@ -64,6 +71,7 @@ Todos os valores são dados fictícios de teste do software.
 
 ## O que falta validar
 
+- Pendentes a entrada interativa com chave válida, a resposta real da Anthropic e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.
 - A simulação testa o contrato e a revisão. Não comprova a qualidade da extração de fotos ou PDFs reais pelo modelo externo.
 - Não foram testados nesta etapa o pagamento externo, a impressão física, o leitor com fotos reais, o executável Windows e a publicação Render/Vercel. O pagamento atual é apenas simulado.
 - A cota foi verificada em uso sequencial. O cenário simultâneo e as operações atômicas fazem parte da revisão de persistência prevista na Etapa 4.

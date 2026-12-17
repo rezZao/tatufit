@@ -39,6 +39,33 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 | [Ciclismo](https://pacompendium.com/bicycling/) | 4 · 01010 | 8 · 01030 | 10 · 01040 |
 | [Musculação](https://pacompendium.com/conditioning-exercise/) | 3 · 02056 | 3,5 · 02054 | 6 · 02050 |
 
+## Fichas de musculação
+
+- A ficha tem nome de 1 a 60 caracteres e pelo menos um movimento. A versão atual aceita cada um dos 16 códigos uma vez por ficha. A ordem é livre. Por movimento, são aceitas de 1 a 20 séries, de 1 a 999 repetições e carga opcional de 0 a 2.000 kg. São limites de entrada do software. Os valores iniciais são editáveis e não representam prescrição.
+- Cada conta tem até uma sessão ativa. Iniciar copia a ficha e guarda o instante UTC. Editar ou excluir a ficha não altera essa cópia. Cada marcação salva a lista de séries realizadas e a versão. O par exercício e número de série é único na sessão.
+- Pode-se concluir com pelo menos uma série marcada. O tempo sugerido inclui pausas e pode ser corrigido. O dia é o do início local indicado no formulário. A carga e as repetições descrevem a execução. O cálculo de energia continua usando duração, intensidade e peso corporal ou as kcal ativas informadas pelo usuário.
+- A sessão em aberto ou descartada não afeta metas. A conclusão grava um treino com o nome e as séries feitas, mesmo com duas tentativas simultâneas. A atividade avulsa é independente. A exclusão da conta também remove fichas e sessões.
+- Os desenhos locais ajudam a reconhecer o movimento. Os links externos abrem o YouTube por escolha do usuário. Os vídeos podem mudar ou sair do ar e a técnica não foi revisada por profissional.
+
+| Movimento e vídeo | Grupo | Equipamento |
+|---|---|---|
+| [Agachamento livre](https://www.youtube.com/watch?v=iD2M2PPTzto) | Pernas | Peso corporal |
+| [Supino reto com halteres](https://www.youtube.com/watch?v=fbupGf-T4KM) | Peito | Halteres e banco |
+| [Remada unilateral](https://www.youtube.com/watch?v=1jVhayykw_4) | Costas | Halter e banco |
+| [Elevação lateral](https://www.youtube.com/watch?v=ewU_guoThdo) | Ombros | Halteres |
+| [Rosca direta](https://www.youtube.com/watch?v=u4PIzfhxLts) | Bíceps | Halteres |
+| [Tríceps na corda](https://www.youtube.com/watch?v=iVRwRt3CHwo) | Tríceps | Polia alta |
+| [Ponte de glúteos](https://www.youtube.com/watch?v=Luvxb1b_Thw) | Glúteos | Peso corporal |
+| [Abdominal bicicleta](https://www.youtube.com/watch?v=ZQdFeVgOlKg) | Abdômen | Peso corporal |
+| [Puxada frontal](https://www.youtube.com/watch?v=yzlQK3s-a_Y) | Costas | Polia alta |
+| [Flexão de braços](https://www.youtube.com/watch?v=lkvSelJ0tQ8) | Peito | Peso corporal |
+| [Desenvolvimento sentado](https://www.youtube.com/watch?v=JWlDz1qaMr0) | Ombros | Halteres e banco |
+| [Avanço](https://www.youtube.com/watch?v=1p6q08JWevE) | Pernas | Peso corporal |
+| [Cadeira extensora](https://www.youtube.com/watch?v=YD_C9XJY5S8) | Pernas | Máquina |
+| [Agachamento sumô](https://www.youtube.com/watch?v=zDoaba5FO1o) | Glúteos | Halter |
+| [Elevação de panturrilhas](https://www.youtube.com/watch?v=cklp_Xh5V8M) | Pernas | Peso corporal |
+| [Rosca martelo](https://www.youtube.com/watch?v=BZ8iJaL4hN0) | Bíceps | Halteres |
+
 ## Refeições, alimentos e IA
 
 - Uma refeição tem de 1 a 40 itens. Cada quantidade deve ser positiva e de até 5.000 g. A data do registro precisa ser a partir de 2000 e não pode superar o horário do servidor em mais de dois dias.
@@ -48,6 +75,6 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 - O cadastro exige consentimento de tratamento de dados de saúde. A IA tem consentimento separado e revogável. Ao revogá-lo, a API exclui sugestões pendentes. O registro manual continua disponível.
 - A cota soma as operações de IA bem-sucedidas do mesmo usuário no dia do servidor. O plano gratuito permite cinco por padrão. Fotos de refeição e rótulo exigem Premium. A transcrição de plano não exige Premium e requer nova confirmação por envio.
 - A IA preenche uma proposta revisável. A API preserva apenas uma sugestão de refeição pendente por pessoa. A confirmação de uma sugestão ocorre ao registrar a refeição. As metas importadas só são gravadas pelo envio do formulário.
-- Assinaturas e cancelamentos são simulações sem cobrança.
+- A verificação de acesso ao modelo não usa a cota alimentar. As assinaturas e os cancelamentos do TatuFit são simulações. O uso real da API da Anthropic pode ser cobrado pelo provedor.
 
 Consulte o [roteiro de testes](VALIDACAO.md) antes de alterar as regras.
