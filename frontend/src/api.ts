@@ -336,10 +336,10 @@ export const api = {
     senha: string
     consentimentoDadosSaude: boolean
     consentimentoIA: boolean
-  }) => chamar<void>('POST', '/conta/cadastro', dados),
+  }) => chamar<void>('POST', '/conta/cadastro', { ...dados, provedorIA: 'Groq' }),
   entrar: (email: string, senha: string) => chamar<void>('POST', '/conta/entrar', { email, senha }),
   sair: () => chamar<void>('POST', '/conta/sair'),
-  consentirIA: (consentir: boolean) => chamar<void>('PUT', '/conta/consentimento-ia', { consentir }),
+  consentirIA: (consentir: boolean) => chamar<void>('PUT', '/conta/consentimento-ia', { consentir, provedorIA: 'Groq' }),
   excluirConta: (senha: string) => chamar<void>('POST', '/conta/excluir', { senha }),
   assinar: () => chamar<void>('POST', '/assinatura/assinar'),
   cancelarAssinatura: () => chamar<void>('POST', '/assinatura/cancelar'),
@@ -369,9 +369,9 @@ export const api = {
     chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/texto', { descricao }),
   estimarAlimentoPorFoto: (imagemBase64: string, descricao: string | null) =>
     chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/foto', { imagemBase64, descricao }),
-  lerPlanoAlimentar: (arquivoBase64: string) =>
+  lerPlanoAlimentar: (paginasBase64: string[]) =>
     chamar<{ leitura: PlanoAlimentarLido; usosRestantes: number | null }>('POST', '/ia/plano-alimentar', {
-      arquivoBase64,
+      paginasBase64,
       confirmaEnvio: true,
     }),
 }

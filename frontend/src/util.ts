@@ -101,13 +101,6 @@ export async function prepararFoto(arquivo: Blob, ladoMaximo = 1280): Promise<st
   return tela.toDataURL('image/jpeg', 0.85).split(',')[1]
 }
 
-export async function arquivoParaBase64(arquivo: Blob): Promise<string> {
-  const bytes = new Uint8Array(await arquivo.arrayBuffer())
-  let texto = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) texto += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(texto)
-}
-
 export function rolarPara(elemento: Element | null, bloco: ScrollLogicalPosition = 'start') {
   if (!elemento) return
   const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches

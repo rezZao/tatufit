@@ -94,7 +94,7 @@ export function ContaPagina() {
       <section className="cartao" aria-labelledby="titulo-ia">
         <h2 id="titulo-ia">Uso de inteligência artificial</h2>
         <p>
-          A Anthropic recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
+          A GroqCloud recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
           os nomes e as porções de referência do catálogo, inclusive dos alimentos que você cadastrou.
           O TatuFit não anexa o nome nem o e-mail da conta e não guarda as fotos. Você revisa as sugestões
           antes de salvar. A leitura de um plano alimentar pede confirmação a cada envio de foto ou PDF.
@@ -107,13 +107,13 @@ export function ContaPagina() {
             onChange={(e) => void executar(() => api.consentirIA(e.target.checked))}
           />
           <span>
-            <strong>Autorizo o envio desses dados à Anthropic ao usar a IA.</strong>
+            <strong>Autorizo o envio desses dados à GroqCloud ao usar a IA.</strong>
           </span>
         </label>
         <p className="texto-apoio">
           {conta.ia.consentida
             ? conta.ia.limiteDiario === null
-              ? `Usos hoje: ${conta.ia.usosHoje}. O premium não tem limite diário.`
+              ? `Usos hoje: ${conta.ia.usosHoje}. Sem limite diário no TatuFit. A cota da GroqCloud é compartilhada.`
               : `Usos hoje: ${conta.ia.usosHoje} de ${conta.ia.limiteDiario}.`
             : 'Sem este consentimento, o registro com IA fica desativado e o registro manual segue disponível.'}{' '}
           {!conta.ia.configurada &&

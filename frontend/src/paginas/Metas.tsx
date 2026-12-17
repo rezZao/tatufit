@@ -4,7 +4,6 @@ import { api, mensagemDeErro, type PlanoAlimentarLido } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { useConta, useContaAtiva } from '../conta'
 import {
-  arquivoParaBase64,
   dataCurta,
   dataIso,
   fmt,
@@ -91,18 +90,49 @@ function LeituraPorIA({ resumo, aoLer }: {
   const ia = conta.ia
   const usosRestantes = usosRestantesDaIA(ia)
 
-  async function ler(arquivo: File | undefined) {
-    if (!arquivo) return
-    setConfirma(false)
-    aoLer(null)
-    const pdf = arquivo.type === 'application/pdf'
-    if (pdf && arquivo.size > MAX_PDF) return setErro('O PDF é grande demais (o limite é de 4 MB). Envie uma foto do plano alimentar.')
+  const campoArquivo = useRef<HTMLInputElement>(null)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [selecao, setSelecao] = useState('')
+  const pdf = arquivo?.type === 'application/pdf' || arquivo?.name.toLowerCase().endsWith('.pdf')
 
+  function escolher(novo: File | undefined) {
+    if (!novo) { setArquivo(null); setConfirma(false); return }
+    setArquivo(novo)
+    setSelecao('')
+    setConfirma(false)
+    setErro(null)
+    aoLer(null)
+  }
+
+  async function ler() {
+    if (!arquivo || !confirma || lendo) return
+    setConfirma(false)
+    if (pdf && arquivo.size > MAX_PDF) return setErro('O PDF deve ter até 4 MB. Você pode enviar uma foto do plano.')
     setLendo(true)
     setErro(null)
     try {
-      const base64 = pdf ? await arquivoParaBase64(arquivo) : await prepararFoto(arquivo, 2000)
-      const r = await api.lerPlanoAlimentar(base64)
+      let paginas: string[]
+      if (pdf) {
+        const { converterPlano, ErroPlano } = await import('./pdfPlano')
+        try {
+          paginas = await converterPlano(arquivo, selecao)
+        } catch (e) {
+          setErro(e instanceof ErroPlano ? e.message : 'Não foi possível abrir o PDF. Tente uma cópia sem senha ou uma foto.')
+          return
+        }
+      } else {
+        try {
+          paginas = [await prepararFoto(arquivo, 2000)]
+        } catch {
+          setErro('Não foi possível preparar a foto. Tente outra imagem.')
+          return
+        }
+      }
+      if (paginas.reduce((total, p) => total + p.length, 0) > Math.ceil(MAX_PDF / 3) * 4)
+        return setErro('As imagens ficaram grandes demais. Selecione menos páginas ou outra foto.')
+      const r = await api.lerPlanoAlimentar(paginas)
+      setArquivo(null)
+      if (campoArquivo.current) campoArquivo.current.value = ''
       aoLer(r.leitura)
       void recarregar()
     } catch (e) {
@@ -132,9 +162,7 @@ function LeituraPorIA({ resumo, aoLer }: {
       <summary>Importar plano alimentar com IA</summary>
       {!ia.configurada ? (
         <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
-          {window.location.hostname === 'localhost'
-            ? 'Para ativar no Windows, abra Iniciar-TatuFit-IA.cmd na pasta do projeto e use o endereço exibido. Você também pode preencher as metas manualmente.'
-            : 'Preencha as metas manualmente.'}
+          O servidor precisa de uma chave da GroqCloud. Você pode preencher as metas manualmente.
         </Aviso>
       ) : !ia.consentida ? (
         <Aviso tipo="info" titulo="O uso da IA está desativado">
@@ -143,28 +171,28 @@ function LeituraPorIA({ resumo, aoLer }: {
       ) : (
         <>
           <p className="texto-apoio">
-            Escolha uma foto ou um PDF de até 4 MB. Revise os valores e os horários antes de salvar.
+            Escolha uma foto ou um PDF de até 4 MB. Revise os valores e horários antes de salvar.
           </p>
-          <label className="marcar">
-            <input type="checkbox" disabled={lendo} checked={confirma} onChange={(e) => setConfirma(e.target.checked)} />
-            <span>
-              Concordo em enviar este documento ao provedor externo de IA. Ele pode conter dados pessoais.
-              O TatuFit não armazena o arquivo.
-            </span>
+          <label className="campo">
+            <span>Plano alimentar</span>
+            <input type="file" accept="image/*,application/pdf" disabled={lendo || usosRestantes === 0}
+              onChange={e => escolher(e.target.files?.[0])} ref={campoArquivo} />
           </label>
-          <label className={`botao botao-secundario${!confirma || lendo || usosRestantes === 0 ? ' botao-desativado' : ''}`}>
-            {lendo ? 'Lendo…' : 'Escolher foto ou PDF'}
-            <input
-              type="file"
-              accept="image/*,application/pdf"
-              className="so-leitor"
-              disabled={!confirma || lendo || usosRestantes === 0}
-              onChange={(e) => {
-                void ler(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-          </label>
+          {arquivo && <>
+            {pdf && <label className="campo">
+              <span>Páginas do PDF</span>
+              <input type="text" placeholder="Ex. 1, 3, 5" value={selecao} disabled={lendo} maxLength={32}
+                onChange={e => { setSelecao(e.target.value); setConfirma(false); setErro(null) }} />
+              <small>Escolha até três páginas. Deixe em branco para enviar todas se o PDF tiver até três.</small>
+            </label>}
+            <label className="marcar">
+              <input type="checkbox" disabled={lendo} checked={confirma} onChange={e => setConfirma(e.target.checked)} />
+              <span>Autorizo enviar {pdf ? 'as páginas selecionadas como imagens' : 'esta foto'} à GroqCloud.
+                Podem conter dados pessoais. O TatuFit não guarda o arquivo.</span>
+            </label>
+            <button type="button" className="botao" disabled={!confirma || lendo || usosRestantes === 0}
+              onClick={() => void ler()}>{lendo ? 'Lendo…' : 'Ler plano com IA'}</button>
+          </>}
           <p className="texto-apoio">{textoUsosDaIA(ia)}</p>
         </>
       )}
