@@ -58,8 +58,21 @@ builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>
 builder.Services.AddSingleton<IProvedorPagamento, ProvedorPagamentoSimulado>();
 
 // sem chave, a IA fica desativada e o registro manual continua funcionando
+var ativarGroq = emDesenvolvimento && hospedagemLocal && config.GetValue<bool>("IA:AtivarGroq");
+if (ativarGroq && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GROQ_API_KEY")) &&
+    !AtivarGroq.SolicitarChave())
+{
+    Environment.ExitCode = 1;
+    return;
+}
 var chaveGroq = Environment.GetEnvironmentVariable("GROQ_API_KEY")?.Trim();
 var temChaveIA = !string.IsNullOrWhiteSpace(chaveGroq);
+if (ativarGroq)
+{
+    // A variável temporária não deve ser herdada pelo navegador.
+    Environment.SetEnvironmentVariable("GROQ_API_KEY", null);
+    abrirNavegador = config["IA:Simulador"] is null;
+}
 if (temChaveIA)
 {
     var destino = new Uri("https://api.groq.com/openai/v1/");
@@ -118,6 +131,13 @@ builder.Services.AddRateLimiter(o =>
 });
 
 var app = builder.Build();
+
+if (ativarGroq && !await AtivarGroq.TestarAsync(app.Services.GetRequiredService<IServicoIA>()))
+{
+    Console.WriteLine("  Confira a chave ou a cota. Para iniciar sem IA, use Iniciar-TatuFit.cmd.");
+    Environment.ExitCode = 1;
+    return;
+}
 
 using (var escopo = app.Services.CreateScope())
 {

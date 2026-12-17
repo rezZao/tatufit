@@ -116,8 +116,9 @@ export function ContaPagina() {
               ? `Usos hoje: ${conta.ia.usosHoje}. Sem limite diário no TatuFit. A cota da GroqCloud é compartilhada.`
               : `Usos hoje: ${conta.ia.usosHoje} de ${conta.ia.limiteDiario}.`
             : 'Sem este consentimento, o registro com IA fica desativado e o registro manual segue disponível.'}{' '}
-          {!conta.ia.configurada &&
-            'A IA ainda não foi configurada neste servidor, então o registro com IA está indisponível por enquanto.'}
+          {!conta.ia.configurada && (window.location.hostname === 'localhost'
+            ? 'Para conectar a GroqCloud, abra Ativar-GroqCloud.cmd na pasta do TatuFit.'
+            : 'A IA está indisponível neste servidor.')}
         </p>
       </section>
 

@@ -162,7 +162,9 @@ function LeituraPorIA({ resumo, aoLer }: {
       <summary>Importar plano alimentar com IA</summary>
       {!ia.configurada ? (
         <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
-          O servidor precisa de uma chave da GroqCloud. Você pode preencher as metas manualmente.
+          {window.location.hostname === 'localhost'
+            ? 'Para começar, abra Ativar-GroqCloud.cmd na pasta do TatuFit. Você também pode preencher as metas manualmente.'
+            : 'O servidor precisa de uma chave da GroqCloud. Você pode preencher as metas manualmente.'}
         </Aviso>
       ) : !ia.consentida ? (
         <Aviso tipo="info" titulo="O uso da IA está desativado">

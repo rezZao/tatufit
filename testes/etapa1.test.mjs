@@ -16,7 +16,7 @@ async function ouvir(servidor) {
   return 'http://127.0.0.1:' + servidor.address().port
 }
 
-async function iniciarApi(pasta, provedor) {
+async function iniciarApi(pasta, provedor, testar = false) {
   const reserva = createServer()
   const url = await ouvir(reserva)
   await new Promise(resolve => reserva.close(resolve))
@@ -27,7 +27,7 @@ async function iniciarApi(pasta, provedor) {
       ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: url,
       Hospedagem__Local: 'true', Hospedagem__AbrirNavegador: 'false',
       Dados__Pasta: pasta, ConnectionStrings__Padrao: '',
-      CodigoBarras__UrlBase: provedor + '/', IA__Simulador: provedor + '/openai/v1/', GROQ_API_KEY: randomUUID(),
+      CodigoBarras__UrlBase: provedor + '/', IA__AtivarGroq: String(testar), IA__Simulador: provedor + '/openai/v1/', GROQ_API_KEY: randomUUID(),
       IA__LimiteDiarioGratuito: '2', IA__TempoLimiteSegundos: '5',
     },
   })
@@ -93,7 +93,9 @@ test('TatuFit com base descartável', async t => {
     if (dirname(await realpath(pasta)) === raiz) await rm(pasta, { recursive: true, maxRetries: 3 })
   })
   const provedor = await ouvir(ia)
-  api = await iniciarApi(pasta, provedor)
+  api = await iniciarApi(pasta, provedor, true)
+  assert.equal(pedidos.length, 1)
+  assert.equal(pedidos.shift().messages[1].content[0].text, '100 g de arroz branco cozido')
   let cookie = ''
   async function chamar(metodo, rota, dados, status = 200) {
     const resposta = await fetch(api.url + '/api' + rota, {
