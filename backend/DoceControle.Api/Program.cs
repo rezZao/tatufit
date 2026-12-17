@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 
 // o programa pode ser aberto de qualquer pasta; fora do desenvolvimento usa a pasta do executável
 var emDesenvolvimento = string.Equals(
@@ -21,7 +21,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 var config = builder.Configuration;
 
-// Mantém os dados e as chaves deste banco separados dos da versão anterior.
+// Pasta do SQLite da versão anterior. Serve só para a importação única para o MongoDB.
 var baseDoUsuario = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 var pastaBase = config["Dados:Pasta"]
     ?? Path.Combine(string.IsNullOrEmpty(baseDoUsuario) ? Path.GetTempPath() : baseDoUsuario, "DoceControle");
@@ -31,27 +31,77 @@ var pastaDoUsuario = Path.Combine(pastaBase, "dieta");
 var hospedagemLocal = config.GetValue("Hospedagem:Local", true);
 var abrirNavegador = config.GetValue("Hospedagem:AbrirNavegador", !emDesenvolvimento);
 
-// o banco fica na pasta do usuário tanto no .exe quanto no dotnet run
-Directory.CreateDirectory(pastaDoUsuario);
-var textoConexao = Environment.GetEnvironmentVariable("ConnectionStrings__Padrao");
-if (string.IsNullOrWhiteSpace(textoConexao))
+// O banco é o MongoDB (Atlas). A conexão vem só do ambiente: Mongo__ConexaoUrl e, opcionalmente, Mongo__NomeBanco.
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+var conexaoMongo = config["Mongo:ConexaoUrl"];
+var nomeBanco = config["Mongo:NomeBanco"] is { Length: > 0 } nome ? nome : "tatufit";
+if (string.IsNullOrWhiteSpace(conexaoMongo))
 {
-    textoConexao = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
-    {
-        DataSource = Path.Combine(pastaDoUsuario, "dieta.db"),
-    }.ToString();
+    Console.WriteLine("  Falta a conexão com o MongoDB (variável Mongo__ConexaoUrl).");
+    Console.WriteLine("  Siga a seção \"Conectar o MongoDB\" do README.md.");
+    Environment.ExitCode = 1;
+    return;
+}
+BancoDeDados banco;
+try
+{
+    banco = BancoDeDados.Conectar(conexaoMongo, nomeBanco);
+}
+catch (Exception ex) when (ex is MongoDB.Driver.MongoConfigurationException or ArgumentException)
+{
+    Console.WriteLine("  A conexão do MongoDB não está no formato esperado (mongodb+srv://...). Confira Mongo__ConexaoUrl.");
+    Environment.ExitCode = 1;
+    return;
 }
 
-// nome da aplicação e chaves fixos, para o login valer em qualquer cópia do programa
+// Cópia única do SQLite anterior: dotnet DoceControle.dll --importar-sqlite [caminho do dieta.db]
+var posicaoImportar = Array.IndexOf(args, "--importar-sqlite");
+if (posicaoImportar >= 0)
+{
+    var caminho = posicaoImportar + 1 < args.Length ? args[posicaoImportar + 1] : Path.Combine(pastaDoUsuario, "dieta.db");
+    var chaves = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(caminho))!, "chaves");
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine($"  Importando {caminho} para o banco \"{nomeBanco}\"...");
+    try
+    {
+        var resumo = await ImportadorSqlite.ImportarAsync(banco, caminho, chaves);
+        foreach (var (colecao, quantidade) in resumo.Copiados) Console.WriteLine($"  {colecao}: {quantidade}");
+        Console.WriteLine($"  chaves de sessão: {resumo.Chaves}");
+        Console.WriteLine("  Importação concluída. O arquivo SQLite continua no lugar como backup.");
+    }
+    catch (Exception ex) when (ex is InvalidOperationException or MongoDB.Driver.MongoException or TimeoutException)
+    {
+        Console.WriteLine("  A importação não foi concluída: " + ex.Message);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
+// Índices e carga inicial de alimentos. Falhas de rede aparecem antes de pedir a chave da IA.
+try
+{
+    await CargaInicial.PrepararAsync(banco, Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json"));
+}
+catch (Exception ex) when (ex is TimeoutException or MongoDB.Driver.MongoException)
+{
+    Console.OutputEncoding = System.Text.Encoding.UTF8;
+    Console.WriteLine("  Não consegui acessar o MongoDB. Confira a conexão, o usuário e a senha do banco");
+    Console.WriteLine("  e, no Atlas, se o endereço deste computador está liberado em Network Access.");
+    Console.WriteLine("  Detalhe: " + ex.GetType().Name);
+    Environment.ExitCode = 1;
+    return;
+}
+
+// nome da aplicação e chaves fixos, para o login valer em qualquer cópia do programa e após reinícios
 builder.Services.AddDataProtection()
     .SetApplicationName("DoceControle")
-    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(pastaDoUsuario, "chaves")));
+    .AddKeyManagementOptions(o => o.XmlRepository = new ChavesSessaoMongo(banco.ChavesSessao));
 
 // sem endereço definido, usa a primeira porta livre a partir da 5187
 if (string.IsNullOrWhiteSpace(config["urls"]))
     builder.WebHost.UseUrls($"http://localhost:{PortaLivre(5187)}");
 
-builder.Services.AddDbContext<BancoDeDados>(o => o.UseSqlite(textoConexao));
+builder.Services.AddSingleton(banco);
 
 builder.Services.AddScoped<ServicoDia>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
@@ -147,11 +197,6 @@ if (ativarGroq && !await AtivarGroq.TestarAsync(app.Services.GetRequiredService<
     return;
 }
 
-using (var escopo = app.Services.CreateScope())
-{
-    var db = escopo.ServiceProvider.GetRequiredService<BancoDeDados>();
-    await CargaInicial.PrepararAsync(db, Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json"));
-}
 
 if (!emDesenvolvimento && !hospedagemLocal)
 {
@@ -199,7 +244,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
         Console.WriteLine();
         Console.WriteLine("  TatuFit está rodando (versão de teste, só para este computador).");
         Console.WriteLine($"  Endereço: {endereco}");
-        Console.WriteLine($"  Seus dados ficam em: {pastaDoUsuario}");
+        Console.WriteLine($"  Banco: MongoDB ({nomeBanco})");
         Console.WriteLine(temChaveIA
             ? "  IA: GroqCloud configurada."
             : "  IA: desativada (sem chave). O registro manual funciona normalmente.");

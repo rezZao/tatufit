@@ -22,9 +22,6 @@ public class Usuario
     public Plano Plano { get; set; } = Plano.Gratuito;
 
     public DateTime CriadoEm { get; set; }
-
-    public List<PlanoAlimentar> PlanosAlimentares { get; set; } = [];
-    public List<RegistroRefeicao> Refeicoes { get; set; } = [];
 }
 
 public class PlanoAlimentar
@@ -37,7 +34,7 @@ public class PlanoAlimentar
     public int? PercentualTreino { get; set; }
     public double? MetaCaloriasDia { get; set; }
 
-    // O SQLite antigo exige um valor. Zero no plano indica limite ausente, exposto como null na API.
+    // Zero no plano indica limite ausente, exposto como null na API (herança do esquema SQLite).
     public double LimiteCarboDia { get; set; }
 
     public double? MetaProteinaDia { get; set; }

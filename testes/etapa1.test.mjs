@@ -1,4 +1,5 @@
-// Teste local com o SQLite real e um substituto HTTP da GroqCloud. Execute após dotnet build.
+// Teste local com o MongoDB (Mongo__ConexaoUrl) e um substituto HTTP da GroqCloud. Execute após dotnet build.
+// Usa um banco descartável tatufit_teste_node_*; os testes em C# apagam os bancos tatufit_teste_* que sobrarem.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -16,6 +17,8 @@ async function ouvir(servidor) {
   return 'http://127.0.0.1:' + servidor.address().port
 }
 
+const banco = 'tatufit_teste_node_' + randomUUID().slice(0, 8)
+
 async function iniciarApi(pasta, provedor, testar = false) {
   const reserva = createServer()
   const url = await ouvir(reserva)
@@ -26,7 +29,7 @@ async function iniciarApi(pasta, provedor, testar = false) {
     env: {
       ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: url,
       Hospedagem__Local: 'true', Hospedagem__AbrirNavegador: 'false',
-      Dados__Pasta: pasta, ConnectionStrings__Padrao: '',
+      Dados__Pasta: pasta, Mongo__ConexaoUrl: process.env.Mongo__ConexaoUrl, Mongo__NomeBanco: banco,
       CodigoBarras__UrlBase: provedor + '/', IA__AtivarGroq: String(testar), IA__Simulador: provedor + '/openai/v1/', GROQ_API_KEY: randomUUID(),
       IA__LimiteDiarioGratuito: '2', IA__TempoLimiteSegundos: '5',
     },
@@ -47,7 +50,7 @@ async function iniciarApi(pasta, provedor, testar = false) {
   throw new Error('API indisponível. Confira o build. ' + log.slice(-1000))
 }
 
-test('TatuFit com base descartável', async t => {
+test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 'defina Mongo__ConexaoUrl' }, async t => {
   const raiz = await realpath(tmpdir())
   const pasta = await mkdtemp(join(raiz, 'DoceControle-teste-'))
   const pedidos = []

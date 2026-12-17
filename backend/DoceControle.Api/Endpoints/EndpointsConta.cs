@@ -7,7 +7,7 @@ using DoceControle.Api.Servicos.IA;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -64,7 +64,7 @@ public static class EndpointsConta
         if (email.Length > 160 || !MailAddress.TryCreate(email, out _) || !email.Contains('.'))
             return Erro.Invalido("Informe um e-mail válido.");
         if (senha.Length is < 8 or > 128) return Erro.Invalido("A senha precisa ter pelo menos 8 caracteres.");
-        if (await db.Usuarios.AnyAsync(u => u.Email == email))
+        if (await db.Usuarios.Find(u => u.Email == email).AnyAsync())
             return Erro.Status(409, "Já existe uma conta com este e-mail.", "email_em_uso");
 
         if (req.ConsentimentoIA && req.ProvedorIA != "Groq")
@@ -79,8 +79,16 @@ public static class EndpointsConta
             CriadoEm = agora,
         };
         usuario.SenhaHash = hasher.HashPassword(usuario, senha);
-        db.Usuarios.Add(usuario);
-        await db.SaveChangesAsync();
+        usuario.Id = await db.ProximoIdAsync(db.Usuarios);
+        try
+        {
+            await db.Usuarios.InsertOneAsync(usuario);
+        }
+        catch (MongoWriteException ex) when (BancoDeDados.ChaveDuplicada(ex))
+        {
+            // Dois cadastros simultâneos com o mesmo e-mail: o índice único decide.
+            return Erro.Status(409, "Já existe uma conta com este e-mail.", "email_em_uso");
+        }
 
         await Sessao.EntrarAsync(http, usuario);
         return Results.Ok();
@@ -90,7 +98,7 @@ public static class EndpointsConta
         EntrarReq req, BancoDeDados db, IPasswordHasher<Usuario> hasher, HttpContext http)
     {
         var email = req.Email?.Trim().ToLowerInvariant() ?? "";
-        var usuario = await db.Usuarios.FirstOrDefaultAsync(u => u.Email == email);
+        var usuario = await db.Usuarios.Find(u => u.Email == email).FirstOrDefaultAsync();
 
         var confere = usuario is not null &&
             hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, req.Senha ?? "") != PasswordVerificationResult.Failed;
@@ -108,7 +116,7 @@ public static class EndpointsConta
         IConfiguration config, HttpContext http)
     {
         var id = principal.UsuarioId();
-        var usuario = await db.Usuarios.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstOrDefaultAsync();
         if (usuario is null)
         {
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
@@ -116,12 +124,12 @@ public static class EndpointsConta
         }
 
         var hoje = Formatos.Hoje();
-        var usos = await db.UsosIA.Where(x => x.UsuarioId == id && x.Data == hoje)
-            .Select(x => x.Quantidade).FirstOrDefaultAsync();
+        var usos = await db.UsosIA.Find(x => x.UsuarioId == id && x.Data == hoje)
+            .Project(x => x.Quantidade).FirstOrDefaultAsync();
 
         return Results.Ok(new ContaDto(
             usuario.Nome, usuario.Email, usuario.Plano, usuario.ConsentimentoEm,
-            await db.PlanosAlimentares.AnyAsync(p => p.UsuarioId == id),
+            await db.PlanosAlimentares.Find(p => p.UsuarioId == id).AnyAsync(),
             new IaEstadoDto(
                 ia.Configurada, usuario.ConsentimentoGroqEm is not null,
                 Sessao.LimiteDiarioIA(config, usuario.Plano), usos,
@@ -133,17 +141,19 @@ public static class EndpointsConta
     private static async Task<IResult> MudarConsentimentoIA(
         ConsentimentoIAReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
-        var usuario = await db.Usuarios.FirstAsync(u => u.Id == principal.UsuarioId());
+        var id = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync();
         if (req.Consentir && req.ProvedorIA != "Groq")
             return Erro.Invalido("Atualize a página e confira o consentimento da GroqCloud.");
-        usuario.ConsentimentoGroqEm = req.Consentir ? usuario.ConsentimentoGroqEm ?? DateTime.Now : null;
+        var consentimento = req.Consentir ? usuario.ConsentimentoGroqEm ?? DateTime.Now : (DateTime?)null;
+        await db.Usuarios.UpdateOneAsync(u => u.Id == id,
+            Builders<Usuario>.Update.Set(u => u.ConsentimentoGroqEm, consentimento));
 
         if (!req.Consentir)
         {
             // Sem consentimento, sugestões ainda não confirmadas deixam de ser guardadas.
-            await db.SugestoesIA.Where(s => s.UsuarioId == usuario.Id && !s.Confirmada).ExecuteDeleteAsync();
+            await db.SugestoesIA.DeleteManyAsync(s => s.UsuarioId == id && !s.Confirmada);
         }
-        await db.SaveChangesAsync();
         return Results.Ok();
     }
 
@@ -151,15 +161,22 @@ public static class EndpointsConta
         ExcluirContaReq req, ClaimsPrincipal principal, BancoDeDados db, IPasswordHasher<Usuario> hasher,
         IProvedorPagamento pagamento, HttpContext http, CancellationToken ct)
     {
-        var usuario = await db.Usuarios.AsNoTracking().FirstAsync(u => u.Id == principal.UsuarioId(), ct);
+        var id = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
         if (hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, req.Senha ?? "") == PasswordVerificationResult.Failed)
             return Erro.Status(403, "Senha incorreta.", "credenciais");
 
         if (usuario.Plano == Plano.Premium) await pagamento.CancelarAsync(usuario, ct);
-        // refeições primeiro: um alimento usado numa refeição não pode ser apagado antes
-        await db.Refeicoes.Where(r => r.UsuarioId == usuario.Id).ExecuteDeleteAsync(ct);
-        await db.Alimentos.Where(a => a.UsuarioId == usuario.Id).ExecuteDeleteAsync(ct);
-        await db.Usuarios.Where(u => u.Id == usuario.Id).ExecuteDeleteAsync(ct);
+        // Sem exclusão em cascata no MongoDB: remove cada coleção da conta e, por último, o usuário.
+        await db.Refeicoes.DeleteManyAsync(r => r.UsuarioId == id, ct);
+        await db.Treinos.DeleteManyAsync(t => t.UsuarioId == id, ct);
+        await db.SessoesTreino.DeleteManyAsync(s => s.UsuarioId == id, ct);
+        await db.Fichas.DeleteManyAsync(f => f.UsuarioId == id, ct);
+        await db.PlanosAlimentares.DeleteManyAsync(p => p.UsuarioId == id, ct);
+        await db.SugestoesIA.DeleteManyAsync(s => s.UsuarioId == id, ct);
+        await db.UsosIA.DeleteManyAsync(x => x.UsuarioId == id, ct);
+        await db.Alimentos.DeleteManyAsync(a => a.UsuarioId == id, ct);
+        await db.Usuarios.DeleteOneAsync(u => u.Id == id, ct);
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.Ok();
     }
@@ -167,24 +184,24 @@ public static class EndpointsConta
     private static async Task<IResult> Assinar(
         ClaimsPrincipal principal, BancoDeDados db, IProvedorPagamento pagamento, CancellationToken ct)
     {
-        var usuario = await db.Usuarios.FirstAsync(u => u.Id == principal.UsuarioId(), ct);
+        var id = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
         if (usuario.Plano == Plano.Premium) return Results.Ok();
 
         if (!await pagamento.AssinarAsync(usuario, ct))
             return Erro.Status(402, "O provedor de pagamento não confirmou a assinatura.", "pagamento");
 
-        usuario.Plano = Plano.Premium;
-        await db.SaveChangesAsync(ct);
+        await db.Usuarios.UpdateOneAsync(u => u.Id == id, Builders<Usuario>.Update.Set(u => u.Plano, Plano.Premium), cancellationToken: ct);
         return Results.Ok();
     }
 
     private static async Task<IResult> Cancelar(
         ClaimsPrincipal principal, BancoDeDados db, IProvedorPagamento pagamento, CancellationToken ct)
     {
-        var usuario = await db.Usuarios.FirstAsync(u => u.Id == principal.UsuarioId(), ct);
+        var id = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
         if (usuario.Plano == Plano.Premium) await pagamento.CancelarAsync(usuario, ct);
-        usuario.Plano = Plano.Gratuito;
-        await db.SaveChangesAsync(ct);
+        await db.Usuarios.UpdateOneAsync(u => u.Id == id, Builders<Usuario>.Update.Set(u => u.Plano, Plano.Gratuito), cancellationToken: ct);
         return Results.Ok();
     }
 }

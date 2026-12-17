@@ -4,7 +4,7 @@ using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
 using DoceControle.Api.Servicos;
 using DoceControle.Api.Servicos.IA;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -26,12 +26,16 @@ public static class EndpointsIA
 
     // Regras comuns a todo uso da IA
 
-    private sealed record Autorizacao(Usuario Usuario, UsoIA? Uso, int? Limite);
+    private sealed record Autorizacao(Usuario Usuario, DateOnly Dia, int? Limite, int Usados)
+    {
+        public int? Restantes => Limite is { } limite ? Math.Max(0, limite - Usados) : null;
+    }
 
     private static async Task<(Autorizacao? Autorizacao, IResult? Erro)> AutorizarAsync(
         ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, bool exigePremium, CancellationToken ct)
     {
-        var usuario = await db.Usuarios.FirstAsync(u => u.Id == principal.UsuarioId(), ct);
+        var id = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
 
         if (!ia.Configurada)
             return (null, Erro.Status(503, "A IA ainda não foi configurada neste servidor. Você pode registrar manualmente.", "ia_nao_configurada"));
@@ -44,19 +48,35 @@ public static class EndpointsIA
 
         var hoje = Formatos.Hoje();
         var limite = Sessao.LimiteDiarioIA(config, usuario.Plano);
-        var uso = await db.UsosIA.FirstOrDefaultAsync(x => x.UsuarioId == usuario.Id && x.Data == hoje, ct);
-        if (limite is { } maximo && uso is { } atual && atual.Quantidade >= maximo)
+        // O uso é reservado antes da chamada. Pedidos simultâneos não ultrapassam o limite.
+        var usados = await db.ReservarUsoIAAsync(usuario.Id, hoje, limite, ct);
+        if (usados is null)
             return (null, Erro.Status(429, "Você atingiu o limite de usos da IA por hoje. O registro manual continua disponível.", "limite_diario"));
 
-        return (new Autorizacao(usuario, uso, limite), null);
+        return (new Autorizacao(usuario, hoje, limite, usados.Value), null);
     }
 
-    private static async Task<int?> ConsumirAsync(BancoDeDados db, Autorizacao autorizacao, CancellationToken ct)
+    // A IA não respondeu: o uso reservado volta para a cota.
+    private static Task DevolverUsoAsync(BancoDeDados db, Autorizacao autorizacao) =>
+        db.DevolverUsoIAAsync(autorizacao.Usuario.Id, autorizacao.Dia);
+
+    private static async Task<(T? Resultado, IResult? Erro)> ChamarIAAsync<T>(
+        BancoDeDados db, Autorizacao autorizacao, Func<Task<T>> chamada, Func<IAIndisponivelException, IResult> falha)
     {
-        var uso = autorizacao.Uso ?? db.UsosIA.Add(new UsoIA { UsuarioId = autorizacao.Usuario.Id, Data = Formatos.Hoje() }).Entity;
-        uso.Quantidade++;
-        await db.SaveChangesAsync(ct);
-        return autorizacao.Limite is { } limite ? Math.Max(0, limite - uso.Quantidade) : null;
+        try
+        {
+            return (await chamada(), null);
+        }
+        catch (IAIndisponivelException ex)
+        {
+            await DevolverUsoAsync(db, autorizacao);
+            return (default, falha(ex));
+        }
+        catch
+        {
+            await DevolverUsoAsync(db, autorizacao);
+            throw;
+        }
     }
 
     private static IResult Falha(IAIndisponivelException ex) =>
@@ -85,9 +105,9 @@ public static class EndpointsIA
     }
 
     private static async Task<List<Alimento>> AlimentosDoUsuarioAsync(BancoDeDados db, int usuarioId, CancellationToken ct) =>
-        await db.Alimentos.AsNoTracking()
-            .Where(a => a.UsuarioId == null || a.UsuarioId == usuarioId)
-            .OrderBy(a => a.Ordem).ThenBy(a => a.Id)
+        await db.Alimentos
+            .Find(a => a.UsuarioId == null || a.UsuarioId == usuarioId)
+            .SortBy(a => a.Ordem).ThenBy(a => a.Id)
             .ToListAsync(ct);
 
     // Refeição
@@ -107,8 +127,8 @@ public static class EndpointsIA
     private static async Task<IResult> SugerirRefeicaoPorFoto(
         SugestaoFotoReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, CancellationToken ct)
     {
-        var plano = await db.Usuarios.AsNoTracking()
-            .Where(u => u.Id == principal.UsuarioId()).Select(u => u.Plano).FirstAsync(ct);
+        var uid = principal.UsuarioId();
+        var plano = await db.Usuarios.Find(u => u.Id == uid).Project(u => u.Plano).FirstAsync(ct);
         if (plano != Plano.Premium)
             return Erro.Status(403, "O registro por foto faz parte do plano premium.", "premium_necessario");
         if (!TentarLerFoto(req.ImagemBase64, out var foto, out var erro)) return erro!;
@@ -126,20 +146,16 @@ public static class EndpointsIA
         if (negado is not null) return negado;
         var usuario = autorizacao!.Usuario;
 
-        var alimentos = await AlimentosDoUsuarioAsync(db, usuario.Id, ct);
-
-        ResultadoIA resultado;
-        try
+        List<Alimento> alimentos = [];
+        var (resultado, falhou) = await ChamarIAAsync(db, autorizacao, async () =>
         {
-            resultado = await identificar(alimentos);
-        }
-        catch (IAIndisponivelException ex)
-        {
-            return Falha(ex);
-        }
+            alimentos = await AlimentosDoUsuarioAsync(db, usuario.Id, ct);
+            return await identificar(alimentos);
+        }, Falha);
+        if (falhou is not null) return falhou;
 
         var porNome = alimentos.GroupBy(a => a.NomeBusca).ToDictionary(g => g.Key, g => g.First());
-        var itens = resultado.Itens
+        var itens = resultado!.Itens
             .Where(i => !string.IsNullOrWhiteSpace(i.Descricao))
             .Take(25)
             .Select(i =>
@@ -156,20 +172,20 @@ public static class EndpointsIA
             })
             .ToList();
 
-        var restantes = await ConsumirAsync(db, autorizacao, ct);
+        var restantes = autorizacao.Restantes;
 
         // Só uma sugestão pendente por usuário; as anteriores não confirmadas são descartadas.
-        await db.SugestoesIA.Where(s => s.UsuarioId == usuario.Id && !s.Confirmada).ExecuteDeleteAsync(ct);
+        await db.SugestoesIA.DeleteManyAsync(s => s.UsuarioId == usuario.Id && !s.Confirmada, ct);
         var sugestao = new SugestaoIA
         {
+            Id = await db.ProximoIdAsync(db.SugestoesIA, ct),
             UsuarioId = usuario.Id,
             Entrada = entrada,
             CriadaEm = DateTime.Now,
             ItensJson = JsonSerializer.Serialize(
                 itens.Select(i => new { i.Descricao, i.QuantidadeG, AlimentoId = i.Alimento?.Id })),
         };
-        db.SugestoesIA.Add(sugestao);
-        await db.SaveChangesAsync(ct);
+        await db.SugestoesIA.InsertOneAsync(sugestao, cancellationToken: ct);
 
         return Results.Ok(new SugestaoDto(sugestao.Id, entrada, itens, restantes));
     }
@@ -177,7 +193,7 @@ public static class EndpointsIA
     private static async Task<IResult> Descartar(int id, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuarioId = principal.UsuarioId();
-        await db.SugestoesIA.Where(s => s.Id == id && s.UsuarioId == usuarioId && !s.Confirmada).ExecuteDeleteAsync();
+        await db.SugestoesIA.DeleteOneAsync(s => s.Id == id && s.UsuarioId == usuarioId && !s.Confirmada);
         return Results.Ok();
     }
 
@@ -198,8 +214,8 @@ public static class EndpointsIA
         SugestaoAlimentoFotoReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config,
         CancellationToken ct)
     {
-        var plano = await db.Usuarios.AsNoTracking()
-            .Where(u => u.Id == principal.UsuarioId()).Select(u => u.Plano).FirstAsync(ct);
+        var uid = principal.UsuarioId();
+        var plano = await db.Usuarios.Find(u => u.Id == uid).Project(u => u.Plano).FirstAsync(ct);
         if (plano != Plano.Premium)
             return Erro.Status(403, "O cadastro de alimentos por foto faz parte do plano premium.", "premium_necessario");
         if (!TentarLerFoto(req.ImagemBase64, out var foto, out var erro)) return erro!;
@@ -216,24 +232,17 @@ public static class EndpointsIA
         var (autorizacao, negado) = await AutorizarAsync(principal, db, ia, config, exigePremium, ct);
         if (negado is not null) return negado;
 
-        AlimentoEstimado estimado;
-        try
-        {
-            estimado = await estimar();
-        }
-        catch (IAIndisponivelException ex)
-        {
-            return Falha(ex);
-        }
+        var (estimado, falhou) = await ChamarIAAsync(db, autorizacao!, estimar, Falha);
+        if (falhou is not null) return falhou;
 
-        var restantes = await ConsumirAsync(db, autorizacao!, ct);
+        var restantes = autorizacao!.Restantes;
         var proposta = new PropostaAlimentoDto(
-            Limpo(estimado.Nome, 80), Limpo(estimado.Categoria, 40, "Outros"),
-            Numero(estimado.CarboPor100g, 100), Numero(estimado.ProteinaPor100g, 100), Numero(estimado.GorduraPor100g, 100),
-            Numero(estimado.PorcaoPadraoG, 2000) is > 0 and var porcao ? porcao : 100,
-            Limpo(estimado.PorcaoDescricao, 40, "1 porção"), OrigemAlimento.IA, null,
-            string.IsNullOrWhiteSpace(estimado.Observacao) ? null : Limpo(estimado.Observacao, 300),
-            estimado.CaloriasPor100g is >= 0 and <= 1000 ? estimado.CaloriasPor100g : null);
+            Limpo(estimado!.Nome, 80), Limpo(estimado!.Categoria, 40, "Outros"),
+            Numero(estimado!.CarboPor100g, 100), Numero(estimado!.ProteinaPor100g, 100), Numero(estimado!.GorduraPor100g, 100),
+            Numero(estimado!.PorcaoPadraoG, 2000) is > 0 and var porcao ? porcao : 100,
+            Limpo(estimado!.PorcaoDescricao, 40, "1 porção"), OrigemAlimento.IA, null,
+            string.IsNullOrWhiteSpace(estimado!.Observacao) ? null : Limpo(estimado!.Observacao, 300),
+            estimado!.CaloriasPor100g is >= 0 and <= 1000 ? estimado!.CaloriasPor100g : null);
         return Results.Ok(new AlimentoEstimadoDto(proposta, restantes));
     }
 
@@ -270,18 +279,11 @@ public static class EndpointsIA
         var (autorizacao, negado) = await AutorizarAsync(principal, db, ia, config, exigePremium: false, ct);
         if (negado is not null) return negado;
 
-        PlanoAlimentarLido lida;
-        try
-        {
-            lida = await ia.LerPlanoAlimentarAsync(imagens, ct);
-        }
-        catch (IAIndisponivelException ex)
-        {
-            return Erro.Status(503, ex.Message + " Você pode preencher as metas manualmente.", "ia_indisponivel");
-        }
+        var (lida, falhou) = await ChamarIAAsync(db, autorizacao!, () => ia.LerPlanoAlimentarAsync(imagens, ct),
+            ex => Erro.Status(503, ex.Message + " Você pode preencher as metas manualmente.", "ia_indisponivel"));
+        if (falhou is not null) return falhou;
 
-        var restantes = await ConsumirAsync(db, autorizacao!, ct);
-        return Results.Ok(new PlanoAlimentarLidoRespostaDto(SaneadorPlanoAlimentar.Sanear(lida), restantes));
+        return Results.Ok(new PlanoAlimentarLidoRespostaDto(SaneadorPlanoAlimentar.Sanear(lida!), autorizacao!.Restantes));
     }
 }
 

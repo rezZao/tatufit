@@ -3,7 +3,7 @@ using System.Security.Claims;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
 using DoceControle.Api.Servicos;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -45,20 +45,19 @@ public static class EndpointsTreinos
             ativas = Regras.CaloriasAtivas(opcoes[req.Intensidade], req.PesoKg.Value, req.Minutos);
         }
 
-        // A sessão só vira um registro no diário ao finalizar. O DELETE e o INSERT são atômicos.
-        await using var transacao = await db.Database.BeginTransactionAsync();
+        // A sessão só vira um registro no diário ao finalizar.
         var treino = id is null ? new Treino { UsuarioId = usuarioId }
-            : await db.Treinos.SingleOrDefaultAsync(t => t.Id == id && t.UsuarioId == usuarioId);
+            : await db.Treinos.Find(t => t.Id == id.Value && t.UsuarioId == usuarioId).FirstOrDefaultAsync();
         if (treino is null) return Results.NotFound();
+        SessaoTreino? sessao = null;
         if (req.SessaoId is { } sessaoId)
         {
             if (id is not null || atividade != "Musculação") return Erro.Invalido("Sessão de musculação inválida.");
-            var sessao = await db.SessoesTreino.SingleOrDefaultAsync(s => s.UsuarioId == usuarioId && s.Id == sessaoId);
+            sessao = await db.SessoesTreino.Find(s => s.UsuarioId == usuarioId && s.Id == sessaoId).FirstOrDefaultAsync();
             if (sessao is null || sessao.Versao != req.Versao) return EndpointsFichas.Conflito();
             var feitas = sessao.Series();
             if (feitas.Count == 0) return Erro.Invalido("Marque pelo menos uma série para concluir.");
             treino.ExecucaoJson = JsonSerializer.Serialize(new Execucao(sessao.Plano().Nome, feitas));
-            db.SessoesTreino.Remove(sessao);
         }
         if (treino.ExecucaoJson is not null && atividade != "Musculação")
             return Erro.Invalido("A atividade de uma ficha é musculação.");
@@ -68,16 +67,39 @@ public static class EndpointsTreinos
         treino.Minutos = req.Minutos;
         treino.PesoKg = req.PesoKg;
         treino.CaloriasAtivas = ativas;
-        if (id is null) db.Treinos.Add(treino);
-        await db.SaveChangesAsync();
-        await transacao.CommitAsync();
+
+        if (id is not null)
+        {
+            var gravado = await db.Treinos.ReplaceOneAsync(t => t.Id == id.Value && t.UsuarioId == usuarioId, treino);
+            return gravado.MatchedCount == 0 ? Results.NotFound() : Results.Ok(treino.ParaDto());
+        }
+
+        if (sessao is not null)
+        {
+            // Encerra a sessão só se ninguém a alterou desde a leitura. Assim ela gera um único registro.
+            var versao = sessao.Versao;
+            var encerrada = await db.SessoesTreino.FindOneAndDeleteAsync(
+                s => s.UsuarioId == usuarioId && s.Id == sessao.Id && s.Versao == versao);
+            if (encerrada is null) return EndpointsFichas.Conflito();
+        }
+        treino.Id = await db.ProximoIdAsync(db.Treinos);
+        try
+        {
+            await db.Treinos.InsertOneAsync(treino);
+        }
+        catch when (sessao is not null)
+        {
+            // Sem o registro, a sessão volta para ser retomada.
+            await db.SessoesTreino.InsertOneAsync(sessao);
+            throw;
+        }
         return Results.Ok(treino.ParaDto());
     }
 
     private static async Task<IResult> Excluir(int id, ClaimsPrincipal usuario, BancoDeDados db)
     {
         var usuarioId = usuario.UsuarioId();
-        var removidos = await db.Treinos.Where(t => t.Id == id && t.UsuarioId == usuarioId).ExecuteDeleteAsync();
-        return removidos == 0 ? Results.NotFound() : Results.NoContent();
+        var removidos = await db.Treinos.DeleteOneAsync(t => t.Id == id && t.UsuarioId == usuarioId);
+        return removidos.DeletedCount == 0 ? Results.NotFound() : Results.NoContent();
     }
 }

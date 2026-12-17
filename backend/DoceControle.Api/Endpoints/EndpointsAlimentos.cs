@@ -2,7 +2,7 @@ using System.Security.Claims;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
 using DoceControle.Api.Servicos;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -23,9 +23,9 @@ public static class EndpointsAlimentos
     {
         var usuarioId = principal.UsuarioId();
         var termos = Regras.Normalizar(busca ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var todos = await db.Alimentos.AsNoTracking()
-            .Where(a => a.UsuarioId == null || a.UsuarioId == usuarioId)
-            .OrderBy(a => a.Ordem).ThenBy(a => a.Id)
+        var todos = await db.Alimentos
+            .Find(a => a.UsuarioId == null || a.UsuarioId == usuarioId)
+            .SortBy(a => a.Ordem).ThenBy(a => a.Id)
             .ToListAsync();
 
         var encontrados = todos
@@ -50,13 +50,13 @@ public static class EndpointsAlimentos
         if (codigo is not null) codigo = Regras.NormalizarCodigoDeBarras(codigo);
 
         var usuarioId = principal.UsuarioId();
-        if (await db.Alimentos.CountAsync(a => a.UsuarioId == usuarioId) >= MaxAlimentosProprios)
+        if (await db.Alimentos.CountDocumentsAsync(a => a.UsuarioId == usuarioId) >= MaxAlimentosProprios)
             return Erro.Invalido($"O limite é de {MaxAlimentosProprios} alimentos criados por você.");
 
         // Nomes iguais deixariam a busca e a IA ambíguas.
         var nome = req.Nome!.Trim();
         var nomeBusca = Regras.Normalizar(nome);
-        if (await db.Alimentos.AnyAsync(a => a.NomeBusca == nomeBusca && (a.UsuarioId == null || a.UsuarioId == usuarioId)))
+        if (await db.Alimentos.Find(a => a.NomeBusca == nomeBusca && (a.UsuarioId == null || a.UsuarioId == usuarioId)).AnyAsync())
             return Erro.Status(409, "Já existe um alimento com esse nome. Use outro nome ou escolha o que já existe.", "nome_em_uso");
 
         var alimento = new Alimento
@@ -76,20 +76,20 @@ public static class EndpointsAlimentos
             Tipos = "", // alimentos criados pelo usuário não entram nas porções de exemplo da dieta
             Ordem = 100000,
         };
-        db.Alimentos.Add(alimento);
-        await db.SaveChangesAsync();
+        alimento.Id = await db.ProximoIdAsync(db.Alimentos);
+        await db.Alimentos.InsertOneAsync(alimento);
         return Results.Ok(alimento.ParaDto());
     }
 
     private static async Task<IResult> Excluir(int id, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuarioId = principal.UsuarioId();
-        if (!await db.Alimentos.AnyAsync(a => a.Id == id && a.UsuarioId == usuarioId)) return Results.NotFound();
+        if (!await db.Alimentos.Find(a => a.Id == id && a.UsuarioId == usuarioId).AnyAsync()) return Results.NotFound();
         // Excluir mudaria o histórico de quem já registrou refeições com o alimento.
-        if (await db.ItensRefeicao.AnyAsync(i => i.AlimentoId == id))
+        if (await db.Refeicoes.Find(r => r.Itens.Any(i => i.AlimentoId == id)).AnyAsync())
             return Erro.Status(409, "Este alimento já foi usado em refeições e não pode ser excluído.", "alimento_em_uso");
 
-        await db.Alimentos.Where(a => a.Id == id && a.UsuarioId == usuarioId).ExecuteDeleteAsync();
+        await db.Alimentos.DeleteOneAsync(a => a.Id == id && a.UsuarioId == usuarioId);
         return Results.Ok();
     }
 
@@ -101,10 +101,12 @@ public static class EndpointsAlimentos
         codigo = Regras.NormalizarCodigoDeBarras(codigo);
 
         var usuarioId = principal.UsuarioId();
-        var existente = await db.Alimentos.AsNoTracking()
-            .Where(a => a.CodigoBarras == codigo && (a.UsuarioId == null || a.UsuarioId == usuarioId))
+        // O alimento do próprio usuário tem prioridade sobre o da base.
+        var existente = (await db.Alimentos
+            .Find(a => a.CodigoBarras == codigo && (a.UsuarioId == null || a.UsuarioId == usuarioId))
+            .ToListAsync(ct))
             .OrderBy(a => a.UsuarioId == null ? 1 : 0)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefault();
         if (existente is not null) return Results.Ok(new CodigoBarrasDto(existente.ParaDto(), null));
 
         ProdutoCodigo? produto;

@@ -1,127 +1,251 @@
+using System.Globalization;
 using System.Text.Json;
 using DoceControle.Api.Dominio;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Conventions;
+using MongoDB.Bson.Serialization.Serializers;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Dados;
 
-public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opcoes)
+// Contador atômico por coleção. Mantém os IDs inteiros da API e do SQLite de origem.
+public class ContadorId
 {
-    public DbSet<Ficha> Fichas => Set<Ficha>();
-    public DbSet<SessaoTreino> SessoesTreino => Set<SessaoTreino>();
-    public DbSet<Treino> Treinos => Set<Treino>();
-    public DbSet<Usuario> Usuarios => Set<Usuario>();
-    public DbSet<PlanoAlimentar> PlanosAlimentares => Set<PlanoAlimentar>();
-    public DbSet<MetaDeRefeicao> MetasDeRefeicao => Set<MetaDeRefeicao>();
-    public DbSet<Alimento> Alimentos => Set<Alimento>();
-    public DbSet<RegistroRefeicao> Refeicoes => Set<RegistroRefeicao>();
-    public DbSet<ItemRefeicao> ItensRefeicao => Set<ItemRefeicao>();
-    public DbSet<SugestaoIA> SugestoesIA => Set<SugestaoIA>();
-    public DbSet<UsoIA> UsosIA => Set<UsoIA>();
+    public string Id { get; set; } = "";
+    public int Valor { get; set; }
+}
 
-    protected override void OnModelCreating(ModelBuilder m)
+public class BancoDeDados
+{
+    public BancoDeDados(IMongoDatabase banco)
     {
-        m.Entity<Usuario>(e =>
-        {
-            e.HasIndex(u => u.Email).IsUnique();
-            e.HasMany(u => u.PlanosAlimentares).WithOne().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(u => u.Refeicoes).WithOne().HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany<SugestaoIA>().WithOne().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany<Ficha>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany<SessaoTreino>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany<Treino>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany<UsoIA>().WithOne().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
-        });
+        Banco = banco;
+        Usuarios = banco.GetCollection<Usuario>("usuarios");
+        PlanosAlimentares = banco.GetCollection<PlanoAlimentar>("planos");
+        Alimentos = banco.GetCollection<Alimento>("alimentos");
+        Refeicoes = banco.GetCollection<RegistroRefeicao>("refeicoes");
+        Treinos = banco.GetCollection<Treino>("treinos");
+        Fichas = banco.GetCollection<Ficha>("fichas");
+        SessoesTreino = banco.GetCollection<SessaoTreino>("sessoesTreino");
+        SugestoesIA = banco.GetCollection<SugestaoIA>("sugestoesIA");
+        UsosIA = banco.GetCollection<UsoIA>("usosIA");
+        Contadores = banco.GetCollection<ContadorId>("contadores");
+        ChavesSessao = banco.GetCollection<BsonDocument>("chavesSessao");
+    }
 
-        m.Entity<PlanoAlimentar>(e =>
-        {
-            e.HasIndex(p => new { p.UsuarioId, p.VigenteDesde }).IsUnique();
-            e.HasMany(p => p.Metas).WithOne().HasForeignKey(x => x.PlanoAlimentarId).OnDelete(DeleteBehavior.Cascade);
-        });
+    public IMongoDatabase Banco { get; }
+    public IMongoCollection<Usuario> Usuarios { get; }
+    // As metas de refeição ficam dentro do plano.
+    public IMongoCollection<PlanoAlimentar> PlanosAlimentares { get; }
+    public IMongoCollection<Alimento> Alimentos { get; }
+    // Os itens ficam dentro da refeição e guardam apenas o código do alimento.
+    public IMongoCollection<RegistroRefeicao> Refeicoes { get; }
+    public IMongoCollection<Treino> Treinos { get; }
+    public IMongoCollection<Ficha> Fichas { get; }
+    public IMongoCollection<SessaoTreino> SessoesTreino { get; }
+    public IMongoCollection<SugestaoIA> SugestoesIA { get; }
+    public IMongoCollection<UsoIA> UsosIA { get; }
+    public IMongoCollection<ContadorId> Contadores { get; }
+    public IMongoCollection<BsonDocument> ChavesSessao { get; }
 
-        m.Entity<RegistroRefeicao>(e =>
-        {
-            e.HasIndex(r => new { r.UsuarioId, r.DataHora });
-            e.HasMany(r => r.Itens).WithOne().HasForeignKey(i => i.RegistroRefeicaoId).OnDelete(DeleteBehavior.Cascade);
-        });
+    public static BancoDeDados Conectar(string conexao, string nomeBanco)
+    {
+        MapeamentoMongo.Registrar();
+        var opcoes = MongoClientSettings.FromConnectionString(conexao);
+        opcoes.ServerSelectionTimeout = TimeSpan.FromSeconds(15);
+        opcoes.ApplicationName = "TatuFit";
+        return new BancoDeDados(new MongoClient(opcoes).GetDatabase(nomeBanco));
+    }
 
-        m.Entity<ItemRefeicao>(e =>
-        {
-            e.HasOne(i => i.Alimento).WithMany().HasForeignKey(i => i.AlimentoId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne<SugestaoIA>().WithMany().HasForeignKey(i => i.SugestaoIAId).OnDelete(DeleteBehavior.SetNull);
-        });
+    // Reserva uma faixa de IDs e devolve o primeiro.
+    public async Task<int> ReservarIdsAsync<T>(IMongoCollection<T> colecao, int quantidade = 1, CancellationToken ct = default)
+    {
+        var contador = await Contadores.FindOneAndUpdateAsync(
+            Builders<ContadorId>.Filter.Eq(c => c.Id, colecao.CollectionNamespace.CollectionName),
+            Builders<ContadorId>.Update.Inc(c => c.Valor, quantidade),
+            new FindOneAndUpdateOptions<ContadorId> { IsUpsert = true, ReturnDocument = ReturnDocument.After }, ct);
+        return contador.Valor - quantidade + 1;
+    }
 
-        m.Entity<SessaoTreino>().HasIndex(s => s.UsuarioId).IsUnique();
-        m.Entity<SessaoTreino>().Property(s => s.Versao).IsConcurrencyToken();
-        m.Entity<Treino>().HasIndex(t => new { t.UsuarioId, t.DataHora });
-        m.Entity<UsoIA>().HasIndex(x => new { x.UsuarioId, x.Data }).IsUnique();
-        m.Entity<Alimento>(e =>
+    public Task<int> ProximoIdAsync<T>(IMongoCollection<T> colecao, CancellationToken ct = default) =>
+        ReservarIdsAsync(colecao, 1, ct);
+
+    // Preenche o alimento de cada item para os cálculos de nutrientes.
+    public async Task CompletarItensAsync(IEnumerable<RegistroRefeicao> registros, CancellationToken ct = default)
+    {
+        var itens = registros.SelectMany(r => r.Itens).ToList();
+        var ids = itens.Select(i => i.AlimentoId).Distinct().ToList();
+        if (ids.Count == 0) return;
+        var alimentos = (await Alimentos.Find(a => ids.Contains(a.Id)).ToListAsync(ct)).ToDictionary(a => a.Id);
+        foreach (var item in itens)
+            item.Alimento = alimentos.GetValueOrDefault(item.AlimentoId) ?? new Alimento { Id = item.AlimentoId, Nome = "Alimento removido" };
+    }
+
+    // Cota diária da IA. Incrementa o contador do dia só se ainda houver cota, numa única operação.
+    // Devolve o total usado no dia ou null se a cota acabou.
+    public async Task<int?> ReservarUsoIAAsync(int usuarioId, DateOnly dia, int? limite, CancellationToken ct = default)
+    {
+        if (limite is <= 0) return null;
+        var filtro = Builders<UsoIA>.Filter.Where(x => x.UsuarioId == usuarioId && x.Data == dia);
+        if (limite is { } maximo) filtro &= Builders<UsoIA>.Filter.Lt(x => x.Quantidade, maximo);
+        var opcoes = new FindOneAndUpdateOptions<UsoIA> { IsUpsert = true, ReturnDocument = ReturnDocument.After };
+        for (var tentativa = 0; tentativa < 5; tentativa++)
         {
-            e.HasIndex(a => a.NomeBusca);
-            e.HasIndex(a => a.CodigoBarras);
-            e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            try
+            {
+                var uso = await UsosIA.FindOneAndUpdateAsync(filtro, Builders<UsoIA>.Update.Inc(x => x.Quantidade, 1), opcoes, ct);
+                return uso.Quantidade;
+            }
+            catch (MongoException ex) when (ChaveDuplicada(ex))
+            {
+                // Com o contador cheio, o filtro falha e a inclusão esbarra no índice único: a cota acabou.
+                // Sem contador cheio, foi uma corrida na criação do dia: tenta de novo.
+                var atual = await UsosIA.Find(x => x.UsuarioId == usuarioId && x.Data == dia).FirstOrDefaultAsync(ct);
+                if (atual is not null && limite is { } max && atual.Quantidade >= max) return null;
+            }
+        }
+        return null;
+    }
+
+    public Task DevolverUsoIAAsync(int usuarioId, DateOnly dia) =>
+        UsosIA.UpdateOneAsync(
+            x => x.UsuarioId == usuarioId && x.Data == dia && x.Quantidade > 0,
+            Builders<UsoIA>.Update.Inc(x => x.Quantidade, -1));
+
+    public static bool ChaveDuplicada(MongoException ex) =>
+        ex is MongoWriteException { WriteError.Category: ServerErrorCategory.DuplicateKey }
+        || ex is MongoCommandException { Code: 11000 };
+
+    public async Task CriarIndicesAsync(CancellationToken ct = default)
+    {
+        static CreateIndexOptions Unico() => new() { Unique = true };
+
+        await Usuarios.Indexes.CreateOneAsync(new CreateIndexModel<Usuario>(
+            Builders<Usuario>.IndexKeys.Ascending(u => u.Email), Unico()), cancellationToken: ct);
+        await PlanosAlimentares.Indexes.CreateOneAsync(new CreateIndexModel<PlanoAlimentar>(
+            Builders<PlanoAlimentar>.IndexKeys.Ascending(p => p.UsuarioId).Ascending(p => p.VigenteDesde), Unico()), cancellationToken: ct);
+        await Refeicoes.Indexes.CreateManyAsync([
+            new CreateIndexModel<RegistroRefeicao>(Builders<RegistroRefeicao>.IndexKeys.Ascending(r => r.UsuarioId).Ascending(r => r.DataHora)),
+            new CreateIndexModel<RegistroRefeicao>(Builders<RegistroRefeicao>.IndexKeys.Ascending("Itens.AlimentoId")),
+        ], ct);
+        await Treinos.Indexes.CreateOneAsync(new CreateIndexModel<Treino>(
+            Builders<Treino>.IndexKeys.Ascending(t => t.UsuarioId).Ascending(t => t.DataHora)), cancellationToken: ct);
+        await Alimentos.Indexes.CreateManyAsync([
+            new CreateIndexModel<Alimento>(Builders<Alimento>.IndexKeys.Ascending(a => a.UsuarioId).Ascending(a => a.Ordem)),
+            new CreateIndexModel<Alimento>(Builders<Alimento>.IndexKeys.Ascending(a => a.NomeBusca)),
+            new CreateIndexModel<Alimento>(Builders<Alimento>.IndexKeys.Ascending(a => a.CodigoBarras)),
+        ], ct);
+        await Fichas.Indexes.CreateOneAsync(new CreateIndexModel<Ficha>(
+            Builders<Ficha>.IndexKeys.Ascending(f => f.UsuarioId)), cancellationToken: ct);
+        // Uma sessão de treino em andamento por conta.
+        await SessoesTreino.Indexes.CreateOneAsync(new CreateIndexModel<SessaoTreino>(
+            Builders<SessaoTreino>.IndexKeys.Ascending(s => s.UsuarioId), Unico()), cancellationToken: ct);
+        await SugestoesIA.Indexes.CreateOneAsync(new CreateIndexModel<SugestaoIA>(
+            Builders<SugestaoIA>.IndexKeys.Ascending(s => s.UsuarioId)), cancellationToken: ct);
+        // Um contador de uso da IA por conta e dia; a cota depende deste índice.
+        await UsosIA.Indexes.CreateOneAsync(new CreateIndexModel<UsoIA>(
+            Builders<UsoIA>.IndexKeys.Ascending(x => x.UsuarioId).Ascending(x => x.Data), Unico()), cancellationToken: ct);
+    }
+}
+
+public static class MapeamentoMongo
+{
+    private static int registrado;
+
+    public static void Registrar()
+    {
+        if (Interlocked.Exchange(ref registrado, 1) == 1) return;
+        ConventionRegistry.Register("TatuFit",
+            new ConventionPack { new IgnoreExtraElementsConvention(true) }, _ => true);
+        BsonSerializer.RegisterSerializer(new RelogioLocalSerializer());
+        BsonSerializer.RegisterSerializer(new DataSerializer());
+        BsonSerializer.RegisterSerializer(new HoraSerializer());
+        BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
+
+        // Documentos embutidos não têm ID próprio nem referência ao documento pai.
+        BsonClassMap.RegisterClassMap<MetaDeRefeicao>(m =>
+        {
+            m.AutoMap();
+            m.UnmapMember(x => x.Id);
+            m.UnmapMember(x => x.PlanoAlimentarId);
         });
+        BsonClassMap.RegisterClassMap<ItemRefeicao>(m =>
+        {
+            m.AutoMap();
+            m.UnmapMember(x => x.Id);
+            m.UnmapMember(x => x.RegistroRefeicaoId);
+            m.UnmapMember(x => x.Alimento);
+        });
+        // O contador de uso é identificado por conta e dia; o _id fica a cargo do servidor.
+        BsonClassMap.RegisterClassMap<UsoIA>(m =>
+        {
+            m.AutoMap();
+            m.UnmapMember(x => x.Id);
+        });
+    }
+
+    // O diário usa a hora local sem fuso, como no SQLite. Guarda o relógio de parede e devolve sem fuso.
+    private sealed class RelogioLocalSerializer : StructSerializerBase<DateTime>
+    {
+        public override DateTime Deserialize(BsonDeserializationContext contexto, BsonDeserializationArgs args) =>
+            DateTime.SpecifyKind(
+                BsonUtils.ToDateTimeFromMillisecondsSinceEpoch(contexto.Reader.ReadDateTime()), DateTimeKind.Unspecified);
+
+        public override void Serialize(BsonSerializationContext contexto, BsonSerializationArgs args, DateTime valor) =>
+            contexto.Writer.WriteDateTime(BsonUtils.ToMillisecondsSinceEpoch(DateTime.SpecifyKind(valor, DateTimeKind.Utc)));
+    }
+
+    // Texto aaaa-mm-dd: legível e ordenável nas consultas por período.
+    private sealed class DataSerializer : StructSerializerBase<DateOnly>
+    {
+        public override DateOnly Deserialize(BsonDeserializationContext contexto, BsonDeserializationArgs args) =>
+            DateOnly.ParseExact(contexto.Reader.ReadString(), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        public override void Serialize(BsonSerializationContext contexto, BsonSerializationArgs args, DateOnly valor) =>
+            contexto.Writer.WriteString(valor.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+
+    private sealed class HoraSerializer : StructSerializerBase<TimeOnly>
+    {
+        public override TimeOnly Deserialize(BsonDeserializationContext contexto, BsonDeserializationArgs args) =>
+            TimeOnly.Parse(contexto.Reader.ReadString(), CultureInfo.InvariantCulture);
+
+        public override void Serialize(BsonSerializationContext contexto, BsonSerializationArgs args, TimeOnly valor) =>
+            contexto.Writer.WriteString(valor.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
     }
 }
 
 public static class CargaInicial
 {
-    // EnsureCreated só cria bancos vazios. Em bases locais antigas, preservar contas e planos.
-    private static async Task AtualizarEsquemaAsync(BancoDeDados db)
-    {
-        await using var transacao = await db.Database.BeginTransactionAsync();
-        // Um aceite antigo não autoriza o envio para um provedor diferente.
-        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Usuarios') WHERE name='ConsentimentoGroqEm'").AnyAsync())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Usuarios ADD COLUMN ConsentimentoGroqEm TEXT");
-        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('PlanosAlimentares') WHERE name='MetaCaloriasDia'").AnyAsync())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN MetaCaloriasDia REAL");
-        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Alimentos') WHERE name='CaloriasInformadas'").AnyAsync())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Alimentos ADD COLUMN CaloriasInformadas REAL");
-        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('PlanosAlimentares') WHERE name='PercentualTreino'").AnyAsync())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN PercentualTreino INTEGER");
-        await db.Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS Treinos (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
-                DataHora TEXT NOT NULL, Atividade TEXT NOT NULL, Intensidade TEXT NOT NULL,
-                Minutos INTEGER NOT NULL, PesoKg REAL, CaloriasAtivas REAL NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS IX_Treinos_UsuarioId_DataHora ON Treinos (UsuarioId, DataHora);
-            """);
-        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Treinos') WHERE name='ExecucaoJson'").AnyAsync())
-            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Treinos ADD COLUMN ExecucaoJson TEXT");
-        await db.Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS Fichas (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
-                PlanoJson TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS IX_Fichas_UsuarioId ON Fichas (UsuarioId);
-            CREATE TABLE IF NOT EXISTS SessoesTreino (
-                Id TEXT PRIMARY KEY NOT NULL,
-                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
-                InicioUtc TEXT NOT NULL, PlanoJson TEXT NOT NULL, SeriesJson TEXT NOT NULL, Versao INTEGER NOT NULL
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS IX_SessoesTreino_UsuarioId ON SessoesTreino (UsuarioId);
-            """);
-        await transacao.CommitAsync();
-    }
-
     private record AlimentoJson(
         string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double PorcaoG, string Porcao,
         string Tipos);
 
     public static async Task PrepararAsync(BancoDeDados db, string caminhoAlimentos)
     {
-        await db.Database.EnsureCreatedAsync();
-        await AtualizarEsquemaAsync(db);
-        if (await db.Alimentos.AnyAsync(a => a.UsuarioId == null)) return;
+        await db.CriarIndicesAsync();
+        if (await db.Alimentos.Find(a => a.UsuarioId == null).AnyAsync()) return;
+
+        // Evita carga dupla quando duas instâncias iniciam juntas.
+        try
+        {
+            await db.Contadores.InsertOneAsync(new ContadorId { Id = "carga:alimentos", Valor = 1 });
+        }
+        catch (MongoWriteException ex) when (BancoDeDados.ChaveDuplicada(ex))
+        {
+            return;
+        }
 
         await using var arquivo = File.OpenRead(caminhoAlimentos);
         var itens = await JsonSerializer.DeserializeAsync<List<AlimentoJson>>(
             arquivo, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
+        if (itens.Count == 0) return;
 
-        db.Alimentos.AddRange(itens.Select((a, i) => new Alimento
+        var primeiro = await db.ReservarIdsAsync(db.Alimentos, itens.Count);
+        await db.Alimentos.InsertManyAsync(itens.Select((a, i) => new Alimento
         {
+            Id = primeiro + i,
             Nome = a.Nome,
             NomeBusca = Regras.Normalizar(a.Nome),
             Categoria = a.Categoria,
@@ -133,6 +257,5 @@ public static class CargaInicial
             Tipos = a.Tipos,
             Ordem = i,
         }));
-        await db.SaveChangesAsync();
     }
 }

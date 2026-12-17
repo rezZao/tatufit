@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Globalization;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Servicos;
 
@@ -60,8 +60,7 @@ public class ServicoDia(BancoDeDados db)
             .FirstOrDefault();
 
     public async Task<List<PlanoAlimentar>> PlanosAlimentaresAsync(int usuarioId) =>
-        await db.PlanosAlimentares.AsNoTracking().Include(p => p.Metas)
-            .Where(p => p.UsuarioId == usuarioId).ToListAsync();
+        await db.PlanosAlimentares.Find(p => p.UsuarioId == usuarioId).ToListAsync();
 
     public async Task<PlanoAlimentar?> VigenteAsync(int usuarioId, DateOnly data) =>
         Vigente(await PlanosAlimentaresAsync(usuarioId), data);
@@ -70,19 +69,20 @@ public class ServicoDia(BancoDeDados db)
     {
         var inicio = de.ToDateTime(TimeOnly.MinValue);
         var fim = ate.AddDays(1).ToDateTime(TimeOnly.MinValue);
-        return await db.Refeicoes.AsNoTracking()
-            .Include(r => r.Itens).ThenInclude(i => i.Alimento)
-            .Where(r => r.UsuarioId == usuarioId && r.DataHora >= inicio && r.DataHora < fim)
-            .OrderBy(r => r.DataHora).ToListAsync();
+        var registros = await db.Refeicoes
+            .Find(r => r.UsuarioId == usuarioId && r.DataHora >= inicio && r.DataHora < fim)
+            .SortBy(r => r.DataHora).ThenBy(r => r.Id).ToListAsync();
+        await db.CompletarItensAsync(registros);
+        return registros;
     }
 
     private async Task<List<Treino>> TreinosAsync(int usuarioId, DateOnly de, DateOnly ate)
     {
         var inicio = de.ToDateTime(TimeOnly.MinValue);
         var fim = ate.AddDays(1).ToDateTime(TimeOnly.MinValue);
-        return await db.Treinos.AsNoTracking()
-            .Where(t => t.UsuarioId == usuarioId && t.DataHora >= inicio && t.DataHora < fim)
-            .OrderBy(t => t.DataHora).ThenBy(t => t.Id).ToListAsync();
+        return await db.Treinos
+            .Find(t => t.UsuarioId == usuarioId && t.DataHora >= inicio && t.DataHora < fim)
+            .SortBy(t => t.DataHora).ThenBy(t => t.Id).ToListAsync();
     }
 
     public async Task<DiaDto> MontarDiaAsync(int usuarioId, DateOnly data)
@@ -106,7 +106,7 @@ public class ServicoDia(BancoDeDados db)
         }
 
         var temLimite = plano.LimiteCarboDia > 0;
-        var baseExemplos = !temLimite ? [] : await db.Alimentos.AsNoTracking().Where(a => a.Tipos != "").ToListAsync();
+        var baseExemplos = !temLimite ? [] : await db.Alimentos.Find(a => a.Tipos != "").SortBy(a => a.Ordem).ThenBy(a => a.Id).ToListAsync();
         var metas = plano.Metas.OrderBy(m => m.Ordem).ToList();
 
         var refeicoes = metas.Select(meta =>

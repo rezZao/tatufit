@@ -1,4 +1,4 @@
-# API do DoceControle no Render (plano gratuito). O site fica na Vercel e repassa /api para cá (frontend/vercel.json).
+# API do TatuFit no Render (plano gratuito). O site fica na Vercel e repassa /api para cá (frontend/vercel.json).
 services:
   - type: web
     name: docecontrole-api
@@ -7,6 +7,11 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /saude
     envVars:
+      # conexão do MongoDB Atlas (obrigatória). Preencha só no painel do Render.
+      - key: Mongo__ConexaoUrl
+        sync: false
+      - key: Mongo__NomeBanco
+        value: tatufit
       # chave da IA (opcional): sem ela, o registro manual funciona e a IA fica desativada
       - key: GROQ_API_KEY
         sync: false

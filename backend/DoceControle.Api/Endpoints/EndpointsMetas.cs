@@ -2,7 +2,7 @@ using System.Security.Claims;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
 using DoceControle.Api.Servicos;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -78,12 +78,27 @@ public static class EndpointsMetas
             return Erro.Invalido(ex.Message, "divisao_acima_do_limite");
         }
 
-        // Duas alterações no mesmo dia: vale a última.
-        await using var transacao = await db.Database.BeginTransactionAsync();
-        await db.PlanosAlimentares.Where(p => p.UsuarioId == usuarioId && p.VigenteDesde == hoje).ExecuteDeleteAsync();
-        db.PlanosAlimentares.Add(plano);
-        await db.SaveChangesAsync();
-        await transacao.CommitAsync();
+        // Duas alterações no mesmo dia: vale a última. O índice único impede dois planos no mesmo dia.
+        plano.Id = await db.ProximoIdAsync(db.PlanosAlimentares);
+        for (var tentativa = 0; ; tentativa++)
+        {
+            var anterior = await db.PlanosAlimentares.FindOneAndDeleteAsync(p => p.UsuarioId == usuarioId && p.VigenteDesde == hoje);
+            try
+            {
+                await db.PlanosAlimentares.InsertOneAsync(plano);
+                break;
+            }
+            catch (MongoWriteException ex) when (BancoDeDados.ChaveDuplicada(ex) && tentativa < 2)
+            {
+                // Outra aba gravou o mesmo dia entre a remoção e a inclusão: tenta de novo.
+            }
+            catch when (anterior is not null)
+            {
+                // Falha inesperada: devolve o plano anterior para não deixar o dia sem meta.
+                await db.PlanosAlimentares.InsertOneAsync(anterior);
+                throw;
+            }
+        }
         return Results.Ok(plano.ParaDto());
     }
 }

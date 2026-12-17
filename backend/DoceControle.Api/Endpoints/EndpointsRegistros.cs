@@ -2,7 +2,7 @@ using System.Security.Claims;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
 using DoceControle.Api.Servicos;
-using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
@@ -44,26 +44,25 @@ public static class EndpointsRegistros
         ClaimsPrincipal principal, ServicoDia servico, BancoDeDados db, string? ate, int? dias)
     {
         var (de, fim) = Periodo(ate, dias);
-        var usuario = await db.Usuarios.AsNoTracking().FirstAsync(u => u.Id == principal.UsuarioId());
+        var usuarioId = principal.UsuarioId();
+        var usuario = await db.Usuarios.Find(u => u.Id == usuarioId).FirstAsync();
         return Results.Ok(await servico.RelatorioAsync(usuario, de, fim));
     }
-
-    private static IQueryable<RegistroRefeicao> ComItens(BancoDeDados db) =>
-        db.Refeicoes.Include(r => r.Itens).ThenInclude(i => i.Alimento);
 
     private static async Task<IResult> ObterRefeicao(int id, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuarioId = principal.UsuarioId();
-        var registro = await ComItens(db).AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == usuarioId);
-        return registro is null ? Results.NotFound() : Results.Ok(registro.ParaDto());
+        var registro = await db.Refeicoes.Find(r => r.Id == id && r.UsuarioId == usuarioId).FirstOrDefaultAsync();
+        if (registro is null) return Results.NotFound();
+        await db.CompletarItensAsync([registro]);
+        return Results.Ok(registro.ParaDto());
     }
 
     private static bool DataHoraValida(DateTime dataHora) =>
         dataHora.Year >= 2000 && dataHora <= DateTime.Now.AddDays(2);
 
     private static async Task<(IResult? Erro, List<ItemRefeicao> Itens)> MontarItensAsync(
-        RefeicaoReq req, BancoDeDados db, int? sugestaoId)
+        RefeicaoReq req, BancoDeDados db, int usuarioId, int? sugestaoId)
     {
         if (string.IsNullOrWhiteSpace(req.Refeicao) || req.Refeicao.Trim().Length > 40)
             return (Erro.Invalido("Escolha a refeição."), []);
@@ -75,7 +74,10 @@ public static class EndpointsRegistros
             return (Erro.Invalido("Informe a quantidade de cada alimento, em gramas."), []);
 
         var ids = itens.Select(i => i.AlimentoId).Distinct().ToList();
-        var alimentos = await db.Alimentos.Where(a => ids.Contains(a.Id)).ToDictionaryAsync(a => a.Id);
+        // Só alimentos da base ou do próprio usuário.
+        var alimentos = (await db.Alimentos
+            .Find(a => ids.Contains(a.Id) && (a.UsuarioId == null || a.UsuarioId == usuarioId))
+            .ToListAsync()).ToDictionary(a => a.Id);
         if (alimentos.Count != ids.Count) return (Erro.Invalido("Algum alimento não existe na base."), []);
 
         return (null, itens.Select(i => new ItemRefeicao
@@ -95,21 +97,29 @@ public static class EndpointsRegistros
         SugestaoIA? sugestao = null;
         if (req.SugestaoId is { } sugestaoId)
         {
-            sugestao = await db.SugestoesIA.FirstOrDefaultAsync(
-                s => s.Id == sugestaoId && s.UsuarioId == usuarioId && !s.Confirmada);
+            sugestao = await db.SugestoesIA.Find(
+                s => s.Id == sugestaoId && s.UsuarioId == usuarioId && !s.Confirmada).FirstOrDefaultAsync();
             if (sugestao is null) return Erro.Invalido("Esta sugestão não está mais disponível.", "sugestao_invalida");
         }
 
-        var (erro, itens) = await MontarItensAsync(req, db, sugestao?.Id);
+        var (erro, itens) = await MontarItensAsync(req, db, usuarioId, sugestao?.Id);
         if (erro is not null) return erro;
 
-        sugestao?.Confirmar();
+        if (sugestao is not null)
+        {
+            // Confirmação atômica: a mesma sugestão não gera duas refeições.
+            var confirmada = await db.SugestoesIA.UpdateOneAsync(
+                s => s.Id == sugestao.Id && s.UsuarioId == usuarioId && !s.Confirmada,
+                Builders<SugestaoIA>.Update.Set(s => s.Confirmada, true));
+            if (confirmada.ModifiedCount == 0)
+                return Erro.Invalido("Esta sugestão não está mais disponível.", "sugestao_invalida");
+        }
         var registro = new RegistroRefeicao
         {
+            Id = await db.ProximoIdAsync(db.Refeicoes),
             UsuarioId = usuarioId, DataHora = req.DataHora, Refeicao = req.Refeicao!.Trim(), Itens = itens,
         };
-        db.Refeicoes.Add(registro);
-        await db.SaveChangesAsync();
+        await db.Refeicoes.InsertOneAsync(registro);
 
         return Results.Ok(new RefeicaoGravadaDto(registro.ParaDto(), await servico.AvisosDeLimiteAsync(usuarioId, registro)));
     }
@@ -118,18 +128,18 @@ public static class EndpointsRegistros
         int id, RefeicaoReq req, ClaimsPrincipal principal, BancoDeDados db, ServicoDia servico)
     {
         var usuarioId = principal.UsuarioId();
-        var registro = await ComItens(db).FirstOrDefaultAsync(r => r.Id == id && r.UsuarioId == usuarioId);
+        var registro = await db.Refeicoes.Find(r => r.Id == id && r.UsuarioId == usuarioId).FirstOrDefaultAsync();
         if (registro is null) return Results.NotFound();
 
         var sugestaoOriginal = registro.Itens.Select(i => i.SugestaoIAId).FirstOrDefault(s => s is not null);
-        var (erro, itens) = await MontarItensAsync(req, db, sugestaoOriginal);
+        var (erro, itens) = await MontarItensAsync(req, db, usuarioId, sugestaoOriginal);
         if (erro is not null) return erro;
 
-        db.ItensRefeicao.RemoveRange(registro.Itens);
         registro.Itens = itens;
         registro.DataHora = req.DataHora;
         registro.Refeicao = req.Refeicao!.Trim();
-        await db.SaveChangesAsync();
+        var gravado = await db.Refeicoes.ReplaceOneAsync(r => r.Id == id && r.UsuarioId == usuarioId, registro);
+        if (gravado.MatchedCount == 0) return Results.NotFound();
 
         return Results.Ok(new RefeicaoGravadaDto(registro.ParaDto(), await servico.AvisosDeLimiteAsync(usuarioId, registro)));
     }
@@ -137,7 +147,7 @@ public static class EndpointsRegistros
     private static async Task<IResult> ExcluirRefeicao(int id, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuarioId = principal.UsuarioId();
-        var apagados = await db.Refeicoes.Where(r => r.Id == id && r.UsuarioId == usuarioId).ExecuteDeleteAsync();
-        return apagados == 0 ? Results.NotFound() : Results.Ok();
+        var apagados = await db.Refeicoes.DeleteOneAsync(r => r.Id == id && r.UsuarioId == usuarioId);
+        return apagados.DeletedCount == 0 ? Results.NotFound() : Results.Ok();
     }
 }
