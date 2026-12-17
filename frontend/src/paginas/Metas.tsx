@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, mensagemDeErro, type PlanoAlimentarLido } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
@@ -35,6 +35,49 @@ const refeicoesIniciais: Omit<RefeicaoForm, 'chave'>[] = [
 
 let proximaChave = 1
 const MAX_PDF = 4 * 1024 * 1024
+
+interface CampoMetaProps {
+  rotulo: string
+  valor: string
+  aoMudar: (valor: string) => void
+  minimo: number
+  maximo: number
+  opcional?: boolean
+  dica?: string
+  curto?: boolean
+}
+
+function CampoMeta({ rotulo, valor, aoMudar, minimo, maximo, opcional, dica, curto }: CampoMetaProps) {
+  const campo = useRef<HTMLInputElement>(null)
+  const id = useId()
+  const numero = lerNumero(valor)
+  const invalido = (opcional ? valor.trim() : valor) !== '' && (numero === null || numero < minimo || numero > maximo)
+  const mensagem = invalido ? `Informe um valor de ${fmt(minimo)} a ${fmt(maximo)}.` : ''
+
+  // A validação nativa leva o foco ao primeiro campo inválido, inclusive no celular.
+  useEffect(() => {
+    campo.current?.setCustomValidity(mensagem)
+  }, [mensagem])
+
+  return (
+    <label className={curto ? 'campo campo-curto' : 'campo'}>
+      <span id={id}>{rotulo}{opcional && ' (opcional)'}</span>
+      <input
+        ref={campo}
+        inputMode="decimal"
+        required={!opcional}
+        value={valor}
+        aria-labelledby={id}
+        aria-describedby={mensagem || dica ? id + '-ajuda' : undefined}
+        aria-invalid={invalido}
+        onChange={(e) => aoMudar(e.target.value)}
+      />
+      {(mensagem || dica) && (
+        <small id={id + '-ajuda'} className={invalido ? 'erro-meta' : undefined}>{mensagem || dica}</small>
+      )}
+    </label>
+  )
+}
 
 function LeituraPorIA({ resumo, aoLer }: {
   resumo: PlanoAlimentarLido | null
@@ -79,14 +122,15 @@ function LeituraPorIA({ resumo, aoLer }: {
       ]
     : []
 
-  return (
-    <section className="cartao" aria-labelledby="titulo-leitura">
-      <h2 id="titulo-leitura">Importar plano alimentar com IA</h2>
-      <p className="texto-apoio">
-        Envie uma foto ou um PDF do plano alimentar. A IA copia os valores para o formulário. Confira as metas
-        e os horários antes de salvar.
-      </p>
+  const lidos = campos.filter(([, achou]) => achou).map(([nome]) => nome)
+  const ausentes = campos.filter(([, achou]) => !achou).map(([nome]) => nome)
+  const semHorario = resumo?.refeicoes.some((r) => !r.horario)
+  const divisaoIncompleta =
+    resumo?.refeicoes.some((r) => r.limiteCarbo !== null) && resumo.refeicoes.some((r) => r.limiteCarbo === null)
 
+  return (
+    <details className="cartao importar-plano">
+      <summary>Importar plano alimentar com IA</summary>
       {!ia.configurada ? (
         <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
           Preencha as metas manualmente.
@@ -97,6 +141,9 @@ function LeituraPorIA({ resumo, aoLer }: {
         </Aviso>
       ) : (
         <>
+          <p className="texto-apoio">
+            Escolha uma foto ou um PDF de até 4 MB. Revise os valores e os horários antes de salvar.
+          </p>
           <label className="marcar">
             <input type="checkbox" disabled={lendo} checked={confirma} onChange={(e) => setConfirma(e.target.checked)} />
             <span>
@@ -124,18 +171,22 @@ function LeituraPorIA({ resumo, aoLer }: {
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       {resumo && (
         <Aviso tipo="alerta" titulo="Confira o que a IA leu. Nada foi salvo ainda.">
-          {campos.some(([, achou]) => achou) ? (
-            <>Preenchi o formulário com: {campos.filter(([, achou]) => achou).map(([nome]) => nome).join(', ')}. </>
+          {lidos.length > 0 ? (
+            <>
+              <p>O formulário recebeu {lidos.join(', ')}.</p>
+              {ausentes.length > 0 && (
+                <p>Os campos ausentes mantiveram os valores anteriores. Confira {ausentes.join(', ')}.</p>
+              )}
+              {semHorario && <p>Complete os horários em branco.</p>}
+              {divisaoIncompleta && <p>Complete os carboidratos que faltam ou escolha a divisão em partes iguais.</p>}
+            </>
           ) : (
-            <>Não consegui ler valores neste documento. </>
-          )}
-          {campos.some(([, achou]) => !achou) && (
-            <>Não encontrei: {campos.filter(([, achou]) => !achou).map(([nome]) => nome).join(', ')}. </>
+            <p>Nenhum valor foi identificado. O formulário permaneceu como estava.</p>
           )}
           {resumo.observacao}
         </Aviso>
       )}
-    </section>
+    </details>
   )
 }
 
@@ -173,11 +224,12 @@ export function MetasPagina() {
 
   useEffect(() => {
     if (!leitura) return
+    setErro(null)
     if (leitura.limiteCarboDia !== null) setLimite(String(leitura.limiteCarboDia))
     if (leitura.metaProteinaDia !== null) setProteina(String(leitura.metaProteinaDia))
     if (leitura.jejumMaxMin !== null) setJejum(String(Math.round((leitura.jejumMaxMin / 60) * 100) / 100))
     if (leitura.refeicoes.length > 0) {
-      setPersonalizada(leitura.refeicoes.every((r) => r.limiteCarbo !== null))
+      setPersonalizada(leitura.refeicoes.some((r) => r.limiteCarbo !== null))
       setRefeicoes(
         leitura.refeicoes.map((r) => ({
           chave: proximaChave++,
@@ -196,9 +248,16 @@ export function MetasPagina() {
 
   const limiteNumero = lerNumero(limite)
   const parteIgual =
-    limiteNumero && refeicoes.length > 0 ? Math.floor((limiteNumero / refeicoes.length) * 10 + 1e-9) / 10 : null
+    limiteNumero !== null && limiteNumero >= 1 && limiteNumero <= 1000 && refeicoes.length > 0
+      ? Math.floor((limiteNumero / refeicoes.length) * 10 + 1e-9) / 10
+      : null
   const soma = refeicoes.reduce((s, r) => s + (lerNumero(r.limite) ?? 0), 0)
   const somaPassa = personalizada && limiteNumero !== null && soma > limiteNumero + 1e-9
+
+  function limparRetorno() {
+    setSalvo(false)
+    setErro(null)
+  }
 
   const mudar = (chave: number, mudanca: Partial<RefeicaoForm>) =>
     setRefeicoes((lista) => lista.map((r) => (r.chave === chave ? { ...r, ...mudanca } : r)))
@@ -243,7 +302,7 @@ export function MetasPagina() {
       <h1>Metas da dieta</h1>
       <Orientacao />
       <LeituraPorIA resumo={leitura} aoLer={setLeitura} />
-      <form onSubmit={enviar} onChange={() => setSalvo(false)}>
+      <form onSubmit={enviar} onChange={limparRetorno}>
         <section className="cartao">
           <h2>Metas diárias</h2>
           {atual ? (
@@ -254,28 +313,32 @@ export function MetasPagina() {
           ) : (
             <p className="texto-apoio">Preencha suas metas ou revise os valores importados do plano alimentar.</p>
           )}
-          <div className="formulario-linha">
-            <label className="campo">
-              <span>Limite diário de carboidratos (g)</span>
-              <input inputMode="decimal" required value={limite} onChange={(e) => setLimite(e.target.value)} />
-            </label>
-            <label className="campo">
-              <span>Meta diária de proteínas (g), se houver</span>
-              <input inputMode="decimal" value={proteina} onChange={(e) => setProteina(e.target.value)} aria-describedby="dica-proteina" />
-              <small id="dica-proteina">A meta será dividida igualmente entre as refeições.</small>
-            </label>
+          <div className="formulario-linha metas-diarias">
+            <CampoMeta rotulo="Limite diário de carboidratos (g)" valor={limite} aoMudar={setLimite} minimo={1} maximo={1000} />
+            <CampoMeta
+              rotulo="Meta diária de proteínas (g)" valor={proteina} aoMudar={setProteina} minimo={1} maximo={500}
+              opcional dica="A meta será dividida igualmente entre as refeições."
+            />
           </div>
-          <label className="campo">
-            <span>Tempo máximo sem comer (horas), se houver</span>
-            <input inputMode="decimal" value={jejum} onChange={(e) => setJejum(e.target.value)} aria-describedby="dica-jejum" />
-            <small id="dica-jejum">
-              Se você definir um intervalo, o site avisará quando ele for ultrapassado.
-            </small>
-          </label>
+          <CampoMeta
+            rotulo="Tempo máximo sem comer (horas)" valor={jejum} aoMudar={setJejum} minimo={0.5} maximo={12}
+            opcional dica="Use vírgula para frações de hora. Por exemplo, 3,5 equivale a 3 h 30 min."
+          />
         </section>
 
         <section className="cartao" aria-labelledby="titulo-refeicoes-form">
           <h2 id="titulo-refeicoes-form">Refeições do dia</h2>
+          <label className="marcar">
+            <input type="checkbox" checked={personalizada} onChange={(e) => setPersonalizada(e.target.checked)} />
+            <span>
+              Ajustar os carboidratos de cada refeição.
+            </span>
+          </label>
+          {!personalizada && parteIgual !== null && (
+            <p className="texto-apoio" role="status">
+              Divisão em partes iguais · {gramas(parteIgual)} por refeição
+            </p>
+          )}
           <ul className="lista-itens">
             {refeicoes.map((r, i) => (
               <li key={r.chave}>
@@ -289,10 +352,10 @@ export function MetasPagina() {
                     <input type="time" required value={r.horario} onChange={(e) => mudar(r.chave, { horario: e.target.value })} />
                   </label>
                   {personalizada ? (
-                    <label className="campo campo-curto">
-                      <span>Carboidratos (g)</span>
-                      <input inputMode="decimal" required value={r.limite} onChange={(e) => mudar(r.chave, { limite: e.target.value })} />
-                    </label>
+                    <CampoMeta
+                      rotulo="Carboidratos (g)" valor={r.limite} minimo={0} maximo={1000} curto
+                      aoMudar={(limite) => mudar(r.chave, { limite })}
+                    />
                   ) : (
                     <p className="parte-igual">{parteIgual === null ? '—' : gramas(parteIgual)}</p>
                   )}
@@ -300,7 +363,10 @@ export function MetasPagina() {
                     type="button"
                     className="botao-icone"
                     disabled={refeicoes.length === 1}
-                    onClick={() => setRefeicoes((l) => l.filter((x) => x.chave !== r.chave))}
+                    onClick={() => {
+                      limparRetorno()
+                      setRefeicoes((l) => l.filter((x) => x.chave !== r.chave))
+                    }}
                     aria-label={`Remover ${r.nome || `refeição ${i + 1}`}`}
                   >
                     <Icone nome="lixeira" />
@@ -314,22 +380,19 @@ export function MetasPagina() {
               type="button"
               className="botao botao-secundario botao-pequeno"
               disabled={refeicoes.length >= 10}
-              onClick={() => setRefeicoes((l) => [...l, { chave: proximaChave++, nome: '', horario: '12:00', limite: '' }])}
+              onClick={() => {
+                limparRetorno()
+                setRefeicoes((l) => [...l, { chave: proximaChave++, nome: '', horario: '12:00', limite: '' }])
+              }}
             >
               <Icone nome="mais" tamanho={18} /> Adicionar refeição
             </button>
           </div>
 
-          <label className="marcar">
-            <input type="checkbox" checked={personalizada} onChange={(e) => setPersonalizada(e.target.checked)} />
-            <span>
-              Ajustar os carboidratos de cada refeição. Por padrão, o limite diário é dividido em partes iguais.
-            </span>
-          </label>
           {personalizada && limiteNumero !== null && (
             <p className={somaPassa ? 'texto-erro' : 'texto-apoio'} role="status">
               {somaPassa && <Icone nome="alerta" tamanho={18} />} Soma das refeições: {fmt(soma)} g de {fmt(limiteNumero)} g.
-              {somaPassa && ' A soma não pode passar do limite diário.'}
+              {somaPassa && ` A soma ultrapassa o limite em ${soma - limiteNumero < 0.05 ? 'menos de 0,1 g' : gramas(soma - limiteNumero)}.`}
             </p>
           )}
         </section>

@@ -1221,6 +1221,40 @@ input[type='file'] {
   cursor: pointer;
 }
 
+/* Metas da dieta */
+.metas-diarias {
+  align-items: flex-start;
+}
+
+.importar-plano {
+  padding: 0.45rem 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.importar-plano summary {
+  cursor: pointer;
+  padding: 0.65rem 0;
+  color: var(--acento);
+  font-weight: 650;
+}
+
+.importar-plano[open] {
+  padding-bottom: 1rem;
+}
+
+.campo .erro-meta {
+  color: var(--critico-texto);
+  font-weight: 600;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--critico-texto);
+}
+
+.campo input {
+  scroll-margin-block: 5rem 7rem;
+}
+
 /* Tela Dieta: resumo e lista expansível */
 
 .plano-resumo {
