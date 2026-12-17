@@ -19,11 +19,6 @@ public static class EndpointsRegistros
         refeicoes.MapPost("", CriarRefeicao);
         refeicoes.MapPut("/{id:int}", AtualizarRefeicao);
         refeicoes.MapDelete("/{id:int}", ExcluirRefeicao);
-
-        var glicemias = api.MapGroup("/glicemias");
-        glicemias.MapPost("", CriarGlicemia);
-        glicemias.MapPut("/{id:int}", AtualizarGlicemia);
-        glicemias.MapDelete("/{id:int}", ExcluirGlicemia);
     }
 
     private static async Task<IResult> ObterDia(ClaimsPrincipal principal, ServicoDia servico, string? data)
@@ -143,50 +138,6 @@ public static class EndpointsRegistros
     {
         var usuarioId = principal.UsuarioId();
         var apagados = await db.Refeicoes.Where(r => r.Id == id && r.UsuarioId == usuarioId).ExecuteDeleteAsync();
-        return apagados == 0 ? Results.NotFound() : Results.Ok();
-    }
-
-    private static IResult? Validar(GlicemiaReq req)
-    {
-        if (req.Valor is < 10 or > 1000) return Erro.Invalido("Informe a glicemia em mg/dL (entre 10 e 1000).");
-        if (!DataHoraValida(req.DataHora)) return Erro.Invalido("Informe a data e a hora da medição.");
-        return null;
-    }
-
-    private static async Task<IResult> CriarGlicemia(
-        GlicemiaReq req, ClaimsPrincipal principal, BancoDeDados db, ServicoDia servico)
-    {
-        if (Validar(req) is { } erro) return erro;
-        var usuarioId = principal.UsuarioId();
-
-        var registro = new RegistroGlicemia { UsuarioId = usuarioId, Valor = req.Valor, DataHora = req.DataHora };
-        db.Glicemias.Add(registro);
-        await db.SaveChangesAsync();
-
-        var vigente = await servico.VigenteAsync(usuarioId, DateOnly.FromDateTime(req.DataHora));
-        return Results.Ok(registro.ParaDto(vigente));
-    }
-
-    private static async Task<IResult> AtualizarGlicemia(
-        int id, GlicemiaReq req, ClaimsPrincipal principal, BancoDeDados db, ServicoDia servico)
-    {
-        if (Validar(req) is { } erro) return erro;
-        var usuarioId = principal.UsuarioId();
-        var registro = await db.Glicemias.FirstOrDefaultAsync(g => g.Id == id && g.UsuarioId == usuarioId);
-        if (registro is null) return Results.NotFound();
-
-        registro.Valor = req.Valor;
-        registro.DataHora = req.DataHora;
-        await db.SaveChangesAsync();
-
-        var vigente = await servico.VigenteAsync(usuarioId, DateOnly.FromDateTime(req.DataHora));
-        return Results.Ok(registro.ParaDto(vigente));
-    }
-
-    private static async Task<IResult> ExcluirGlicemia(int id, ClaimsPrincipal principal, BancoDeDados db)
-    {
-        var usuarioId = principal.UsuarioId();
-        var apagados = await db.Glicemias.Where(g => g.Id == id && g.UsuarioId == usuarioId).ExecuteDeleteAsync();
         return apagados == 0 ? Results.NotFound() : Results.Ok();
     }
 }

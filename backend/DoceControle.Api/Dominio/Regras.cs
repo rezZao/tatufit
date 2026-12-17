@@ -34,14 +34,7 @@ public static class Regras
         return lista.All(p => p >= 0) && lista.Sum(p => (decimal)p) <= (decimal)limiteDia;
     }
 
-    // RN08: só compara com a faixa prescrita, não diagnostica
-    public static SituacaoGlicemia ClassificarGlicemia(int valor, Prescricao? vigente)
-    {
-        if (vigente is null) return SituacaoGlicemia.SemPrescricao;
-        if (valor < vigente.GlicemiaMin) return SituacaoGlicemia.Abaixo;
-        if (valor > vigente.GlicemiaMax) return SituacaoGlicemia.Acima;
-        return SituacaoGlicemia.NaFaixa;
-    }
+    // RN08 descontinuada na Etapa 1. Histórico em docs/REGRAS.md.
 
     // RN05: uma porção por categoria, só as que cabem no que resta da refeição
     public static List<PorcaoExemplo> PorcoesDeExemplo(
@@ -153,28 +146,12 @@ public static class Regras
     }
 }
 
-// textos fixos de saúde (RN08, RN15); provisórios, falta a revisão de um profissional de saúde
+// RN15: aviso permanente de orientação e aviso opcional de tempo sem comer.
 public static class Textos
 {
     public const string NaoSubstituiOrientacao =
-        "O DoceControle não substitui a orientação do seu médico ou nutricionista " +
-        "e não calcula nem sugere doses de insulina.";
-
-    public const string GlicemiaAbaixo =
-        "Este valor está abaixo da faixa informada pelo seu médico. Procure a sua equipe de saúde. " +
-        "Se estiver se sentindo mal, busque atendimento de urgência.";
-
-    public const string GlicemiaAcima =
-        "Este valor está acima da faixa informada pelo seu médico. Procure a sua equipe de saúde. " +
-        "Se estiver se sentindo mal, busque atendimento de urgência.";
+        "O DoceControle é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.";
 
     public const string JejumExcedido =
-        "Já passou do tempo máximo sem comer que o seu médico informou. Siga a orientação da sua equipe de saúde.";
-
-    public static string? AvisoGlicemia(SituacaoGlicemia situacao) => situacao switch
-    {
-        SituacaoGlicemia.Abaixo => GlicemiaAbaixo,
-        SituacaoGlicemia.Acima => GlicemiaAcima,
-        _ => null,
-    };
+        "Você ultrapassou o tempo máximo sem comer que definiu nas metas da dieta.";
 }

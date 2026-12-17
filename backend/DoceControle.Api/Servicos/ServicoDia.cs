@@ -28,8 +28,8 @@ public static class Conversoes
     public static MetaDto ParaDto(this MetaDeRefeicao m) =>
         new(m.Nome, Formatos.Hora(m.Horario), m.LimiteCarbo, m.MetaProteina);
 
-    public static PrescricaoDto ParaDto(this Prescricao p) => new(
-        p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia, p.GlicemiaMin, p.GlicemiaMax,
+    public static PlanoAlimentarDto ParaDto(this PlanoAlimentar p) => new(
+        p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia,
         p.MetaProteinaDia, p.JejumMaxMin, p.DivisaoPersonalizada,
         p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto()).ToList());
 
@@ -41,31 +41,25 @@ public static class Conversoes
             Regras.Arredondar(i.Carbo()), Regras.Arredondar(i.Proteina()), Regras.Arredondar(i.Gordura()),
             i.SugestaoIAId is not null)).ToList());
 
-    public static GlicemiaDto ParaDto(this RegistroGlicemia g, Prescricao? vigente)
-    {
-        var situacao = Regras.ClassificarGlicemia(g.Valor, vigente);
-        return new GlicemiaDto(g.Id, g.Valor, g.DataHora, situacao, Textos.AvisoGlicemia(situacao));
-    }
-
     public static bool MesmoNome(string a, string b) =>
         string.Equals(Regras.Normalizar(a), Regras.Normalizar(b), StringComparison.Ordinal);
 }
 
 public class ServicoDia(BancoDeDados db)
 {
-    public static Prescricao? Vigente(IEnumerable<Prescricao> prescricoes, DateOnly data) =>
-        prescricoes
+    public static PlanoAlimentar? Vigente(IEnumerable<PlanoAlimentar> planos, DateOnly data) =>
+        planos
             .Where(p => p.VigenteDesde <= data)
             .OrderByDescending(p => p.VigenteDesde)
             .ThenByDescending(p => p.Id)
             .FirstOrDefault();
 
-    public async Task<List<Prescricao>> PrescricoesAsync(int usuarioId) =>
-        await db.Prescricoes.AsNoTracking().Include(p => p.Metas)
+    public async Task<List<PlanoAlimentar>> PlanosAlimentaresAsync(int usuarioId) =>
+        await db.PlanosAlimentares.AsNoTracking().Include(p => p.Metas)
             .Where(p => p.UsuarioId == usuarioId).ToListAsync();
 
-    public async Task<Prescricao?> VigenteAsync(int usuarioId, DateOnly data) =>
-        Vigente(await PrescricoesAsync(usuarioId), data);
+    public async Task<PlanoAlimentar?> VigenteAsync(int usuarioId, DateOnly data) =>
+        Vigente(await PlanosAlimentaresAsync(usuarioId), data);
 
     private async Task<List<RegistroRefeicao>> RefeicoesAsync(int usuarioId, DateOnly de, DateOnly ate)
     {
@@ -77,36 +71,25 @@ public class ServicoDia(BancoDeDados db)
             .OrderBy(r => r.DataHora).ToListAsync();
     }
 
-    private async Task<List<RegistroGlicemia>> GlicemiasAsync(int usuarioId, DateOnly de, DateOnly ate)
-    {
-        var inicio = de.ToDateTime(TimeOnly.MinValue);
-        var fim = ate.AddDays(1).ToDateTime(TimeOnly.MinValue);
-        return await db.Glicemias.AsNoTracking()
-            .Where(g => g.UsuarioId == usuarioId && g.DataHora >= inicio && g.DataHora < fim)
-            .OrderBy(g => g.DataHora).ToListAsync();
-    }
-
     public async Task<DiaDto> MontarDiaAsync(int usuarioId, DateOnly data)
     {
-        var prescricao = await VigenteAsync(usuarioId, data);
+        var plano = await VigenteAsync(usuarioId, data);
         var registros = await RefeicoesAsync(usuarioId, data, data);
-        var glicemias = await GlicemiasAsync(usuarioId, data, data);
 
         var carbo = registros.Sum(r => r.TotalCarbo());
         var proteina = registros.Sum(r => r.TotalProteina());
         var gordura = registros.Sum(r => r.TotalGordura());
-        var glicemiasDto = glicemias.Select(g => g.ParaDto(prescricao)).ToList();
 
-        if (prescricao is null)
+        if (plano is null)
         {
             return new DiaDto(
                 Formatos.Data(data), null, Regras.Arredondar(carbo), null, null, false,
                 Regras.Arredondar(proteina), null, Regras.Arredondar(gordura), [], registros.Select(r => r.ParaDto()).ToList(),
-                glicemiasDto, Textos.NaoSubstituiOrientacao);
+                Textos.NaoSubstituiOrientacao);
         }
 
         var baseExemplos = await db.Alimentos.AsNoTracking().Where(a => a.Tipos != "").ToListAsync();
-        var metas = prescricao.Metas.OrderBy(m => m.Ordem).ToList();
+        var metas = plano.Metas.OrderBy(m => m.Ordem).ToList();
 
         var refeicoes = metas.Select(meta =>
         {
@@ -127,19 +110,19 @@ public class ServicoDia(BancoDeDados db)
             .Select(r => r.ParaDto()).ToList();
 
         return new DiaDto(
-            Formatos.Data(data), prescricao.ParaDto(),
-            Regras.Arredondar(carbo), prescricao.LimiteCarboDia,
-            Regras.Arredondar(prescricao.LimiteCarboDia - carbo),
-            Regras.Arredondar(carbo) > prescricao.LimiteCarboDia,
-            Regras.Arredondar(proteina), prescricao.MetaProteinaDia, Regras.Arredondar(gordura),
-            refeicoes, outros, glicemiasDto, Textos.NaoSubstituiOrientacao);
+            Formatos.Data(data), plano.ParaDto(),
+            Regras.Arredondar(carbo), plano.LimiteCarboDia,
+            Regras.Arredondar(plano.LimiteCarboDia - carbo),
+            Regras.Arredondar(carbo) > plano.LimiteCarboDia,
+            Regras.Arredondar(proteina), plano.MetaProteinaDia, Regras.Arredondar(gordura),
+            refeicoes, outros, Textos.NaoSubstituiOrientacao);
     }
 
     public async Task<List<string>> AvisosDeLimiteAsync(int usuarioId, RegistroRefeicao registro)
     {
         var dia = await MontarDiaAsync(usuarioId, DateOnly.FromDateTime(registro.DataHora));
         var avisos = new List<string>();
-        if (dia.Prescricao is null) return avisos;
+        if (dia.PlanoAlimentar is null) return avisos;
 
         var refeicao = dia.Refeicoes.FirstOrDefault(r => Conversoes.MesmoNome(r.Nome, registro.Refeicao));
         if (refeicao is { LimiteUltrapassado: true })
@@ -157,56 +140,32 @@ public class ServicoDia(BancoDeDados db)
 
     public async Task<List<DiaHistoricoDto>> HistoricoAsync(int usuarioId, DateOnly de, DateOnly ate)
     {
-        var prescricoes = await PrescricoesAsync(usuarioId);
+        var planos = await PlanosAlimentaresAsync(usuarioId);
         var refeicoes = (await RefeicoesAsync(usuarioId, de, ate)).ToLookup(r => DateOnly.FromDateTime(r.DataHora));
-        var glicemias = (await GlicemiasAsync(usuarioId, de, ate)).ToLookup(g => DateOnly.FromDateTime(g.DataHora));
 
         var dias = new List<DiaHistoricoDto>();
         for (var dia = de; dia <= ate; dia = dia.AddDays(1))
         {
-            var vigente = Vigente(prescricoes, dia);
+            var vigente = Vigente(planos, dia);
             var carbo = Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalCarbo()));
-            var valores = glicemias[dia].Select(g => g.Valor).ToList();
 
             dias.Add(new DiaHistoricoDto(
                 Formatos.Data(dia), carbo, vigente?.LimiteCarboDia,
                 vigente is not null && carbo > vigente.LimiteCarboDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalProteina())), vigente?.MetaProteinaDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalGordura())),
-                refeicoes[dia].Count(),
-                valores.Count,
-                valores.Count > 0 ? valores.Min() : null,
-                valores.Count > 0 ? valores.Max() : null,
-                valores.Count > 0 ? Regras.Arredondar(valores.Average()) : null,
-                glicemias[dia].Count(g => g.ForaDaFaixa(vigente)),
-                vigente?.GlicemiaMin, vigente?.GlicemiaMax));
+                refeicoes[dia].Count()));
         }
         return dias;
     }
 
     public async Task<RelatorioDto> RelatorioAsync(Usuario usuario, DateOnly de, DateOnly ate)
     {
-        var prescricoes = await PrescricoesAsync(usuario.Id);
+        var planos = await PlanosAlimentaresAsync(usuario.Id);
         var dias = await HistoricoAsync(usuario.Id, de, ate);
-        var glicemias = (await GlicemiasAsync(usuario.Id, de, ate))
-            .Select(g => g.ParaDto(Vigente(prescricoes, DateOnly.FromDateTime(g.DataHora)))).ToList();
 
-        var lembretes = await db.Lembretes.AsNoTracking()
-            .Where(l => l.UsuarioId == usuario.Id && l.Ativo)
-            .OrderBy(l => l.Horario)
-            .Select(l => new
-            {
-                Lembrete = l,
-                Confirmados = l.Confirmacoes.Count(c => c.Data >= de && c.Data <= ate),
-            })
-            .ToListAsync();
-
-        var diasNoPeriodo = ate.DayNumber - de.DayNumber + 1;
         return new RelatorioDto(
-            usuario.Nome, Formatos.Data(de), Formatos.Data(ate), Vigente(prescricoes, ate)?.ParaDto(), dias, glicemias,
-            lembretes.Select(x => new LembreteRelatorioDto(
-                Formatos.Hora(x.Lembrete.Horario), x.Lembrete.DoseInformada, x.Lembrete.Descricao,
-                x.Confirmados, diasNoPeriodo)).ToList(),
+            usuario.Nome, Formatos.Data(de), Formatos.Data(ate), Vigente(planos, ate)?.ParaDto(), dias,
             Textos.NaoSubstituiOrientacao);
     }
 }

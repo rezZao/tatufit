@@ -134,7 +134,7 @@ app.MapGet("/saude", () => Results.Ok("ok")).AllowAnonymous(); // a hospedagem u
 
 var api = app.MapGroup("/api").RequireAuthorization();
 api.MapConta();
-api.MapPrescricao();
+api.MapMetas();
 api.MapAlimentos();
 api.MapRegistros();
 api.MapIA();

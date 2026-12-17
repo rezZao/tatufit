@@ -119,7 +119,7 @@ public static class EndpointsConta
 
         return Results.Ok(new ContaDto(
             usuario.Nome, usuario.Email, usuario.Plano, usuario.ConsentimentoEm,
-            await db.Prescricoes.AnyAsync(p => p.UsuarioId == id),
+            await db.PlanosAlimentares.AnyAsync(p => p.UsuarioId == id),
             new IaEstadoDto(
                 ia.Configurada, usuario.ConsentimentoIAEm is not null,
                 Sessao.LimiteDiarioIA(config, usuario.Plano), usos,

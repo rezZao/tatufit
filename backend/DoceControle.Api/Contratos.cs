@@ -20,27 +20,20 @@ public record ConsentimentoIAReq(bool Consentir);
 public record ExcluirContaReq(string? Senha);
 public record IaEstadoDto(bool Configurada, bool Consentida, int? LimiteDiario, int UsosHoje, bool FotoLiberada);
 public record ContaDto(
-    string Nome, string Email, Plano Plano, DateTime ConsentimentoEm, bool TemPrescricao,
+    string Nome, string Email, Plano Plano, DateTime ConsentimentoEm, bool TemPlanoAlimentar,
     IaEstadoDto Ia, bool PagamentoSimulado, int MinutosSessao);
 
-// Prescrição
+// Metas da dieta
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);
-public record PrescricaoReq(
-    double LimiteCarboDia, int GlicemiaMin, int GlicemiaMax, double? MetaProteinaDia, int? JejumMaxMin,
-    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, bool ConfirmaPrescricaoProfissional, string? Hoje);
+public record PlanoAlimentarReq(
+    double LimiteCarboDia, double? MetaProteinaDia, int? JejumMaxMin,
+    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje);
 public record MetaDto(string Nome, string Horario, double LimiteCarbo, double? MetaProteina);
-public record PrescricaoDto(
-    int Id, string VigenteDesde, double LimiteCarboDia, int GlicemiaMin, int GlicemiaMax,
+public record PlanoAlimentarDto(
+    int Id, string VigenteDesde, double LimiteCarboDia,
     double? MetaProteinaDia, int? JejumMaxMin, bool DivisaoPersonalizada, List<MetaDto> Refeicoes);
 
 public record JejumDto(EstadoJejum Estado, int Minutos, int? LimiteMin, int RestanteMin, string? Aviso);
-
-// Lembretes
-public record LembreteReq(string? Horario, double? DoseInformada, string? Descricao, int? RepeticaoMin, bool Ativo);
-public record ConfirmarLembreteReq(string? Data);
-public record LembreteDto(
-    int Id, string Horario, double? DoseInformada, string? Descricao, int RepeticaoMin, bool Ativo,
-    bool ConfirmadoHoje);
 
 // Alimentos
 public record AlimentoDto(
@@ -70,32 +63,25 @@ public record RegistroRefeicaoDto(
     List<ItemDto> Itens);
 public record RefeicaoGravadaDto(RegistroRefeicaoDto Registro, List<string> Avisos);
 
-// Glicemia
-public record GlicemiaReq(int Valor, DateTime DataHora);
-public record GlicemiaDto(int Id, int Valor, DateTime DataHora, SituacaoGlicemia Situacao, string? Aviso);
-
 // Dia (painel e dieta)
 public record RefeicaoDoDiaDto(
     string Nome, string Horario, double LimiteCarbo, double? MetaProteina,
     double CarboConsumido, double ProteinaConsumida, double GorduraConsumida, double CarboRestante, bool LimiteUltrapassado,
     List<RegistroRefeicaoDto> Registros, List<PorcaoExemplo> Exemplos);
 public record DiaDto(
-    string Data, PrescricaoDto? Prescricao,
+    string Data, PlanoAlimentarDto? PlanoAlimentar,
     double CarboConsumido, double? CarboLimite, double? CarboRestante, bool LimiteUltrapassado,
     double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida,
     List<RefeicaoDoDiaDto> Refeicoes, List<RegistroRefeicaoDto> OutrosRegistros,
-    List<GlicemiaDto> Glicemias, string AvisoOrientacao);
+    string AvisoOrientacao);
 
 // Histórico e relatório
 public record DiaHistoricoDto(
     string Data, double CarboConsumido, double? CarboLimite, bool LimiteUltrapassado,
-    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes,
-    int Medicoes, int? GlicemiaMin, int? GlicemiaMax, double? GlicemiaMedia, int MedicoesForaDaFaixa,
-    int? FaixaMin, int? FaixaMax);
-public record LembreteRelatorioDto(string Horario, double? DoseInformada, string? Descricao, int DiasConfirmados, int DiasNoPeriodo);
+    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes);
 public record RelatorioDto(
-    string Nome, string De, string Ate, PrescricaoDto? PrescricaoVigente, List<DiaHistoricoDto> Dias,
-    List<GlicemiaDto> Glicemias, List<LembreteRelatorioDto> Lembretes, string AvisoOrientacao);
+    string Nome, string De, string Ate, PlanoAlimentarDto? PlanoAlimentarVigente, List<DiaHistoricoDto> Dias,
+    string AvisoOrientacao);
 
 // IA
 public record SugestaoTextoReq(string? Descricao);
