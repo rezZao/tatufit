@@ -22,6 +22,22 @@ export interface Conta {
   minutosSessao: number
 }
 
+export interface TreinoEnvio {
+  dataHora: string
+  atividade: string
+  intensidade: string
+  minutos: number
+  pesoKg: number | null
+  caloriasInformadas: number | null
+}
+
+export interface Treino extends Omit<TreinoEnvio, 'caloriasInformadas'> {
+  id: number
+  caloriasAtivas: number
+}
+
+export type Atividades = Record<string, Record<string, number>>
+
 export interface Meta {
   nome: string
   horario: string
@@ -33,6 +49,7 @@ export interface PlanoAlimentar {
   id: number
   vigenteDesde: string
   metaCaloriasDia: number | null
+  percentualTreino: number | null
   limiteCarboDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
@@ -41,6 +58,7 @@ export interface PlanoAlimentar {
 
 export interface PlanoAlimentarEnvio {
   metaCaloriasDia: number | null
+  percentualTreino: number | null
   limiteCarboDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
@@ -163,10 +181,12 @@ export interface RefeicaoDoDia {
 }
 
 export interface Dia {
+  treinos: Treino[]
   data: string
   planoAlimentar: PlanoAlimentar | null
   caloriasConsumidas: number
   carboConsumido: number
+  ajusteTreino: number
   metaFinal: number | null
   carboLimite: number | null
   carboRestante: number | null
@@ -183,6 +203,7 @@ export interface DiaHistorico {
   data: string
   caloriasConsumidas: number
   carboConsumido: number
+  ajusteTreino: number
   metaFinal: number | null
   carboLimite: number | null
   limiteUltrapassado: boolean
@@ -270,6 +291,10 @@ const q = (parametros: Record<string, string | number | undefined>) => {
 }
 
 export const api = {
+  atividades: () => chamar<Atividades>('GET', '/treinos/atividades'),
+  gravarTreino: (dados: TreinoEnvio, id?: number) =>
+    chamar<Treino>(id ? 'PUT' : 'POST', id ? '/treinos/' + id : '/treinos', dados),
+  excluirTreino: (id: number) => chamar<void>('DELETE', '/treinos/' + id),
   conta: () => chamar<Conta>('GET', '/conta'),
   cadastrar: (dados: {
     nome: string

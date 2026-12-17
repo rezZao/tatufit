@@ -20,6 +20,27 @@ public static class Regras
     public static double EstimarCalorias(double carbo, double proteina, double gordura) =>
         4 * (carbo + proteina) + 9 * gordura;
 
+    // METs do Compêndio de Atividades Físicas para adultos, 2024. Códigos e critérios em docs/REGRAS.md.
+    public static readonly IReadOnlyDictionary<string, Dictionary<string, double>> Atividades =
+        new Dictionary<string, Dictionary<string, double>>
+        {
+            ["Caminhada"] = new() { ["Leve"] = 2.8, ["Moderada"] = 3.8, ["Intensa"] = 4.8 },
+            ["Corrida"] = new() { ["Leve"] = 6.5, ["Moderada"] = 8.5, ["Intensa"] = 11.0 },
+            ["Ciclismo"] = new() { ["Leve"] = 4.0, ["Moderada"] = 8.0, ["Intensa"] = 10.0 },
+            ["Musculação"] = new() { ["Leve"] = 3.0, ["Moderada"] = 3.5, ["Intensa"] = 6.0 },
+        };
+
+    // Energia adicional, descontando o equivalente a repouso no mesmo intervalo.
+    public static double CaloriasAtivas(double met, double pesoKg, int minutos) =>
+        Arredondar((met - 1) * pesoKg * minutos / 60.0);
+
+    public static (double Ajuste, double? MetaFinal) AjustarMeta(double? metaBase, int? percentual, double ativas)
+    {
+        if (metaBase is null) return (0, null);
+        var ajuste = Arredondar(ativas * (percentual ?? 0) / 100.0);
+        return (ajuste, Arredondar(metaBase.Value + ajuste));
+    }
+
     // RN03: partes iguais, truncadas em 1 casa para a soma não passar do limite
     public static double[] DividirIgualmente(double limiteDia, int refeicoes)
     {

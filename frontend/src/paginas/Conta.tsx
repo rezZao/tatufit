@@ -126,7 +126,7 @@ export function ContaPagina() {
         <h2 id="titulo-dados">Seus dados</h2>
         <p>
           Você consentiu com o tratamento dos seus dados de saúde em{' '}
-          {new Date(conta.consentimentoEm).toLocaleDateString('pt-BR')}. Eles são usados só para montar a sua dieta, o
+          {new Date(conta.consentimentoEm).toLocaleDateString('pt-BR')}. Os dados de refeições, metas e treinos são usados para montar a sua dieta, o
           painel, o histórico e o relatório. Não usamos esses dados para publicidade.
         </p>
         <p>

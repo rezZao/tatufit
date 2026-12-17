@@ -1,3 +1,4 @@
+import { Energia } from '../componentes/Energia'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
@@ -20,13 +21,7 @@ export function Dieta() {
         <h1>Alimentação</h1>
         <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
       </div>
-        <section className="cartao cartao-destaque">
-          <h2>Defina suas metas da dieta</h2>
-          <p>Escolha suas refeições e horários ou importe seu plano alimentar para começar.</p>
-          <Link className="botao" to="/metas">
-            Definir metas
-          </Link>
-        </section>
+        <Energia dia={dia} />
         <Orientacao texto={dia.avisoOrientacao} />
       </>
     )
@@ -46,10 +41,8 @@ export function Dieta() {
         <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
       </div>
 
-      <section className="cartao plano-resumo">
-        <p className="plano-total">
-          {dia.metaFinal !== null ? <strong>{fmt(dia.metaFinal)} kcal</strong> : <strong>Plano do dia</strong>}
-        </p>
+      <Energia dia={dia} />
+      <section className="plano-resumo">
         <ul className="chips" aria-label="Resumo das metas">
           <li>
             {dia.refeicoes.length} {dia.refeicoes.length === 1 ? 'refeição' : 'refeições'}
@@ -58,9 +51,6 @@ export function Dieta() {
           {planoAlimentar.metaProteinaDia !== null && <li>Proteínas: {fmt(planoAlimentar.metaProteinaDia)} g</li>}
           {planoAlimentar.limiteCarboDia !== null && <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>}
         </ul>
-        <Link className="botao-texto" to="/metas">
-          Alterar metas
-        </Link>
       </section>
 
       <ul className="plano">

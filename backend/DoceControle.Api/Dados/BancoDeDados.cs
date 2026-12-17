@@ -6,6 +6,7 @@ namespace DoceControle.Api.Dados;
 
 public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opcoes)
 {
+    public DbSet<Treino> Treinos => Set<Treino>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<PlanoAlimentar> PlanosAlimentares => Set<PlanoAlimentar>();
     public DbSet<MetaDeRefeicao> MetasDeRefeicao => Set<MetaDeRefeicao>();
@@ -23,6 +24,7 @@ public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opc
             e.HasMany(u => u.PlanosAlimentares).WithOne().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(u => u.Refeicoes).WithOne().HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany<SugestaoIA>().WithOne().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany<Treino>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany<UsoIA>().WithOne().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -44,6 +46,7 @@ public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opc
             e.HasOne<SugestaoIA>().WithMany().HasForeignKey(i => i.SugestaoIAId).OnDelete(DeleteBehavior.SetNull);
         });
 
+        m.Entity<Treino>().HasIndex(t => new { t.UsuarioId, t.DataHora });
         m.Entity<UsoIA>().HasIndex(x => new { x.UsuarioId, x.Data }).IsUnique();
         m.Entity<Alimento>(e =>
         {
@@ -64,6 +67,17 @@ public static class CargaInicial
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN MetaCaloriasDia REAL");
         if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Alimentos') WHERE name='CaloriasInformadas'").AnyAsync())
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE Alimentos ADD COLUMN CaloriasInformadas REAL");
+        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('PlanosAlimentares') WHERE name='PercentualTreino'").AnyAsync())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN PercentualTreino INTEGER");
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS Treinos (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
+                DataHora TEXT NOT NULL, Atividade TEXT NOT NULL, Intensidade TEXT NOT NULL,
+                Minutos INTEGER NOT NULL, PesoKg REAL, CaloriasAtivas REAL NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS IX_Treinos_UsuarioId_DataHora ON Treinos (UsuarioId, DataHora);
+            """);
         await transacao.CommitAsync();
     }
 

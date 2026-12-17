@@ -23,6 +23,8 @@ public static class EndpointsMetas
 
     private static async Task<IResult> Registrar(PlanoAlimentarReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
+        if (req.PercentualTreino is < 0 or > 100 || (req.PercentualTreino is not null && req.MetaCaloriasDia is null))
+            return Erro.Invalido("O ajuste requer uma meta de calorias e uma porcentagem de 0 a 100.");
         if (req.MetaCaloriasDia is null && req.LimiteCarboDia is null)
             return Erro.Invalido("Informe a meta de calorias ou o limite de carboidratos.");
         if (req.MetaCaloriasDia is not (null or >= 1 and <= 50000))
@@ -61,6 +63,7 @@ public static class EndpointsMetas
             VigenteDesde = hoje,
             LimiteCarboDia = req.LimiteCarboDia ?? 0,
             MetaCaloriasDia = req.MetaCaloriasDia,
+            PercentualTreino = req.PercentualTreino,
             MetaProteinaDia = req.MetaProteinaDia,
             DivisaoPersonalizada = req.DivisaoPersonalizada,
             CriadaEm = DateTime.Now,

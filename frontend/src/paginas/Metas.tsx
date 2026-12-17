@@ -193,6 +193,7 @@ export function MetasPagina() {
   const [leitura, setLeitura] = useState<PlanoAlimentarLido | null>(null)
   const { recarregar: recarregarConta } = useConta()
   const { dados: atual, erro: erroCarga, carregando, recarregar } = useDados(() => api.metas(dataIso()), [])
+  const [percentual, setPercentual] = useState('')
   const [calorias, setCalorias] = useState('')
   const [limite, setLimite] = useState('')
   const [proteina, setProteina] = useState('')
@@ -206,6 +207,7 @@ export function MetasPagina() {
 
   useEffect(() => {
     if (!atual) return
+    setPercentual(String(atual.percentualTreino ?? ''))
     setCalorias(String(atual.metaCaloriasDia ?? ''))
     setLimite(String(atual.limiteCarboDia ?? ''))
     setProteina(atual.metaProteinaDia === null ? '' : String(atual.metaProteinaDia))
@@ -272,6 +274,7 @@ export function MetasPagina() {
     try {
       await api.salvarMetas({
         metaCaloriasDia: lerNumero(calorias),
+        percentualTreino: calorias.trim() ? lerNumero(percentual) : null,
         limiteCarboDia: limiteNumero,
         metaProteinaDia: lerNumero(proteina),
         divisaoPersonalizada: limiteNumero !== null && personalizada,
@@ -320,6 +323,21 @@ export function MetasPagina() {
               opcional dica="A meta será dividida igualmente entre as refeições."
             />
           </div>
+          {calorias.trim() && (
+            <div className="ajuste-treino">
+              <label className="campo">
+                <span><Icone nome="treino" /> Quanto do treino entra na meta?</span>
+                <input type="number" min="0" max="100" step="1" value={percentual} placeholder="0 a 100%"
+                  onChange={(e) => setPercentual(e.target.value)} />
+              </label>
+              <p className="texto-apoio">
+                {percentual && Number(percentual) >= 0 && Number(percentual) <= 100
+                  ? 'Com ' + percentual + '%, um treino de 300 kcal acrescenta ' + fmt(3 * Number(percentual)) + ' kcal à meta do dia.'
+                  : 'Escolha uma porcentagem de 0 a 100. Em branco, os treinos ficam registrados sem alterar a meta.'}
+                {' '}A proteína permanece fixa.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="cartao" aria-labelledby="titulo-refeicoes-form">

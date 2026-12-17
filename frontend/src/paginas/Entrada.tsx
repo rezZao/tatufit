@@ -115,7 +115,7 @@ export function Cadastro() {
         <fieldset className="consentimento">
           <legend>Seus dados de saúde</legend>
           <p>
-            O TatuFit usa as metas, os horários e as refeições que você informa para montar a dieta, o painel, o
+            O TatuFit usa as metas, os treinos, o peso usado nas estimativas, os horários e as refeições que você informa para montar a dieta, o painel, o
             histórico e o relatório. Esses dados não são usados para publicidade. Você pode excluir a conta e todos os dados quando quiser.
           </p>
           <label className="marcar">

@@ -1745,8 +1745,6 @@ path.marca-critico {
 .agenda h2 { margin: 0; }
 .vazio { text-align: center; padding: 2rem 1rem; color: var(--mudo); }
 .vazio h3 { margin-top: .7rem; color: var(--tinta); }
-.atalhos-dia a { display: flex; gap: .75rem; padding: 1rem; background: var(--superficie); border-radius: 1rem; font-weight: 600; text-decoration: none; margin-top: .65rem; }
-.atalhos-dia a :last-child { margin-left: auto; }
 @media (min-width: 48rem) {
   .grade-dia { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); }
   .energia { padding: 1.25rem; }
@@ -1758,4 +1756,26 @@ path.marca-critico {
   .painel .seletor-dia { width: 100%; }
   .nutrientes { padding: 1rem; }
   .nutrientes .macros li { flex-wrap: wrap; }
+}
+
+.metas-diarias { align-items: start; }
+.ajuste-treino { padding: 1rem; border-radius: 1rem; background: var(--acento-fundo); }
+.ajuste-treino input { max-width: 10rem; margin: .35rem 0; }
+.ajuste-treino p { margin: 0; color: var(--tinta-2); }
+.atividade-dia .vazio { padding: 1rem 0; }
+.atividade-dia .botao-texto { display: flex; align-items: center; margin-inline: auto; }
+.treino-linha { display: flex; align-items: center; gap: .35rem; margin: 0 0 .75rem; flex-wrap: wrap; }
+.treino-linha > div { flex: 1 1 11rem; overflow-wrap: anywhere; }
+.treino-linha p { margin-bottom: .15rem; }
+.treino-linha > .icone { color: var(--acento); margin-right: .5rem; }
+.treino-form .formulario-linha { align-items: start; margin: 0; }
+.treino-form .campo input, .treino-form select { min-width: 0; }
+.treino-form .campo { grid-template-columns: minmax(0, 1fr); }
+.treino-form .botoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.treino-form .previsao { padding: .9rem 1rem; border-radius: .9rem; background: var(--acento-fundo); margin: 0; }
+.treino-form .previsao strong { color: var(--acento); }
+.atividade-dia { overflow-wrap: anywhere; }
+@media (max-width: 26rem) {
+  .treino-form { grid-template-columns: minmax(0, 1fr); }
+  .menu a { font-size: .64rem; }
 }

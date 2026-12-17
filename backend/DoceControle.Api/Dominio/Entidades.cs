@@ -34,6 +34,7 @@ public class PlanoAlimentar
 
     public DateOnly VigenteDesde { get; set; }
 
+    public int? PercentualTreino { get; set; }
     public double? MetaCaloriasDia { get; set; }
 
     // O SQLite antigo exige um valor. Zero no plano indica limite ausente, exposto como null na API.
@@ -175,4 +176,16 @@ public class UsoIA
     public int UsuarioId { get; set; }
     public DateOnly Data { get; set; }
     public int Quantidade { get; set; }
+}
+
+public class Treino
+{
+    public int Id { get; set; }
+    public int UsuarioId { get; set; }
+    public DateTime DataHora { get; set; }
+    public string Atividade { get; set; } = "";
+    public string Intensidade { get; set; } = "";
+    public int Minutos { get; set; }
+    public double? PesoKg { get; set; }
+    public double CaloriasAtivas { get; set; }
 }

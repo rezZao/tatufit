@@ -209,7 +209,7 @@ export function Painel() {
   const mudarDia = (nova: string) => setParametros(nova === hoje ? {} : { data: nova })
 
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>
-  if (!dia) return <Carregando />
+  if (!dia || dia.data !== data) return <Carregando />
 
   return (
     <>
@@ -267,10 +267,29 @@ export function Painel() {
       )}
 
         </div>
-        <div className="atalhos-dia">
-          <Link to="/dieta"><Icone nome="prato" /> Ver alimentação <Icone nome="chevron-dir" /></Link>
-          <Link to="/historico"><Icone nome="historico" /> Ver histórico <Icone nome="chevron-dir" /></Link>
-        </div>
+        <section>
+          <div className="cabecalho-pagina">
+            <h2>Treinos</h2>
+            <Link className="botao botao-pequeno" to={'/treinos?data=' + data + '&novo=1'}><Icone nome="mais" tamanho={18} /> Treino</Link>
+          </div>
+          <div className="cartao atividade-dia">
+            {dia.treinos.length === 0 ? (
+              <div className="vazio">
+                <Icone nome="treino" tamanho={32} />
+                <h3>Nenhum treino registrado</h3>
+                <p>Registre a atividade, a duração e a intensidade.</p>
+              </div>
+            ) : (
+              <ul className="lista-simples">
+                {dia.treinos.map(t => <li key={t.id}>
+                  <strong>{t.atividade}</strong> · {t.minutos} min
+                  <p className="texto-apoio">{horaDe(t.dataHora)} · {fmt(t.caloriasAtivas)} kcal ativas</p>
+                </li>)}
+              </ul>
+            )}
+            <Link className="botao-texto" to={'/treinos?data=' + data}>Ver treinos <Icone nome="chevron-dir" /></Link>
+          </div>
+        </section>
       </div>
       <Orientacao texto={dia.avisoOrientacao} />
     </>

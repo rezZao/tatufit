@@ -47,7 +47,7 @@ async function iniciarApi(pasta, provedor) {
   throw new Error('API indisponível. Confira o build. ' + log.slice(-1000))
 }
 
-test('Etapa 1 com base descartável', async t => {
+test('TatuFit com base descartável', async t => {
   const raiz = await realpath(tmpdir())
   const pasta = await mkdtemp(join(raiz, 'DoceControle-teste-'))
   const pedidos = []
@@ -178,9 +178,53 @@ test('Etapa 1 com base descartável', async t => {
     await chamar('PUT', '/conta/consentimento-ia', { consentir: false })
     await chamar('POST', rota, pdf, 403)
   })
+  await t.test('treinos, ajuste configurável, troca de dia e isolamento de contas', async () => {
+    const hoje = '2025-01-03'
+    const amanha = '2025-01-04'
+    const plano = { ...metas, hoje, metaCaloriasDia: 2000, limiteCarboDia: null }
+    const painel = (data = hoje) => chamar('GET', '/dia?data=' + data)
+    const entrada = { atividade: 'Musculação', intensidade: 'Intensa', minutos: 60, pesoKg: 60, dataHora: hoje + 'T12:00' }
+    await chamar('PUT', '/metas', { ...plano, percentualTreino: 101 }, 400)
+    await chamar('PUT', '/metas', plano)
+    const tabela = await chamar('GET', '/treinos/atividades')
+    assert.equal(tabela.Musculação.Intensa, 6)
+    await chamar('POST', '/treinos', { ...entrada, minutos: 0 }, 400)
+    await chamar('POST', '/treinos', { ...entrada, pesoKg: null }, 400)
+    const t = await chamar('POST', '/treinos', entrada)
+    assert.equal(t.caloriasAtivas, 300)
+    assert.equal((await painel()).metaFinal, 2000)
+    for (const percentualTreino of [0, 100, 50]) {
+      await chamar('PUT', '/metas', { ...plano, percentualTreino })
+      const p = await painel()
+      assert.equal(p.metaFinal, 2000 + 3 * percentualTreino)
+      assert.equal(p.ajusteTreino, 3 * percentualTreino)
+      assert.equal(p.proteinaMeta, 60)
+    }
+    const manual = { ...entrada, atividade: 'Dança', pesoKg: null, caloriasInformadas: 150 }
+    const segundo = await chamar('POST', '/treinos', manual)
+    assert.equal((await painel()).metaFinal, 2225)
+    await chamar('PUT', '/treinos/' + t.id, { ...entrada, minutos: 30, dataHora: amanha + 'T15:00' })
+    assert.equal((await painel()).metaFinal, 2075)
+    assert.equal((await painel(amanha)).metaFinal, 2075)
+    await chamar('PUT', '/metas', { ...plano, hoje: amanha, percentualTreino: 100 })
+    const relatorio = await chamar('GET', '/relatorio?dias=2&ate=' + amanha)
+    assert.deepEqual(relatorio.dias.map(d => d.metaFinal), [2075, 2150])
+    const original = cookie
+    cookie = ''
+    await chamar('DELETE', '/treinos/' + t.id, undefined, 401)
+    await chamar('POST', '/conta/cadastro', { ...conta, email: 'outra@example.org' })
+    assert.deepEqual((await painel(amanha)).treinos, [])
+    await chamar('PUT', '/treinos/' + t.id, entrada, 404)
+    await chamar('DELETE', '/treinos/' + t.id, undefined, 404)
+    cookie = original
+    await chamar('DELETE', '/treinos/' + segundo.id, undefined, 204)
+    assert.equal((await painel()).metaFinal, 2000)
+    assert.equal((await painel(amanha)).treinos.length, 1)
+  })
   await t.test('persistência de cookie, metas e cota após reinício, saída e novo login', async () => {
     await api.encerrar()
     api = await iniciarApi(pasta, provedor)
+    assert.equal((await chamar('GET', '/dia?data=2025-01-04')).metaFinal, 2150)
     const usuario = await chamar('GET', '/conta')
     assert.equal(usuario.temPlanoAlimentar, true)
     assert.equal(usuario.ia.usosHoje, 2)

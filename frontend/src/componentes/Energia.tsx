@@ -18,6 +18,8 @@ export function Energia({ dia }: { dia: Dia }) {
         <h2>Calorias do dia</h2>
         {dia.metaFinal !== null ? (
           <dl>
+            <div><dt>Meta base</dt><dd>{fmt(dia.planoAlimentar!.metaCaloriasDia!)} kcal</dd></div>
+            <div><dt>Treinos {dia.planoAlimentar?.percentualTreino != null && '(' + dia.planoAlimentar.percentualTreino + '%)'}</dt><dd>+{fmt(dia.ajusteTreino)} kcal</dd></div>
             <div><dt>Consumo</dt><dd>{fmt(dia.caloriasConsumidas)} kcal</dd></div>
             <div><dt>Meta final</dt><dd>{fmt(dia.metaFinal)} kcal</dd></div>
           </dl>

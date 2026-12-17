@@ -12,13 +12,14 @@ import { Historico } from './paginas/Historico'
 import { MetasPagina } from './paginas/Metas'
 import { RelatorioPagina } from './paginas/Relatorio'
 import { ContaPagina } from './paginas/Conta'
+import { Treinos } from './paginas/Treinos'
 import { Mais } from './paginas/Mais'
 
 const menu = [
   { para: '/', rotulo: 'Hoje', icone: 'casa', alias: [] },
   { para: '/dieta', rotulo: 'Alimentação', icone: 'prato', alias: ['/refeicao'] },
+  { para: '/treinos', rotulo: 'Treinos', icone: 'treino', alias: [] },
   { para: '/historico', rotulo: 'Histórico', icone: 'historico', alias: ['/relatorio'] },
-  { para: '/mais', rotulo: 'Conta', icone: 'pessoa', alias: ['/conta'] },
   { para: '/metas', rotulo: 'Metas', icone: 'alvo', alias: [] },
 ] as const
 
@@ -112,6 +113,7 @@ export function App() {
       </Route>
       <Route element={<AreaLogada />}>
         <Route path="/" element={<Painel />} />
+        <Route path="/treinos" element={<Treinos />} />
         <Route path="/dieta" element={<Dieta />} />
         <Route path="/refeicao/nova" element={<Refeicao />} />
         <Route path="/refeicao/:id" element={<Refeicao />} />
