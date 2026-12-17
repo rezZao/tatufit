@@ -58,16 +58,24 @@ builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>
 builder.Services.AddSingleton<IProvedorPagamento, ProvedorPagamentoSimulado>();
 
 // sem chave, a IA fica desativada e o registro manual continua funcionando
-var ativarGroq = emDesenvolvimento && hospedagemLocal && config.GetValue<bool>("IA:AtivarGroq");
-if (ativarGroq && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GROQ_API_KEY")) &&
-    !AtivarGroq.SolicitarChave())
+var modoInterativo = emDesenvolvimento && hospedagemLocal && config.GetValue<bool>("IA:AtivarGroq");
+var ativarGroq = modoInterativo;
+if (modoInterativo && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GROQ_API_KEY")))
 {
-    Environment.ExitCode = 1;
-    return;
+    // Iniciar-TatuFit.cmd pergunta a chave. Campo vazio inicia sem IA; Esc cancela.
+    switch (AtivarGroq.SolicitarChave())
+    {
+        case EscolhaChave.Cancelar:
+            Environment.ExitCode = 1;
+            return;
+        case EscolhaChave.SemIA:
+            ativarGroq = false;
+            break;
+    }
 }
 var chaveGroq = Environment.GetEnvironmentVariable("GROQ_API_KEY")?.Trim();
 var temChaveIA = !string.IsNullOrWhiteSpace(chaveGroq);
-if (ativarGroq)
+if (modoInterativo)
 {
     // A variável temporária não deve ser herdada pelo navegador.
     Environment.SetEnvironmentVariable("GROQ_API_KEY", null);
@@ -134,7 +142,7 @@ var app = builder.Build();
 
 if (ativarGroq && !await AtivarGroq.TestarAsync(app.Services.GetRequiredService<IServicoIA>()))
 {
-    Console.WriteLine("  Confira a chave ou a cota. Para iniciar sem IA, use Iniciar-TatuFit.cmd.");
+    Console.WriteLine("  Confira a chave ou a cota. Abra Iniciar-TatuFit.cmd de novo e deixe o campo vazio para iniciar sem IA.");
     Environment.ExitCode = 1;
     return;
 }

@@ -163,7 +163,7 @@ function LeituraPorIA({ resumo, aoLer }: {
       {!ia.configurada ? (
         <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
           {window.location.hostname === 'localhost'
-            ? 'Para começar, abra Ativar-GroqCloud.cmd na pasta do TatuFit. Você também pode preencher as metas manualmente.'
+            ? 'Para começar, abra Iniciar-TatuFit.cmd na pasta do TatuFit e cole a chave da Groq. Você também pode preencher as metas manualmente.'
             : 'O servidor precisa de uma chave da GroqCloud. Você pode preencher as metas manualmente.'}
         </Aviso>
       ) : !ia.consentida ? (

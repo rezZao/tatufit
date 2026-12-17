@@ -1,6 +1,10 @@
 # Retomar o TatuFit em outro chat
 
-**Atualizado em 17/12/2026. GroqCloud é a única IA. Para testar, abra Ativar-GroqCloud.cmd e use o endereço da janela com IA. A chave informada no iniciador é temporária. A publicação na Vercel fica para quando Lucas decidir que o projeto está quase pronto.**
+**Atualizado em 17/12/2026. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. A chave é temporária e vale enquanto a janela estiver aberta. O antigo Ativar-GroqCloud.cmd foi removido porque abria uma segunda instância.**
+
+**Próximo pedido de Lucas:** trocar o SQLite pelo MongoDB (Etapa 4) e depois publicar o site na web. Antes de programar, apresentar o plano e obter as decisões pendentes listadas na Etapa 4.
+
+**Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
 Esta pasta é o projeto de trabalho. É um repositório Git local independente na branch `main`, iniciado a partir da cópia de referência do commit `ae7b53c`. A cópia original em Downloads fica preservada. Os commits locais não foram enviados a um servidor. Não é preciso importar o projeto de novo.
 

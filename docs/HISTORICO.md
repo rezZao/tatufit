@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 17/12/2026 · Iniciador único (Claude Code)
+
+Lucas relatou que havia dois iniciadores e que o da chave acabava abrindo uma segunda instância do site. `Ativar-GroqCloud.cmd` foi removido. Agora `Iniciar-TatuFit.cmd` pergunta a chave: colar ativa e testa a GroqCloud, campo vazio inicia sem IA e Esc cancela. Nos dois casos, o navegador abre sozinho. Os textos de Conta e Metas, o README e o mapa técnico apontam para o iniciador único. Sem alteração de RN. Consentimento, cota e teste com o arroz fictício foram mantidos.
+
 ## 17/12/2026 · Biblioteca de treino e ativação assistida
 
 - `c2d4a66` preservou os códigos das fichas antigas e ampliou a biblioteca de 16 para 304 movimentos. Os arquivos de duas posições estão no projeto sob licença CC0.

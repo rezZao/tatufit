@@ -3,27 +3,29 @@ using DoceControle.Api.Dominio;
 
 namespace DoceControle.Api.Servicos.IA;
 
+public enum EscolhaChave { Cancelar, SemIA, ComChave }
+
 public static class AtivarGroq
 {
-    public static bool SolicitarChave()
+    public static EscolhaChave SolicitarChave()
     {
         Console.OutputEncoding = Encoding.UTF8;
-        Console.WriteLine("  TatuFit   |   Ativar GroqCloud");
+        Console.WriteLine("  TatuFit   |   Iniciar");
         Console.WriteLine();
-        Console.WriteLine("  1. Crie sua chave em https://console.groq.com/keys");
-        Console.WriteLine("  2. Cole a chave aqui com Ctrl+V. Só aparecem asteriscos.");
-        Console.WriteLine("  3. Pressione Enter para testar e iniciar. Esc cancela.");
+        Console.WriteLine("  Para usar a IA (GroqCloud), crie uma chave em https://console.groq.com/keys");
+        Console.WriteLine("  e cole aqui com Ctrl+V. Só aparecem asteriscos.");
+        Console.WriteLine("  Enter com o campo vazio inicia sem IA. Esc cancela.");
         Console.WriteLine();
-        Console.WriteLine("  O teste usa uma solicitação da sua cota da GroqCloud.");
+        Console.WriteLine("  Com chave, o teste usa uma solicitação da sua cota da GroqCloud.");
         Console.WriteLine("  Envia apenas um exemplo fictício de arroz, sem dados da conta.");
         Console.WriteLine("  A chave digitada vale até fechar a janela.");
-        if (Console.IsInputRedirected) return false;
-        Console.Write("\n  Cole a chave da Groq aqui > ");
+        if (Console.IsInputRedirected) return EscolhaChave.SemIA;
+        Console.Write("\n  Chave da Groq (Enter = sem IA) > ");
         var entrada = new StringBuilder();
         while (true)
         {
             var tecla = Console.ReadKey(intercept: true);
-            if (tecla.Key == ConsoleKey.Escape) return false;
+            if (tecla.Key == ConsoleKey.Escape) return EscolhaChave.Cancelar;
             if (tecla.Key == ConsoleKey.Enter) break;
             if (tecla.Key == ConsoleKey.Backspace && entrada.Length > 0)
             {
@@ -39,13 +41,14 @@ public static class AtivarGroq
         Console.WriteLine();
         var chave = entrada.ToString().Trim();
         entrada.Clear();
-        if (chave.Length == 0 || chave.Any(c => c < '!' || c > '~'))
+        if (chave.Length == 0) return EscolhaChave.SemIA;
+        if (chave.Any(c => c < '!' || c > '~'))
         {
-            Console.WriteLine("  Confira a chave e abra Ativar-GroqCloud.cmd de novo.");
-            return false;
+            Console.WriteLine("  Confira a chave e abra Iniciar-TatuFit.cmd de novo.");
+            return EscolhaChave.Cancelar;
         }
         Environment.SetEnvironmentVariable("GROQ_API_KEY", chave);
-        return true;
+        return EscolhaChave.ComChave;
     }
 
     public static async Task<bool> TestarAsync(IServicoIA ia)

@@ -39,7 +39,7 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 | `Endpoints/EndpointsIA.cs` | Autorização de uso, cota, tratamento de arquivos e propostas de IA. |
 | `Servicos/ServicoDia.cs` | Formatos locais de data e hora, conversões, vigência, totais, saldo, avisos e agregações por período. |
 | `Servicos/IA/ServicoIA.cs` | Interface do provedor e implementação para ambiente sem chave. |
-| `Servicos/IA/AtivarGroq.cs` | O iniciador `Ativar-GroqCloud.cmd` ativa o modo interativo de desenvolvimento. A chave entra pelo ambiente do processo e o teste usa um item fictício. |
+| `Servicos/IA/AtivarGroq.cs` | O iniciador único `Iniciar-TatuFit.cmd` liga o modo interativo (`IA__AtivarGroq=true`). `SolicitarChave` devolve `Cancelar`, `SemIA` (campo vazio ou entrada redirecionada) ou `ComChave`. A chave entra pelo ambiente do processo e o teste usa um item fictício. |
 | `Servicos/IA/ServicoIAGroq.cs` | Instruções, esquemas JSON, requisição HTTP para a GroqCloud e erros do provedor. |
 | `Servicos/IA/PlanoAlimentarLido.cs` | Resultado da transcrição, validação de campos e resposta para revisão. |
 | `Servicos/ConsultaCodigoBarras.cs` | Consulta ao catálogo externo e interpretação das informações do produto. |

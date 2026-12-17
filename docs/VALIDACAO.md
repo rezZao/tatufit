@@ -73,6 +73,10 @@ Em uma instância local com base separada e IA desligada, criar conta de teste, 
 
 Todos os valores são dados fictícios de teste do software.
 
+## Iniciador único
+
+Em 17/12/2026, `dotnet build` foi executado sem erros numa pasta temporária, porque a instância aberta prendia `bin\Debug`. As 11 verificações em C# passaram. Uma instância com `IA__AtivarGroq=true`, sem chave e com entrada redirecionada, exibiu o novo aviso, iniciou sem IA e respondeu 200 em `/saude`. Não foram executados `npm --prefix frontend run build` nem `node --test testes/etapa1.test.mjs`, pois o Node.js não está instalado neste computador. A mudança no frontend se limita a dois textos. A digitação interativa da chave e o campo vazio com Enter não foram exercitados de forma automática.
+
 ## O que falta validar
 
 - Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.
