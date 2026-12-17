@@ -70,12 +70,12 @@ O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens 
 
 ## Refeições, alimentos e IA
 
-- Uma refeição tem de 1 a 40 itens. Cada quantidade deve ser positiva e de até 5.000 g. A data do registro precisa ser a partir de 2000 e não pode superar o horário do servidor em mais de dois dias.
+- Uma refeição tem de 1 a 40 itens, todos da base ou criados pelo próprio usuário. Cada quantidade deve ser positiva e de até 5.000 g. A data do registro precisa ser a partir de 2000 e não pode superar o horário do servidor em mais de dois dias.
 - Os três macronutrientes têm valores de 0 a 100 g por 100 g de alimento e soma máxima de 100,5 g por tolerância de arredondamento. A porção de referência é positiva e tem até 2.000 g.
 - Cada usuário pode cadastrar até 300 alimentos. O nome deve ser distinto dos seus alimentos e da base. Alimentos próprios não entram nas porções de exemplo. Um alimento utilizado em refeições não pode ser removido isoladamente.
 - O código de barras precisa ter dígito verificador válido e 8, 12, 13 ou 14 algarismos. O sistema acrescenta um zero à esquerda aos códigos de 12 algarismos para consulta.
 - O cadastro exige consentimento de tratamento de dados de saúde. A IA tem consentimento separado e revogável. Ao revogá-lo, a API exclui sugestões pendentes. O registro manual continua disponível.
-- A cota soma as operações de IA bem-sucedidas do mesmo usuário no dia do servidor. O plano gratuito permite cinco por padrão. Fotos de refeição e rótulo exigem Premium. A transcrição de plano não exige Premium e requer nova confirmação por envio.
+- A cota soma as operações de IA bem-sucedidas do mesmo usuário no dia do servidor. O uso é reservado antes da chamada e devolvido se a IA falhar, então pedidos simultâneos não ultrapassam o limite. O plano gratuito permite cinco por padrão. Fotos de refeição e rótulo exigem Premium. A transcrição de plano não exige Premium e requer nova confirmação por envio.
 - A IA preenche uma proposta revisável. A API preserva apenas uma sugestão de refeição pendente por pessoa. A confirmação de uma sugestão ocorre ao registrar a refeição. As metas importadas só são gravadas pelo envio do formulário.
 - O consentimento específico para GroqCloud é separado de qualquer aceite anterior. O servidor pode enviar parte do catálogo ao identificar refeições. O plano alimentar admite até três imagens por envio. As assinaturas no aplicativo são simuladas e independem da cota da GroqCloud.
 

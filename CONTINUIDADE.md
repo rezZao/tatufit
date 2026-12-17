@@ -1,8 +1,12 @@
 # Retomar o TatuFit em outro chat
 
-**Atualizado em 17/12/2026. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. A chave é temporária e vale enquanto a janela estiver aberta. O antigo Ativar-GroqCloud.cmd foi removido porque abria uma segunda instância.**
+**Atualizado em 17/12/2026. O banco passou a ser o MongoDB Atlas (Etapa 4 programada, aguardando validação com o Atlas real). GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl.**
 
-**Próximo pedido de Lucas:** trocar o SQLite pelo MongoDB (Etapa 4) e depois publicar o site na web. Em 17/12/2026, Lucas decidiu: **migrar todos os registros atuais** do SQLite para o MongoDB, guardando o arquivo SQLite como backup; usar **MongoDB Atlas gratuito (M0)**, sem MongoDB local; publicar com **API no Render e páginas na Vercel**. O plano técnico aguarda a aprovação dele antes da programação.
+**Ponto de retomada:**
+1. **Lucas** cria o cluster M0 no Atlas, o usuário do banco e a liberação de IP, e grava `Mongo__ConexaoUrl` como variável do usuário do Windows ([README → Conectar o MongoDB](README.md#conectar-o-mongodb)). Instala o Node.js LTS (`winget install OpenJS.NodeJS.LTS`), que faltava neste computador.
+2. **Agente**: com a variável no ambiente, fechar o TatuFit aberto, rodar `dotnet build`, `npm --prefix frontend run build`, `node --test testes/etapa1.test.mjs` e `dotnet run --no-build --project backend/DoceControle.Tests`. Corrigir o que falhar. Até aqui, **nenhum teste com MongoDB rodou** ([VALIDACAO](docs/VALIDACAO.md#mongodb-etapa-4)).
+3. **Lucas** roda a importação única dos dados reais (`--importar-sqlite`, README) e confere o site.
+4. Só então começar a **publicação**: API no Render e páginas na Vercel, com `0.0.0.0/0` no Network Access do Atlas.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
@@ -22,7 +26,8 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 - Metas pessoais manuais ou preenchidas com auxílio de foto/PDF de plano alimentar. A IA exige configuração e consentimento. O usuário revisa antes de salvar.
 - Remoção da glicemia e dos lembretes de insulina, com registro da mudança de RN08 e RN15.
 - Meta manual em kcal ou limite diário de carboidratos. Proteína opcional e fixa. Sem acompanhamento de tempo sem comer. Refeições e treinos independem da existência de um plano.
-- Cálculo de kcal de alimentos, refeições e dia. Registro, edição e exclusão de atividades, com estimativa por MET ou kcal ativas informadas. Percentual de 0 a 100 por plano. Sem escolha, não há acréscimo. Banco local SQLite preservado.
+- Cálculo de kcal de alimentos, refeições e dia. Registro, edição e exclusão de atividades, com estimativa por MET ou kcal ativas informadas. Percentual de 0 a 100 por plano. Sem escolha, não há acréscimo.
+- Banco MongoDB Atlas via `MongoDB.Driver`, com IDs inteiros preservados, hora local sem fuso, cota atômica, sessão de treino com versão, chaves de login no banco e importador único do SQLite anterior. Detalhes em [REFERENCIA → Persistência](REFERENCIA.md#persistência-e-compatibilidade).
 - Marca TatuFit escolhida por Lucas. Entrada ilustrada, painel em duas colunas no desktop, menu inferior no celular e atalho de conta no avatar. A raiz e a solução mantêm o nome técnico DoceControle. A versão anterior pode ser consultada no commit `36b1c6f`.
 - Build do backend e do frontend, testes locais com IA simulada e verificação no navegador. Consulte [VALIDACAO.md](docs/VALIDACAO.md) para saber o que foi testado e quais lacunas permanecem.
 
@@ -56,11 +61,19 @@ Lucas escolheu controlar quanto do gasto entra na meta. O formulário admite por
 
 A publicação para amigos, a disponibilidade comercial da marca e a validação profissional das estimativas ainda não foram realizadas. Não divulgar o endereço de localhost como acesso remoto.
 
-### 4 · MongoDB
+### 4 · MongoDB (programado, falta validar)
 
-A proposta técnica é usar `MongoDB.Driver` para controlar documentos e operações atômicas diretamente. Planejar MongoDB local e Atlas com `Mongo__ConexaoUrl` e `Mongo__NomeBanco`. Coleções propostas para usuários, planos com metas embutidas, alimentos, refeições com itens embutidos, treinos com séries realizadas, fichas, sessões com controle de versão e limite de uma por conta, sugestões, usos de IA e chaves protegidas. Referenciar o usuário por ID. Prever índices por usuário e data, e-mail único, busca de alimentos e contador diário único.
+Implementado com `MongoDB.Driver`, sem transações, para funcionar no M0. O EF Core saiu. O `Microsoft.Data.Sqlite` ficou só para o importador. Coleções, IDs, datas e operações atômicas estão descritos no [REFERENCIA](REFERENCIA.md#persistência-e-compatibilidade). Docker e `render.yaml` não usam mais disco persistente e pedem `Mongo__ConexaoUrl`.
 
-Revisar IDs, datas, histórico nutricional, exclusão de conta, confirmação de sugestões, concorrência da cota, persistência e proteção das chaves de sessão. Atualizar Docker, Render, configuração, instruções locais e documentação. Testar reinício antes de considerar o banco pronto.
+Escolhas técnicas desta etapa, sem efeito funcional: IDs inteiros com contador para não mudar a API nem o frontend; fichas, sessões e execuções continuam como texto JSON dentro do documento; as chaves de login foram para a coleção `chavesSessao`.
+
+Ajustes de prevenção de erros: a cota reserva o uso antes da chamada e o devolve em caso de falha; uma refeição só aceita alimentos da base ou do próprio usuário (antes aceitava o ID de alimento de outra conta); a confirmação de sugestão e a finalização da sessão de treino ficaram atômicas.
+
+Pendente: executar os testes com o Atlas, importar os dados reais e conferir o site. A proteção adicional das chaves de sessão segue como ponto a avaliar antes de abrir o site a mais pessoas.
+
+### 5 · Publicação
+
+Depois da validação do MongoDB. Render para a API (`render.yaml`, variáveis `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel) e Vercel para o frontend (`frontend` como raiz, conferir `frontend/vercel.json`). Lucas cria as contas. A chave da Groq no Render deixa a IA ligada para todos os usuários, respeitando consentimento e cota.
 
 ## Fluxo combinado
 

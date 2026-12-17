@@ -10,9 +10,9 @@ flowchart LR
     API --> Dia["ServicoDia"]
     API --> Regras["Regras e entidades"]
     Dia --> Regras
-    Dia --> EF["BancoDeDados e EF Core"]
+    Dia --> EF["BancoDeDados e MongoDB.Driver"]
     API --> EF
-    EF --> DB[("SQLite")]
+    EF --> DB[("MongoDB Atlas")]
     API -->|Com consentimento| IA["GroqCloud"]
     API -->|Número do produto| OFF["Open Food Facts"]
 ```
@@ -25,11 +25,13 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `Program.cs` | Configuração, pasta de dados, SQLite, DataProtection, cookie, limites de entrada, inicialização, arquivos estáticos e rotas. |
+| `Program.cs` | Configuração, conexão com o MongoDB, modo `--importar-sqlite`, DataProtection, cookie, limites de entrada, inicialização, arquivos estáticos e rotas. |
 | `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
 | `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
 | `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, calorias, METs, ajuste de meta, normalização, validação e textos fixos. |
-| `Dados/BancoDeDados.cs` | Mapeamento do EF Core, relacionamentos, índices e carga inicial a partir de `Dados/alimentos.json`. |
+| `Dados/BancoDeDados.cs` | Coleções do MongoDB, contadores de ID, serialização de datas, índices, cota atômica da IA e carga inicial a partir de `Dados/alimentos.json`. |
+| `Dados/ChavesSessaoMongo.cs` | Chaves do cookie de login na coleção `chavesSessao`. |
+| `Dados/ImportadorSqlite.cs` | Cópia única do SQLite anterior para o MongoDB, com conferência de contagens. |
 | `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
 | `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validação de calorias e percentual de ajuste. |
 | `Dominio/CatalogoExercicios.cs`, `Dominio/Fichas.cs` e `Endpoints/EndpointsFichas.cs` | Catálogo, validação de ficha, cópia ao iniciar e progresso por versão. |
@@ -99,7 +101,15 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
 ## Persistência e compatibilidade
 
-A coluna `Usuarios.ConsentimentoGroqEm` começa vazia nas contas anteriores. O aceite antigo não libera o envio ao novo provedor. `CargaInicial.AtualizarEsquemaAsync` verifica as colunas do SQLite e executa atualizações aditivas em transação. `MetaCaloriasDia` e `PercentualTreino` são opcionais. A coluna `LimiteCarboDia` do esquema anterior não aceita nulo. O valor interno zero significa ausência de limite no plano e sai como `null` nos contratos. Um limite individual de zero continua válido em divisão personalizada com limite diário positivo. Colunas antigas de jejum são ignoradas. Em banco novo elas não são criadas.
+O banco é o MongoDB, acessado pelo `MongoDB.Driver` sem ORM. Coleções: `usuarios`, `planos` (metas de refeição embutidas), `alimentos`, `refeicoes` (itens embutidos, cada um com o `AlimentoId`), `treinos`, `fichas`, `sessoesTreino`, `sugestoesIA`, `usosIA`, `contadores` e `chavesSessao`.
+
+- **IDs** — Os contratos continuam com IDs inteiros. A coleção `contadores` guarda o último ID de cada coleção e `ReservarIdsAsync` o incrementa de forma atômica. A importação preserva os IDs do SQLite e ajusta os contadores.
+- **Datas** — `DateTime` guarda o relógio local sem fuso, como o SQLite fazia, e volta como `Unspecified`. `DateOnly` e `TimeOnly` ficam como texto `aaaa-mm-dd` e `HH:mm:ss`. Não troque esses serializadores sem migrar os dados.
+- **Sem transações** — O código funciona num cluster M0 sem depender de transações. Cada operação crítica é atômica num documento: cota (`ReservarUsoIAAsync` incrementa só abaixo do limite, com índice único por conta e dia), sessão de treino (índice único por usuário e versão no filtro), confirmação de sugestão (atualização condicionada a `Confirmada = false`) e e-mail único. A meta do dia remove e grava de novo, protegida pelo índice único `UsuarioId + VigenteDesde`.
+- **Cota da IA** — O uso é reservado antes da chamada e devolvido se a IA falhar. A conta continua a contar só usos bem-sucedidos, agora sem ultrapassar o limite com pedidos simultâneos.
+- **Exclusão de conta** — Sem cascata no banco: `EndpointsConta.Excluir` apaga cada coleção da conta e, por último, o usuário.
+
+A propriedade `Usuario.ConsentimentoGroqEm` começa vazia nas contas anteriores. O aceite antigo não libera o envio ao novo provedor. `MetaCaloriasDia` e `PercentualTreino` são opcionais. `LimiteCarboDia` herdou do SQLite a ausência de nulo. O valor interno zero significa ausência de limite no plano e sai como `null` nos contratos. Um limite individual de zero continua válido em divisão personalizada com limite diário positivo. Colunas antigas de jejum são ignoradas. Em banco novo elas não são criadas.
 
 ## Fluxos que atravessam várias camadas
 

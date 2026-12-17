@@ -12,9 +12,37 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 
 ## Abrir no Windows
 
-Na pasta já compilada, abra [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd), o único iniciador. Ele pergunta a chave da Groq: cole-a para [ativar a IA](#ativar-a-groqcloud) ou pressione Enter com o campo vazio para usar o site sem IA. O navegador abre sozinho. Mantenha a janela aberta. Abra apenas uma janela por vez: se a porta 5187 estiver ocupada, uma segunda instância usa a próxima porta livre e o mesmo banco, o que costuma confundir. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
+Antes da primeira abertura, [conecte o MongoDB](#conectar-o-mongodb). Na pasta já compilada, abra [Iniciar-TatuFit.cmd](Iniciar-TatuFit.cmd), o único iniciador. Ele pergunta a chave da Groq: cole-a para [ativar a IA](#ativar-a-groqcloud) ou pressione Enter com o campo vazio para usar o site sem IA. O navegador abre sozinho. Mantenha a janela aberta. Abra apenas uma janela por vez: se a porta 5187 estiver ocupada, uma segunda instância usa a próxima porta livre e o mesmo banco, o que costuma confundir. Para encerrar a instância, pressione Ctrl+C na janela correspondente.
 
 Ao extrair o ZIP em outra pasta, primeiro siga os três comandos de preparação em [Executar localmente](#executar-localmente). O ZIP contém o código e a documentação, sem banco, credenciais nem arquivos compilados.
+
+## Conectar o MongoDB
+
+Os dados ficam no [MongoDB Atlas](https://www.mongodb.com/products/platform/atlas-database), no plano gratuito (M0). O mesmo banco atende ao uso neste computador e ao site publicado.
+
+1. No Atlas, crie um projeto e um cluster **M0**. Em **Database Access**, crie um usuário só para o TatuFit, com senha forte e permissão de leitura e escrita. Em **Network Access**, use **Add Current IP Address** para liberar este computador.
+2. Em **Connect → Drivers**, copie o endereço que começa com `mongodb+srv://` e troque `<db_password>` pela senha do usuário. Esse endereço é um segredo: não o envie pelo chat nem o coloque no Git ou em documentos.
+3. Guarde o endereço uma vez como variável do seu usuário do Windows. No PowerShell, rode o comando abaixo, cole o endereço e pressione Enter. Depois, feche e abra de novo os terminais e o iniciador.
+
+```powershell
+[Environment]::SetEnvironmentVariable('Mongo__ConexaoUrl', (Read-Host 'Cole a conexão do Atlas'), 'User')
+```
+
+O banco se chama `tatufit`. Para usar outro nome, defina `Mongo__NomeBanco`. Sem a variável, o iniciador avisa e não abre o site.
+
+### Trazer os dados do SQLite (uma vez)
+
+Faça a importação **antes** de criar contas no MongoDB. Feche o TatuFit. Num terminal aberto depois do passo 3, na pasta que contém `DoceControle.slnx`, compile e importe:
+
+```powershell
+dotnet build
+```
+
+```powershell
+dotnet backend\DoceControle.Api\bin\Debug\net10.0\DoceControle.dll --importar-sqlite
+```
+
+O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitura. Para outro arquivo, informe o caminho depois de `--importar-sqlite`. Ele copia contas, metas, alimentos, refeições, treinos, fichas, sessões, sugestões e o uso da IA, com os mesmos IDs, e confere as contagens. Também copia as chaves de login da pasta `chaves`, então quem estava conectado continua conectado. O arquivo SQLite fica no lugar como backup. O importador recusa um banco que já tenha contas. Se ele parar no meio, apague o banco `tatufit` no Atlas (**Browse Collections**) e repita.
 
 ## Montar um treino
 
@@ -45,7 +73,7 @@ dotnet run --project backend/DoceControle.Api
 
 Abra [o site local](http://localhost:5187). O build do Vite gera `backend/DoceControle.Api/wwwroot`. Se só a API responder, confira o build do frontend. Para recarga automática, mantenha a API na porta 5187 e execute `npm --prefix frontend run dev` em outro terminal. Abra [o Vite](http://localhost:5173), que encaminha `/api` para a API local.
 
-Para executar os testes após compilar, rode `dotnet run --no-build --project backend/DoceControle.Tests` e `node --test testes/etapa1.test.mjs`. Eles usam apenas dados fictícios, SQLite temporário e um servidor local que simula a GroqCloud.
+Para executar os testes após compilar, rode `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. Eles usam apenas dados fictícios e um servidor local que simula a GroqCloud. Com `Mongo__ConexaoUrl` no ambiente, criam bancos descartáveis `tatufit_teste_*` no mesmo cluster e os apagam ao final, sem tocar no banco `tatufit`. Sem a variável, rodam só as verificações que não usam banco. Não rode os dois ao mesmo tempo: os testes em C# apagam os bancos de teste que encontram.
 
 ### Ativar a GroqCloud
 
@@ -58,14 +86,15 @@ A IA roda na nuvem, com [Qwen 3.8 27B](https://console.groq.com/docs/model/qwen/
 
 ### Dados e configuração
 
-O arquivo SQLite padrão fica em `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` no Windows. As chaves de proteção da sessão ficam no subdiretório `chaves` ao lado do banco. O sistema cria o esquema e carrega o catálogo de alimentos na primeira execução. A instalação da Etapa 1 é atualizada no lugar. O nome técnico DoceControle continua na solução, no executável e nas pastas para preservar a compatibilidade. A base clínica anterior à Etapa 1 é separada.
+Os dados ficam no MongoDB, no banco `tatufit`. As chaves de proteção do cookie de login ficam na coleção `chavesSessao`, então a sessão sobrevive a reinícios da hospedagem. Na primeira execução, o sistema cria os índices e carrega o catálogo de alimentos. O antigo arquivo SQLite (`%LOCALAPPDATA%\DoceControle\dieta\dieta.db`) não é mais usado pelo site e serve apenas para a [importação única](#trazer-os-dados-do-sqlite-uma-vez) e como backup. O nome técnico DoceControle continua na solução, no executável e nas pastas para preservar a compatibilidade.
 
 Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores reais no Git, em documentos, mensagens de erro ou exemplos. Reinicie a API depois de configurar o ambiente.
 
 | Variável | Uso |
 |---|---|
-| `Dados__Pasta` | Diretório base alternativo. A aplicação acrescenta `dieta` para separar banco e chaves desta versão. |
-| `ConnectionStrings__Padrao` | Substituição opcional da conexão SQLite. Se ausente, o programa monta a conexão a partir da pasta de dados. Use um banco vazio ou compatível e isole também as chaves. |
+| `Mongo__ConexaoUrl` | Obrigatória. Endereço `mongodb+srv://` do Atlas, com usuário e senha. Secreta. |
+| `Mongo__NomeBanco` | Nome do banco, `tatufit` por padrão. |
+| `Dados__Pasta` | Pasta base do SQLite anterior, usada só pela importação. A aplicação acrescenta `dieta`. |
 | `GROQ_API_KEY` | Exclusiva da API. Sem ela, o registro manual continua disponível. |
 | `IA__Modelo` e `IA__TempoLimiteSegundos` | Modelo e tempo de espera configurados em `appsettings.json`. O tempo padrão configurado é 30 s. |
 | `IA__LimiteDiarioGratuito` e `IA__LimiteDiarioPremium` | Padrão de cinco usos para o gratuito. Premium sem teto se o seu limite não for positivo. |
@@ -82,7 +111,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 
 ## Publicação e Windows
 
-A API usa `Dockerfile` e `render.yaml`. No Render, configure o serviço a partir do repositório e informe as variáveis de ambiente no serviço. A verificação de disponibilidade usa `/saude`. O Dockerfile usa `/var/data` como pasta base. O SQLite e as chaves só sobrevivem à recriação do serviço quando a pasta está em armazenamento persistente. Não use dados reais em uma instância descartável.
+A API usa `Dockerfile` e `render.yaml`. No Render, configure o serviço a partir do repositório e informe `Mongo__ConexaoUrl` e, se quiser IA, `GROQ_API_KEY` no painel do serviço. A verificação de disponibilidade usa `/saude`. Dados e chaves de login ficam no MongoDB, então o serviço não precisa de disco persistente. O Render gratuito não tem IP fixo: no Atlas, a liberação em **Network Access** precisa aceitar `0.0.0.0/0`, e a proteção passa a depender do usuário e da senha do banco.
 
 Na Vercel, use `frontend` como diretório raiz. Confira o destino de `/api` em `frontend/vercel.json` antes de publicar. O arquivo direciona a API ao Render e as rotas da interface ao `index.html`. Publique as versões compatíveis de API e site juntas. Use HTTPS fora do ambiente de desenvolvimento.
 
@@ -90,9 +119,9 @@ No Windows, `.\publicar.ps1` gera `dist\DoceControle\DoceControle.exe` e recria 
 
 ## Limitações e créditos
 
-- O perfil para estimar automaticamente a meta base e a troca do SQLite pelo MongoDB ainda estão pendentes. A disponibilidade comercial do nome TatuFit não foi verificada. A ilustração e o símbolo do site ficam em frontend/public. O ícone do executável Windows ainda é o anterior.
+- O perfil para estimar automaticamente a meta base ainda está pendente. A disponibilidade comercial do nome TatuFit não foi verificada. A ilustração e o símbolo do site ficam em frontend/public. O ícone do executável Windows ainda é o anterior.
 
 - O catálogo inicial tem 91 alimentos com valores aproximados, inspirados na TACO. A base e os textos de saúde ainda precisam de revisão profissional.
 - O pagamento é simulado. A leitura da IA foi validada com respostas simuladas. A validação com o provedor real, imagens de produtos reais e uma publicação em nuvem continua pendente.
-- O SQLite usa `EnsureCreated`. Mudanças de esquema exigem tratamento explícito. Esta versão adiciona colunas e as tabelas de treinos, fichas e sessões na base da Etapa 1. Não aponte para o esquema clínico original.
+- O MongoDB não exige esquema. Campos novos nas classes passam a valer em documentos novos; documentos antigos recebem o valor padrão da classe. Campos removidos são ignorados na leitura. Fichas, sessões, execuções de treino e itens de sugestões continuam guardados como texto JSON, como no SQLite.
 - PDF.js da Mozilla sob Apache 2.0. Ícones do Google Material Symbols via `@material-symbols/svg-400`, licença Apache 2.0. Catálogo externo Open Food Facts sob ODbL. Leitura por `barcode-detector` e `zxing-wasm`, licença MIT.

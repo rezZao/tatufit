@@ -39,7 +39,7 @@ Os testes exigem conexão local entre processos no endereço `127.0.0.1`. Se o a
 
 O projeto `backend/DoceControle.Tests` executa 11 verificações de regras sem servidor. Todas passaram. Execute com `dotnet run` conforme acima.
 
-O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado com SQLite temporário, substitui a GroqCloud e o catálogo de códigos de barras por um servidor local, gera credenciais fictícias por execução, reinicia a API e remove a pasta de teste ao terminar.
+O [teste de integração](../testes/etapa1.test.mjs) inicia o backend compilado com um banco MongoDB descartável (`tatufit_teste_node_*`, exige `Mongo__ConexaoUrl`), substitui a GroqCloud e o catálogo de códigos de barras por um servidor local, gera credenciais fictícias por execução, reinicia a API e remove a pasta de teste ao terminar.
 
 1. **Conta** — Rejeitar acesso anônimo e cadastro sem consentimento obrigatório. Cadastrar, receber cookie HttpOnly e conferir dia sem plano.
 2. **Metas** — Conferir ordenação, divisão, validação de nomes repetidos, limite personalizado e substituição na mesma data.
@@ -73,6 +73,16 @@ Em uma instância local com base separada e IA desligada, criar conta de teste, 
 
 Todos os valores são dados fictícios de teste do software.
 
+## MongoDB (Etapa 4)
+
+Os testes em C# ganharam verificações de integração que rodam quando `Mongo__ConexaoUrl` está no ambiente, em bancos descartáveis `tatufit_teste_*` apagados ao final:
+
+- **Camada de dados** — Hora local preservada sem fuso e consulta por dia local às 22h30. Plano com metas embutidas, `DateOnly` e `TimeOnly`. 40 IDs pedidos em paralelo sem repetição. Cota de 3 usos com 20 pedidos simultâneos, devolução após falha, plano sem limite e limite zero. Sessão única por conta.
+- **Importação** — SQLite sintético no formato do EF Core, com carga inicial já feita no MongoDB. Confere contagens de todas as tabelas, chave de sessão, itens embutidos, hora local, totais, ordem das metas, sessão em andamento, contadores após os IDs importados e recusa da segunda importação.
+- **API real** — Cadastro e e-mail único. Meta do dia e substituição no mesmo dia. Refeição com hora local e aviso de limite. Edição que recalcula o dia. Alimento em uso não excluído. Treino com ajuste da meta. Um treino em andamento por vez. Conflito de versão da sessão. Finalização que gera um único registro. Login mantido após reiniciar a API. Exclusão de conta sem sobras.
+
+**Resultado em 17/12/2026:** a solução compila sem erros nem avisos e as 11 verificações puras passaram. **As verificações com o MongoDB não foram executadas**, porque o Atlas ainda não estava configurado e o computador não tem MongoDB nem Docker. O teste em Node também não rodou, por falta do Node.js. Com o iniciador sem `Mongo__ConexaoUrl`, apareceu a mensagem que orienta a configuração. Com um endereço inacessível, apareceu a mensagem sobre conexão e Network Access. A importação dos dados reais de Lucas não foi feita.
+
 ## Iniciador único
 
 Em 17/12/2026, `dotnet build` foi executado sem erros numa pasta temporária, porque a instância aberta prendia `bin\Debug`. As 11 verificações em C# passaram. Uma instância com `IA__AtivarGroq=true`, sem chave e com entrada redirecionada, exibiu o novo aviso, iniciou sem IA e respondeu 200 em `/saude`. Não foram executados `npm --prefix frontend run build` nem `node --test testes/etapa1.test.mjs`, pois o Node.js não está instalado neste computador. A mudança no frontend se limita a dois textos. A digitação interativa da chave e o campo vazio com Enter não foram exercitados de forma automática.
@@ -82,5 +92,5 @@ Em 17/12/2026, `dotnet build` foi executado sem erros numa pasta temporária, po
 - Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.
 - A simulação testa o contrato e a revisão. Não comprova a qualidade da extração de fotos ou PDFs reais pelo modelo externo.
 - Não foram testados nesta etapa o pagamento externo, a impressão física, o leitor com fotos reais, o executável Windows e a publicação Render/Vercel. O pagamento atual é apenas simulado.
-- A cota foi verificada em uso sequencial. O cenário simultâneo e as operações atômicas fazem parte da revisão de persistência prevista na Etapa 4.
-- O DataProtection local pode emitir aviso de chaves XML sem criptografia em repouso. A sessão foi verificada no reinício com a mesma pasta protegida pelo sistema operacional. Avaliar proteção adicional das chaves antes de produção.
+- Executar todas as verificações com o Atlas configurado: `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. A cota simultânea tem teste escrito, ainda não executado.
+- O DataProtection pode emitir aviso de chaves XML sem criptografia em repouso. As chaves agora ficam na coleção `chavesSessao`, protegidas pelo acesso ao Atlas. Avaliar proteção adicional antes de abrir o site a mais pessoas.

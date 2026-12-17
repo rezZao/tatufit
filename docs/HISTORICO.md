@@ -1,5 +1,11 @@
 # Histórico de entregas
 
+## 17/12/2026 · MongoDB Atlas (Claude Code)
+
+Lucas aprovou a Etapa 4 com três decisões: migrar todos os registros do SQLite, usar o Atlas gratuito (M0) sem MongoDB local e publicar depois com API no Render e páginas na Vercel. O EF Core e o SQLite deram lugar ao `MongoDB.Driver`. Os IDs inteiros continuam, com contador atômico por coleção, para não alterar a API nem o frontend. As datas guardam a hora local sem fuso, como antes. As operações críticas ficaram atômicas sem transações. A cota da IA passou a reservar antes da chamada e devolver em caso de falha. A sessão de treino usa versão no filtro e a confirmação de sugestão foi condicionada. As chaves do cookie foram para o banco, então o login sobrevive a reinícios da hospedagem. O importador `--importar-sqlite` copia o SQLite anterior, com IDs e chaves, e confere as contagens. Testes de integração em C# e o teste em Node passaram a usar bancos descartáveis `tatufit_teste_*`.
+
+Nenhuma RN numerada do TCC mudou. Mudaram duas regras auxiliares: a cota não ultrapassa o limite com pedidos simultâneos, e uma refeição só aceita alimentos da base ou do próprio usuário. **Os testes com MongoDB ainda não rodaram**, porque o Atlas não estava configurado. Veja [VALIDACAO](VALIDACAO.md#mongodb-etapa-4).
+
 ## 17/12/2026 · Iniciador único (Claude Code)
 
 Lucas relatou que havia dois iniciadores e que o da chave acabava abrindo uma segunda instância do site. `Ativar-GroqCloud.cmd` foi removido. Agora `Iniciar-TatuFit.cmd` pergunta a chave: colar ativa e testa a GroqCloud, campo vazio inicia sem IA e Esc cancela. Nos dois casos, o navegador abre sozinho. Os textos de Conta e Metas, o README e o mapa técnico apontam para o iniciador único. Sem alteração de RN. Consentimento, cota e teste com o arroz fictício foram mantidos.
