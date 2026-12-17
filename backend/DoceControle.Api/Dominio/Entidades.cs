@@ -188,4 +188,5 @@ public class Treino
     public int Minutos { get; set; }
     public double? PesoKg { get; set; }
     public double CaloriasAtivas { get; set; }
+    public string? ExecucaoJson { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Globalization;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
@@ -22,7 +23,8 @@ public static class Formatos
 public static class Conversoes
 {
     public static TreinoDto ParaDto(this Treino t) =>
-        new(t.Id, t.DataHora, t.Atividade, t.Intensidade, t.Minutos, t.PesoKg, t.CaloriasAtivas);
+        new(t.Id, t.DataHora, t.Atividade, t.Intensidade, t.Minutos, t.PesoKg, t.CaloriasAtivas,
+            t.ExecucaoJson is null ? null : JsonSerializer.Deserialize<Execucao>(t.ExecucaoJson));
 
     public static AlimentoDto ParaDto(this Alimento a) => new(
         a.Id, a.Nome, a.Categoria, a.CarboPor100g, a.ProteinaPor100g, a.GorduraPor100g, a.PorcaoPadraoG, a.PorcaoDescricao,

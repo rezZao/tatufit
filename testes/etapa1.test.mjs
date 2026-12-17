@@ -228,6 +228,66 @@ test('TatuFit com base descartável', async t => {
     assert.equal((await painel()).metaFinal, 2000)
     assert.equal((await painel(amanha)).treinos.length, 1)
   })
+  await t.test('fichas, retomada de séries, acesso por conta e conclusão única', async () => {
+    const ler = () => chamar('GET', '/fichas')
+    const catalogo = (await ler()).exercicios
+    assert.equal(new Set(catalogo.map(e => e.codigo)).size, 16)
+    assert.ok(catalogo.every(e => /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
+    const movimento = { codigo: 'supino', series: 3, repeticoes: 10, cargaKg: 12 }
+    const plano = { nome: 'Treino A', exercicios: [movimento] }
+    for (const invalido of [{ series: 0 }, { repeticoes: 0 }, { cargaKg: -1 }, { codigo: 'desconhecido' }])
+      await chamar('POST', '/fichas', { ...plano, exercicios: [{ ...movimento, ...invalido }] }, 400)
+    await chamar('POST', '/fichas', { ...plano, exercicios: [movimento, movimento] }, 400)
+    const ficha = await chamar('POST', '/fichas', plano)
+    const rota = '/fichas/' + ficha.id
+    const iniciar = rota + '/iniciar'
+    const sessao = await chamar('POST', iniciar)
+    await chamar('POST', iniciar, undefined, 409)
+    const progresso = '/fichas/sessao/' + sessao.id
+    const serie = { codigo: 'supino', numero: 1, repeticoes: 9, cargaKg: 12.5 }
+    const dados = { versao: 0, series: [serie] }
+    const treino = { dataHora: '2025-01-05T09:30', atividade: 'Musculação', minutos: 35,
+      intensidade: 'Moderada', caloriasInformadas: 180, sessaoId: sessao.id, versao: 0 }
+    const diaFicha = () => chamar('GET', '/dia?data=2025-01-05')
+    await chamar('POST', '/treinos', treino, 400)
+    await chamar('PUT', progresso, { versao: 0, series: [serie, serie] }, 400)
+    await chamar('PUT', progresso, dados)
+    await chamar('PUT', progresso, dados, 409)
+    await chamar('DELETE', progresso + '?versao=0', undefined, 409)
+    await chamar('PUT', rota, { ...plano, nome: 'Renomeado' })
+    await api.encerrar()
+    api = await iniciarApi(pasta, provedor)
+    const retomada = await ler()
+    assert.deepEqual(retomada.sessao.series, [serie])
+    assert.equal(retomada.sessao.plano.nome, 'Treino A')
+    assert.equal(retomada.fichas[0].plano.nome, 'Renomeado')
+    assert.equal((await diaFicha()).metaFinal, 2000)
+    const original = cookie
+    cookie = ''
+    await chamar('GET', '/fichas', undefined, 401)
+    await chamar('POST', '/conta/cadastro', { ...conta, email: 'fichas@example.org' })
+    assert.equal((await ler()).sessao, null)
+    assert.deepEqual((await ler()).fichas, [])
+    await chamar('PUT', rota, plano, 404)
+    await chamar('DELETE', rota, undefined, 404)
+    await chamar('POST', iniciar, undefined, 404)
+    await chamar('PUT', progresso, dados, 404)
+    cookie = original
+    const respostas = await Promise.all([1, 2].map(() => fetch(api.url + '/api/treinos', {
+      method: 'POST', headers: { cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ ...treino, versao: 1 }),
+    })))
+    assert.deepEqual(respostas.map(r => r.status).sort(), [200, 409])
+    assert.equal((await ler()).sessao, null)
+    const segunda = await chamar('POST', iniciar)
+    await chamar('DELETE', '/fichas/sessao/' + segunda.id + '?versao=0', undefined, 204)
+    await chamar('DELETE', rota, undefined, 204)
+    assert.equal((await ler()).fichas.length, 0)
+    const final = await diaFicha()
+    assert.equal(final.treinos.length, 1)
+    assert.equal(final.metaFinal, 2180)
+    assert.deepEqual(final.treinos[0].execucao, { nome: 'Treino A', series: [serie] })
+  })
   await t.test('persistência de cookie, metas e cota após reinício, saída e novo login', async () => {
     await api.encerrar()
     api = await iniciarApi(pasta, provedor)

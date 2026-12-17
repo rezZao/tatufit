@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Claims;
 using DoceControle.Api.Dados;
 using DoceControle.Api.Dominio;
@@ -44,9 +45,23 @@ public static class EndpointsTreinos
             ativas = Regras.CaloriasAtivas(opcoes[req.Intensidade], req.PesoKg.Value, req.Minutos);
         }
 
+        // A sessão só vira um registro no diário ao finalizar. O DELETE e o INSERT são atômicos.
+        await using var transacao = await db.Database.BeginTransactionAsync();
         var treino = id is null ? new Treino { UsuarioId = usuarioId }
             : await db.Treinos.SingleOrDefaultAsync(t => t.Id == id && t.UsuarioId == usuarioId);
         if (treino is null) return Results.NotFound();
+        if (req.SessaoId is { } sessaoId)
+        {
+            if (id is not null || atividade != "Musculação") return Erro.Invalido("Sessão de musculação inválida.");
+            var sessao = await db.SessoesTreino.SingleOrDefaultAsync(s => s.UsuarioId == usuarioId && s.Id == sessaoId);
+            if (sessao is null || sessao.Versao != req.Versao) return EndpointsFichas.Conflito();
+            var feitas = sessao.Series();
+            if (feitas.Count == 0) return Erro.Invalido("Marque pelo menos uma série para concluir.");
+            treino.ExecucaoJson = JsonSerializer.Serialize(new Execucao(sessao.Plano().Nome, feitas));
+            db.SessoesTreino.Remove(sessao);
+        }
+        if (treino.ExecucaoJson is not null && atividade != "Musculação")
+            return Erro.Invalido("A atividade de uma ficha é musculação.");
         treino.Atividade = atividade;
         treino.Intensidade = req.Intensidade;
         treino.DataHora = req.DataHora;
@@ -55,6 +70,7 @@ public static class EndpointsTreinos
         treino.CaloriasAtivas = ativas;
         if (id is null) db.Treinos.Add(treino);
         await db.SaveChangesAsync();
+        await transacao.CommitAsync();
         return Results.Ok(treino.ParaDto());
     }
 

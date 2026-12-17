@@ -6,6 +6,8 @@ namespace DoceControle.Api.Dados;
 
 public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opcoes)
 {
+    public DbSet<Ficha> Fichas => Set<Ficha>();
+    public DbSet<SessaoTreino> SessoesTreino => Set<SessaoTreino>();
     public DbSet<Treino> Treinos => Set<Treino>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<PlanoAlimentar> PlanosAlimentares => Set<PlanoAlimentar>();
@@ -24,6 +26,8 @@ public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opc
             e.HasMany(u => u.PlanosAlimentares).WithOne().HasForeignKey(p => p.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany(u => u.Refeicoes).WithOne().HasForeignKey(r => r.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany<SugestaoIA>().WithOne().HasForeignKey(s => s.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany<Ficha>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany<SessaoTreino>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany<Treino>().WithOne().HasForeignKey(t => t.UsuarioId).OnDelete(DeleteBehavior.Cascade);
             e.HasMany<UsoIA>().WithOne().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -46,6 +50,8 @@ public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opc
             e.HasOne<SugestaoIA>().WithMany().HasForeignKey(i => i.SugestaoIAId).OnDelete(DeleteBehavior.SetNull);
         });
 
+        m.Entity<SessaoTreino>().HasIndex(s => s.UsuarioId).IsUnique();
+        m.Entity<SessaoTreino>().Property(s => s.Versao).IsConcurrencyToken();
         m.Entity<Treino>().HasIndex(t => new { t.UsuarioId, t.DataHora });
         m.Entity<UsoIA>().HasIndex(x => new { x.UsuarioId, x.Data }).IsUnique();
         m.Entity<Alimento>(e =>
@@ -77,6 +83,22 @@ public static class CargaInicial
                 Minutos INTEGER NOT NULL, PesoKg REAL, CaloriasAtivas REAL NOT NULL
             );
             CREATE INDEX IF NOT EXISTS IX_Treinos_UsuarioId_DataHora ON Treinos (UsuarioId, DataHora);
+            """);
+        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Treinos') WHERE name='ExecucaoJson'").AnyAsync())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Treinos ADD COLUMN ExecucaoJson TEXT");
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS Fichas (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
+                PlanoJson TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS IX_Fichas_UsuarioId ON Fichas (UsuarioId);
+            CREATE TABLE IF NOT EXISTS SessoesTreino (
+                Id TEXT PRIMARY KEY NOT NULL,
+                UsuarioId INTEGER NOT NULL REFERENCES Usuarios(Id) ON DELETE CASCADE,
+                InicioUtc TEXT NOT NULL, PlanoJson TEXT NOT NULL, SeriesJson TEXT NOT NULL, Versao INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS IX_SessoesTreino_UsuarioId ON SessoesTreino (UsuarioId);
             """);
         await transacao.CommitAsync();
     }

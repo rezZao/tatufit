@@ -91,6 +91,8 @@ public record SugestaoDto(int Id, EntradaIA Entrada, List<ItemSugeridoDto> Itens
 public record AlimentoEstimadoDto(PropostaAlimentoDto Proposta, int? UsosRestantes);
 
 public record TreinoReq(DateTime DataHora, string? Atividade, string? Intensidade, int Minutos,
-    double? PesoKg, double? CaloriasInformadas);
+    double? PesoKg, double? CaloriasInformadas, Guid? SessaoId = null, int? Versao = null);
 public record TreinoDto(int Id, DateTime DataHora, string Atividade, string Intensidade, int Minutos,
-    double? PesoKg, double CaloriasAtivas);
+    double? PesoKg, double CaloriasAtivas, Execucao? Execucao);
+
+public record ProgressoReq(int Versao, List<SerieFeita> Series);

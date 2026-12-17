@@ -136,6 +136,7 @@ var api = app.MapGroup("/api").RequireAuthorization();
 api.MapConta();
 api.MapMetas();
 api.MapTreinos();
+api.MapFichas();
 api.MapAlimentos();
 api.MapRegistros();
 api.MapIA();
