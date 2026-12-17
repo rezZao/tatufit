@@ -2,7 +2,7 @@
 
 **Atualizado em 17/12/2026. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. A chave é temporária e vale enquanto a janela estiver aberta. O antigo Ativar-GroqCloud.cmd foi removido porque abria uma segunda instância.**
 
-**Próximo pedido de Lucas:** trocar o SQLite pelo MongoDB (Etapa 4) e depois publicar o site na web. Antes de programar, apresentar o plano e obter as decisões pendentes listadas na Etapa 4.
+**Próximo pedido de Lucas:** trocar o SQLite pelo MongoDB (Etapa 4) e depois publicar o site na web. Em 17/12/2026, Lucas decidiu: **migrar todos os registros atuais** do SQLite para o MongoDB, guardando o arquivo SQLite como backup; usar **MongoDB Atlas gratuito (M0)**, sem MongoDB local; publicar com **API no Render e páginas na Vercel**. O plano técnico aguarda a aprovação dele antes da programação.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
@@ -39,7 +39,8 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 | Carboidratos | Limite opcional quando as calorias estiverem disponíveis. Manter o acompanhamento dos macronutrientes. |
 | Treinos | O ajuste é direto e depende dos treinos realizados, da duração, da intensidade e do gasto. Editar ou excluir deve recalcular o dia. |
 | Proteína | A meta permanece sob controle do usuário. O treino não a altera. |
-| Banco | Preservar o SQLite nesta entrega. Lucas aceitou antecipar MongoDB se necessário. Fichas e GroqCloud não dependem dele. Antes de trocar o banco, confirmar o destino dos registros novos. A autorização antiga para descartar dados era sobre testes anteriores. |
+| Banco | MongoDB Atlas gratuito (M0), decidido em 17/12/2026. Migrar todos os registros do SQLite atual e guardar o arquivo SQLite como backup. Conexão apenas por variável de ambiente. |
+| Publicação | API no Render e páginas na Vercel, depois da troca do banco. Lucas cria as contas e informa as chaves só nos painéis. |
 | Biblioteca e IA | Fichas com ilustrações e vídeos externos. Apenas GroqCloud na nuvem, sem modelo local ou provedor alternativo. Nenhuma chave pelo chat. |
 | Identidade | TatuFit, com tatu como símbolo. Produto de uso pessoal e entre amigos, com eventual comercialização futura. Código, rotas e textos em português, identificadores C# sem acento. |
 
