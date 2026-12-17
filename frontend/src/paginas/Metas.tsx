@@ -132,7 +132,9 @@ function LeituraPorIA({ resumo, aoLer }: {
       <summary>Importar plano alimentar com IA</summary>
       {!ia.configurada ? (
         <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
-          Preencha as metas manualmente.
+          {window.location.hostname === 'localhost'
+            ? 'Para ativar no Windows, abra Iniciar-TatuFit-IA.cmd na pasta do projeto e use o endereço exibido. Você também pode preencher as metas manualmente.'
+            : 'Preencha as metas manualmente.'}
         </Aviso>
       ) : !ia.consentida ? (
         <Aviso tipo="info" titulo="O uso da IA está desativado">

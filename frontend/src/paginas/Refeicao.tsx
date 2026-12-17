@@ -414,6 +414,10 @@ export function Refeicao() {
             </Aviso>
           )}
 
+          {modo !== 'manual' && conta.ia.configurada && conta.ia.consentida && (
+            <p className="texto-apoio">Para identificar a refeição, a Anthropic recebe o que você enviar e os nomes e porções do catálogo, inclusive dos seus alimentos.</p>
+          )}
+
           {modo === 'texto' && conta.ia.configurada && conta.ia.consentida && (
             <form onSubmit={analisarTexto} className="formulario">
               <label className="campo">

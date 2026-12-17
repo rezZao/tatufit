@@ -94,11 +94,10 @@ export function ContaPagina() {
       <section className="cartao" aria-labelledby="titulo-ia">
         <h2 id="titulo-ia">Uso de inteligência artificial</h2>
         <p>
-          Com o seu consentimento, a descrição da refeição (ou a foto, no premium) é enviada a um provedor de IA externo
-          só para identificar alimentos e quantidades. O sistema não anexa o nome ou o e-mail da conta e não armazena as fotos. Os carboidratos e as proteínas de uma refeição são sempre calculados pela base de alimentos, e
-          nada é gravado sem a sua confirmação. Ao criar um alimento novo com IA, os valores são estimativas que você
-          confere antes de salvar. A leitura do plano alimentar envia o documento que você escolher e pede a sua
-          confirmação a cada uso.
+          A Anthropic recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
+          os nomes e as porções de referência do catálogo, inclusive dos alimentos que você cadastrou.
+          O TatuFit não anexa o nome nem o e-mail da conta e não guarda as fotos. Você revisa as sugestões
+          antes de salvar. A leitura de um plano alimentar pede confirmação a cada envio de foto ou PDF.
         </p>
         <label className="marcar marcar-destaque">
           <input
@@ -108,7 +107,7 @@ export function ContaPagina() {
             onChange={(e) => void executar(() => api.consentirIA(e.target.checked))}
           />
           <span>
-            <strong>Concordo com o envio à IA dos conteúdos que eu escolher.</strong>
+            <strong>Autorizo o envio desses dados à Anthropic ao usar a IA.</strong>
           </span>
         </label>
         <p className="texto-apoio">

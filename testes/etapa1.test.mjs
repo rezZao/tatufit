@@ -60,7 +60,13 @@ test('TatuFit com base descartável', async t => {
     let dados = ''
     for await (const parte of req) dados += parte
     pedidos.push(JSON.parse(dados))
-    const texto = JSON.stringify({
+    const campos = pedidos.at(-1).output_config.format.schema.properties
+    const texto = JSON.stringify(campos.itens ? {
+      itens: [{ descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 }],
+    } : campos.caloriasPor100g ? {
+      nome: 'Teste', categoria: 'Outros', carboPor100g: 10, proteinaPor100g: 4, caloriasPor100g: 83,
+      gorduraPor100g: 3, porcaoPadraoG: 80, porcaoDescricao: 'Uma unidade', observacao: null,
+    } : {
       metaCaloriasDia: 2200, limiteCarboDia: 140, metaProteinaDia: null, observacao: null,
       refeicoes: [{ nome: ' Almoço ', horario: '25:30', limiteCarbo: 70 }],
     })
@@ -184,6 +190,28 @@ test('TatuFit com base descartável', async t => {
     assert.equal(pedidos.length, 2)
     await chamar('PUT', '/conta/consentimento-ia', { consentir: false })
     await chamar('POST', rota, pdf, 403)
+  })
+  await t.test('IA por texto, identificação na base e proposta de alimento', async () => {
+    const original = cookie
+    cookie = ''
+    try {
+      await chamar('POST', '/conta/cadastro', { ...conta, email: 'texto@example.org' })
+      const texto = { descricao: '100 g de arroz' }
+      await chamar('POST', '/ia/sugestoes/texto', texto, 403)
+      await chamar('PUT', '/conta/consentimento-ia', { consentir: true })
+      const sugestao = await chamar('POST', '/ia/sugestoes/texto', texto)
+      assert.equal(sugestao.itens[0].alimento.nome, 'Arroz branco cozido')
+      assert.equal(sugestao.itens[0].quantidadeG, 100)
+      assert.equal(sugestao.usosRestantes, 1)
+      await chamar('DELETE', '/ia/sugestoes/' + sugestao.id)
+      const alimento = await chamar('POST', '/ia/alimentos/texto', { descricao: 'Teste' })
+      assert.equal(alimento.proposta.caloriasPor100g, 83)
+      assert.equal(alimento.usosRestantes, 0)
+      await chamar('POST', '/ia/alimentos/texto', texto, 429)
+      assert.equal(pedidos.length, 4)
+    } finally {
+      cookie = original
+    }
   })
   await t.test('treinos, ajuste configurável, troca de dia e isolamento de contas', async () => {
     const hoje = '2025-01-03'

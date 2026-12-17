@@ -129,14 +129,14 @@ export function Cadastro() {
         <fieldset className="consentimento">
           <legend>Uso de inteligência artificial</legend>
           <p>
-            Ao usar a IA, você envia uma descrição ou foto a um provedor externo para identificar alimentos e
-            estimar quantidades ou nutrientes. As fotos de refeições e rótulos exigem o plano premium. Para ler
+            A Anthropic recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
+            nomes e porções do catálogo, incluindo os alimentos que você cadastrou. As fotos de refeições e rótulos exigem o plano premium. Para ler
             seu plano alimentar, pedimos uma confirmação adicional antes de enviar cada foto ou PDF.
             Você sempre pode preencher os dados manualmente.
           </p>
           <label className="marcar">
             <input type="checkbox" checked={consenteIA} onChange={(e) => setConsenteIA(e.target.checked)} />
-            <span>Concordo com o envio à IA dos conteúdos que eu escolher. (opcional)</span>
+            <span>Autorizo o envio desses dados à Anthropic ao usar a IA. (opcional)</span>
           </label>
         </fieldset>
 
