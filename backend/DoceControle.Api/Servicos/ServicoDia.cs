@@ -23,15 +23,15 @@ public static class Conversoes
 {
     public static AlimentoDto ParaDto(this Alimento a) => new(
         a.Id, a.Nome, a.Categoria, a.CarboPor100g, a.ProteinaPor100g, a.GorduraPor100g, a.PorcaoPadraoG, a.PorcaoDescricao,
-        a.Origem, a.CodigoBarras, a.UsuarioId is not null);
+        a.Origem, a.CodigoBarras, a.UsuarioId is not null, Regras.Arredondar(a.CaloriasPor100g));
 
-    public static MetaDto ParaDto(this MetaDeRefeicao m) =>
-        new(m.Nome, Formatos.Hora(m.Horario), m.LimiteCarbo, m.MetaProteina);
+    public static MetaDto ParaDto(this MetaDeRefeicao m, bool temLimite) =>
+        new(m.Nome, Formatos.Hora(m.Horario), temLimite ? m.LimiteCarbo : null, m.MetaProteina);
 
     public static PlanoAlimentarDto ParaDto(this PlanoAlimentar p) => new(
-        p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia,
+        p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia > 0 ? p.LimiteCarboDia : null, p.MetaCaloriasDia,
         p.MetaProteinaDia, p.DivisaoPersonalizada,
-        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto()).ToList());
+        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto(p.LimiteCarboDia > 0)).ToList());
 
     public static RegistroRefeicaoDto ParaDto(this RegistroRefeicao r) => new(
         r.Id, r.DataHora, r.Refeicao, Regras.Arredondar(r.TotalCarbo()), Regras.Arredondar(r.TotalProteina()),
@@ -39,7 +39,7 @@ public static class Conversoes
         r.Itens.Select(i => new ItemDto(
             i.AlimentoId, i.Alimento.Nome, i.QuantidadeG,
             Regras.Arredondar(i.Carbo()), Regras.Arredondar(i.Proteina()), Regras.Arredondar(i.Gordura()),
-            i.SugestaoIAId is not null)).ToList());
+            i.SugestaoIAId is not null, Regras.Arredondar(i.Calorias()))).ToList(), Regras.Arredondar(r.TotalCalorias()));
 
     public static bool MesmoNome(string a, string b) =>
         string.Equals(Regras.Normalizar(a), Regras.Normalizar(b), StringComparison.Ordinal);
@@ -76,6 +76,7 @@ public class ServicoDia(BancoDeDados db)
         var plano = await VigenteAsync(usuarioId, data);
         var registros = await RefeicoesAsync(usuarioId, data, data);
 
+        var calorias = Regras.Arredondar(registros.Sum(r => r.TotalCalorias()));
         var carbo = registros.Sum(r => r.TotalCarbo());
         var proteina = registros.Sum(r => r.TotalProteina());
         var gordura = registros.Sum(r => r.TotalGordura());
@@ -85,10 +86,11 @@ public class ServicoDia(BancoDeDados db)
             return new DiaDto(
                 Formatos.Data(data), null, Regras.Arredondar(carbo), null, null, false,
                 Regras.Arredondar(proteina), null, Regras.Arredondar(gordura), [], registros.Select(r => r.ParaDto()).ToList(),
-                Textos.NaoSubstituiOrientacao);
+                Textos.NaoSubstituiOrientacao, calorias, null);
         }
 
-        var baseExemplos = await db.Alimentos.AsNoTracking().Where(a => a.Tipos != "").ToListAsync();
+        var temLimite = plano.LimiteCarboDia > 0;
+        var baseExemplos = !temLimite ? [] : await db.Alimentos.AsNoTracking().Where(a => a.Tipos != "").ToListAsync();
         var metas = plano.Metas.OrderBy(m => m.Ordem).ToList();
 
         var refeicoes = metas.Select(meta =>
@@ -97,12 +99,13 @@ public class ServicoDia(BancoDeDados db)
             var consumido = daRefeicao.Sum(r => r.TotalCarbo());
             var restante = meta.LimiteCarbo - consumido;
             return new RefeicaoDoDiaDto(
-                meta.Nome, Formatos.Hora(meta.Horario), meta.LimiteCarbo, meta.MetaProteina,
+                meta.Nome, Formatos.Hora(meta.Horario), temLimite ? meta.LimiteCarbo : null, meta.MetaProteina,
                 Regras.Arredondar(consumido), Regras.Arredondar(daRefeicao.Sum(r => r.TotalProteina())),
                 Regras.Arredondar(daRefeicao.Sum(r => r.TotalGordura())),
-                Regras.Arredondar(restante), Regras.Arredondar(consumido) > meta.LimiteCarbo,
+                temLimite ? Regras.Arredondar(restante) : null, temLimite && Regras.Arredondar(consumido) > meta.LimiteCarbo,
                 daRefeicao.Select(r => r.ParaDto()).ToList(),
-                Regras.PorcoesDeExemplo(baseExemplos, meta.Nome, restante));
+                temLimite ? Regras.PorcoesDeExemplo(baseExemplos, meta.Nome, restante) : [],
+                Regras.Arredondar(daRefeicao.Sum(r => r.TotalCalorias())));
         }).ToList();
 
         var outros = registros
@@ -111,11 +114,11 @@ public class ServicoDia(BancoDeDados db)
 
         return new DiaDto(
             Formatos.Data(data), plano.ParaDto(),
-            Regras.Arredondar(carbo), plano.LimiteCarboDia,
-            Regras.Arredondar(plano.LimiteCarboDia - carbo),
-            Regras.Arredondar(carbo) > plano.LimiteCarboDia,
+            Regras.Arredondar(carbo), temLimite ? plano.LimiteCarboDia : null,
+            temLimite ? Regras.Arredondar(plano.LimiteCarboDia - carbo) : null,
+            temLimite && Regras.Arredondar(carbo) > plano.LimiteCarboDia,
             Regras.Arredondar(proteina), plano.MetaProteinaDia, Regras.Arredondar(gordura),
-            refeicoes, outros, Textos.NaoSubstituiOrientacao);
+            refeicoes, outros, Textos.NaoSubstituiOrientacao, calorias, plano.MetaCaloriasDia);
     }
 
     public async Task<List<string>> AvisosDeLimiteAsync(int usuarioId, RegistroRefeicao registro)
@@ -150,11 +153,11 @@ public class ServicoDia(BancoDeDados db)
             var carbo = Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalCarbo()));
 
             dias.Add(new DiaHistoricoDto(
-                Formatos.Data(dia), carbo, vigente?.LimiteCarboDia,
-                vigente is not null && carbo > vigente.LimiteCarboDia,
+                Formatos.Data(dia), carbo, vigente?.LimiteCarboDia > 0 ? vigente.LimiteCarboDia : null,
+                vigente?.LimiteCarboDia > 0 && carbo > vigente.LimiteCarboDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalProteina())), vigente?.MetaProteinaDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalGordura())),
-                refeicoes[dia].Count()));
+                refeicoes[dia].Count(), Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalCalorias())), vigente?.MetaCaloriasDia));
         }
         return dias;
     }

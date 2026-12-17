@@ -25,21 +25,23 @@ export interface Conta {
 export interface Meta {
   nome: string
   horario: string
-  limiteCarbo: number
+  limiteCarbo: number | null
   metaProteina: number | null
 }
 
 export interface PlanoAlimentar {
   id: number
   vigenteDesde: string
-  limiteCarboDia: number
+  metaCaloriasDia: number | null
+  limiteCarboDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
   refeicoes: Meta[]
 }
 
 export interface PlanoAlimentarEnvio {
-  limiteCarboDia: number
+  metaCaloriasDia: number | null
+  limiteCarboDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
   refeicoes: { nome: string; horario: string; limiteCarbo: number | null }[]
@@ -59,10 +61,12 @@ export interface Alimento {
   porcaoDescricao: string
   origem: OrigemAlimento
   codigoBarras: string | null
+  caloriasPor100g: number
   proprio: boolean
 }
 
 export interface NovoAlimento {
+  caloriasPor100g: number | null
   nome: string
   categoria: string | null
   carboPor100g: number
@@ -93,6 +97,7 @@ export interface ResultadoCodigoBarras {
 }
 
 export interface PlanoAlimentarLido {
+  metaCaloriasDia: number | null
   limiteCarboDia: number | null
   metaProteinaDia: number | null
   refeicoes: { nome: string; horario: string | null; limiteCarbo: number | null }[]
@@ -106,6 +111,7 @@ export interface ItemRegistro {
   carbo: number
   proteina: number
   gordura: number
+  calorias: number
   daIA: boolean
 }
 
@@ -113,6 +119,7 @@ export interface RegistroRefeicao {
   id: number
   dataHora: string
   refeicao: string
+  totalCalorias: number
   totalCarbo: number
   totalProteina: number
   totalGordura: number
@@ -143,12 +150,13 @@ export interface PorcaoExemplo {
 export interface RefeicaoDoDia {
   nome: string
   horario: string
-  limiteCarbo: number
+  limiteCarbo: number | null
   metaProteina: number | null
+  caloriasConsumidas: number
   carboConsumido: number
   proteinaConsumida: number
   gorduraConsumida: number
-  carboRestante: number
+  carboRestante: number | null
   limiteUltrapassado: boolean
   registros: RegistroRefeicao[]
   exemplos: PorcaoExemplo[]
@@ -157,7 +165,9 @@ export interface RefeicaoDoDia {
 export interface Dia {
   data: string
   planoAlimentar: PlanoAlimentar | null
+  caloriasConsumidas: number
   carboConsumido: number
+  metaFinal: number | null
   carboLimite: number | null
   carboRestante: number | null
   limiteUltrapassado: boolean
@@ -171,7 +181,9 @@ export interface Dia {
 
 export interface DiaHistorico {
   data: string
+  caloriasConsumidas: number
   carboConsumido: number
+  metaFinal: number | null
   carboLimite: number | null
   limiteUltrapassado: boolean
   proteinaConsumida: number

@@ -7,13 +7,13 @@ namespace DoceControle.Api.Servicos.IA;
 public record RefeicaoLida(string? Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLido(
-    double? LimiteCarboDia, double? MetaProteinaDia,
+    double? MetaCaloriasDia, double? LimiteCarboDia, double? MetaProteinaDia,
     List<RefeicaoLida>? Refeicoes, string? Observacao);
 
 public record RefeicaoLidaDto(string Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLidoDto(
-    double? LimiteCarboDia, double? MetaProteinaDia,
+    double? MetaCaloriasDia, double? LimiteCarboDia, double? MetaProteinaDia,
     List<RefeicaoLidaDto> Refeicoes, string? Observacao);
 
 public record PlanoAlimentarLidoRespostaDto(PlanoAlimentarLidoDto Leitura, int? UsosRestantes);
@@ -35,7 +35,7 @@ public static class SaneadorPlanoAlimentar
 
         var observacao = lida.Observacao?.Trim();
         return new PlanoAlimentarLidoDto(
-            limite, Faixa(lida.MetaProteinaDia, 1, 500), refeicoes,
+            Faixa(lida.MetaCaloriasDia, 1, 50000), limite, Faixa(lida.MetaProteinaDia, 1, 500), refeicoes,
             string.IsNullOrEmpty(observacao) ? null : observacao[..Math.Min(300, observacao.Length)]);
     }
 

@@ -114,6 +114,7 @@ function LeituraPorIA({ resumo, aoLer }: {
 
   const campos: [string, boolean][] = resumo
     ? [
+        ['meta de calorias', resumo.metaCaloriasDia !== null],
         ['limite de carboidratos', resumo.limiteCarboDia !== null],
         ['meta de proteínas', resumo.metaProteinaDia !== null],
         ['refeições', resumo.refeicoes.length > 0],
@@ -192,6 +193,7 @@ export function MetasPagina() {
   const [leitura, setLeitura] = useState<PlanoAlimentarLido | null>(null)
   const { recarregar: recarregarConta } = useConta()
   const { dados: atual, erro: erroCarga, carregando, recarregar } = useDados(() => api.metas(dataIso()), [])
+  const [calorias, setCalorias] = useState('')
   const [limite, setLimite] = useState('')
   const [proteina, setProteina] = useState('')
   const [personalizada, setPersonalizada] = useState(false)
@@ -204,7 +206,8 @@ export function MetasPagina() {
 
   useEffect(() => {
     if (!atual) return
-    setLimite(String(atual.limiteCarboDia))
+    setCalorias(String(atual.metaCaloriasDia ?? ''))
+    setLimite(String(atual.limiteCarboDia ?? ''))
     setProteina(atual.metaProteinaDia === null ? '' : String(atual.metaProteinaDia))
     setPersonalizada(atual.divisaoPersonalizada)
     setRefeicoes(
@@ -212,7 +215,7 @@ export function MetasPagina() {
         chave: proximaChave++,
         nome: r.nome,
         horario: r.horario,
-        limite: String(r.limiteCarbo),
+        limite: String(r.limiteCarbo ?? ''),
       })),
     )
   }, [atual])
@@ -220,6 +223,7 @@ export function MetasPagina() {
   useEffect(() => {
     if (!leitura) return
     setErro(null)
+    if (leitura.metaCaloriasDia !== null) setCalorias(String(leitura.metaCaloriasDia))
     if (leitura.limiteCarboDia !== null) setLimite(String(leitura.limiteCarboDia))
     if (leitura.metaProteinaDia !== null) setProteina(String(leitura.metaProteinaDia))
     if (leitura.refeicoes.length > 0) {
@@ -259,7 +263,7 @@ export function MetasPagina() {
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     setSalvo(false)
-    if (limiteNumero === null) return setErro('Informe o limite diário de carboidratos.')
+    if (limiteNumero === null && !lerNumero(calorias)) return setErro('Informe a meta de calorias ou o limite de carboidratos.')
     if (proteina.trim() && lerNumero(proteina) === null) return setErro('Informe uma meta de proteínas válida.')
     if (somaPassa) return setErro('A soma das refeições ultrapassa o limite diário de carboidratos.')
 
@@ -267,13 +271,14 @@ export function MetasPagina() {
     setErro(null)
     try {
       await api.salvarMetas({
+        metaCaloriasDia: lerNumero(calorias),
         limiteCarboDia: limiteNumero,
         metaProteinaDia: lerNumero(proteina),
-        divisaoPersonalizada: personalizada,
+        divisaoPersonalizada: limiteNumero !== null && personalizada,
         refeicoes: refeicoes.map((r) => ({
           nome: r.nome,
           horario: r.horario,
-          limiteCarbo: personalizada ? lerNumero(r.limite) : null,
+          limiteCarbo: limiteNumero !== null && personalizada ? lerNumero(r.limite) : null,
         })),
         hoje: dataIso(),
       })
@@ -307,7 +312,9 @@ export function MetasPagina() {
             <p className="texto-apoio">Preencha suas metas ou revise os valores importados do plano alimentar.</p>
           )}
           <div className="formulario-linha metas-diarias">
-            <CampoMeta rotulo="Limite diário de carboidratos (g)" valor={limite} aoMudar={setLimite} minimo={1} maximo={1000} />
+            <CampoMeta rotulo="Meta base (kcal por dia)" valor={calorias} aoMudar={setCalorias}
+              minimo={1} maximo={50000} opcional={!!limite.trim()} dica="Informe o valor antes do ajuste dos treinos." />
+            <CampoMeta opcional rotulo="Limite diário de carboidratos (g)" valor={limite} aoMudar={setLimite} minimo={1} maximo={1000} />
             <CampoMeta
               rotulo="Meta diária de proteínas (g)" valor={proteina} aoMudar={setProteina} minimo={1} maximo={500}
               opcional dica="A meta será dividida igualmente entre as refeições."
@@ -317,12 +324,12 @@ export function MetasPagina() {
 
         <section className="cartao" aria-labelledby="titulo-refeicoes-form">
           <h2 id="titulo-refeicoes-form">Refeições do dia</h2>
-          <label className="marcar">
+          {limiteNumero !== null && <label className="marcar">
             <input type="checkbox" checked={personalizada} onChange={(e) => setPersonalizada(e.target.checked)} />
             <span>
               Ajustar os carboidratos de cada refeição.
             </span>
-          </label>
+          </label>}
           {!personalizada && parteIgual !== null && (
             <p className="texto-apoio" role="status">
               Divisão em partes iguais · {gramas(parteIgual)} por refeição
@@ -340,14 +347,14 @@ export function MetasPagina() {
                     <span>Horário</span>
                     <input type="time" required value={r.horario} onChange={(e) => mudar(r.chave, { horario: e.target.value })} />
                   </label>
-                  {personalizada ? (
+                  {limiteNumero !== null && (personalizada ? (
                     <CampoMeta
                       rotulo="Carboidratos (g)" valor={r.limite} minimo={0} maximo={1000} curto
                       aoMudar={(limite) => mudar(r.chave, { limite })}
                     />
                   ) : (
                     <p className="parte-igual">{parteIgual === null ? '—' : gramas(parteIgual)}</p>
-                  )}
+                  ))}
                   <button
                     type="button"
                     className="botao-icone"

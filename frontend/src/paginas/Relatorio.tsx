@@ -46,13 +46,14 @@ export function RelatorioPagina() {
             <h3>Metas no fim do período</h3>
             {r.planoAlimentarVigente ? (
               <ul>
-                <li>Limite diário de carboidratos: {gramas(r.planoAlimentarVigente.limiteCarboDia)}</li>
+                {r.planoAlimentarVigente.metaCaloriasDia !== null && <li>Meta base de {fmt(r.planoAlimentarVigente.metaCaloriasDia)} kcal</li>}
+                {r.planoAlimentarVigente.limiteCarboDia !== null && <li>Limite diário de carboidratos: {gramas(r.planoAlimentarVigente.limiteCarboDia)}</li>}
                 {r.planoAlimentarVigente.metaProteinaDia !== null && (
                   <li>Meta diária de proteínas: {gramas(r.planoAlimentarVigente.metaProteinaDia)}</li>
                 )}
                 <li>
                   Refeições:{' '}
-                  {r.planoAlimentarVigente.refeicoes.map((m) => `${m.nome} (${m.horario}, ${fmt(m.limiteCarbo)} g)`).join('; ')}
+                  {r.planoAlimentarVigente.refeicoes.map((m) => m.limiteCarbo === null ? m.nome + " (" + m.horario + ")" : `${m.nome} (${m.horario}, ${fmt(m.limiteCarbo)} g)`).join('; ')}
                 </li>
                 <li>Em vigor desde {dataCurta(r.planoAlimentarVigente.vigenteDesde)}</li>
               </ul>

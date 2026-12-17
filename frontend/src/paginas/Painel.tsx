@@ -1,7 +1,9 @@
+import { useContaAtiva } from '../conta'
+import { Energia } from '../componentes/Energia'
 import { useId, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api, mensagemDeErro, type Dia, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
-import { Anel, Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
+import { Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
 import { dataIso, dataLonga, fmt, gramas, horaDe, somarDias, useDados } from '../util'
 
@@ -58,7 +60,7 @@ function ListaRegistros({ registros, aoMudar }: { registros: RegistroRefeicao[];
             <div className="registro-linha">
               <span className="registro-hora">{horaDe(r.dataHora)}</span>
               <span className="registro-texto registro-macros">
-                <strong>{gramas(r.totalCarbo)}</strong> carbo · {gramas(r.totalProteina)} prot. · {gramas(r.totalGordura)} gord.
+                <strong>{fmt(r.totalCalorias)} kcal</strong> · {gramas(r.totalCarbo)} carbo · {gramas(r.totalProteina)} prot. · {gramas(r.totalGordura)} gord.
               </span>
               <span className="registro-acoes">
                 <Link className="botao-icone" to={`/refeicao/${r.id}`} aria-label={`Editar registro das ${horaDe(r.dataHora)}`}>
@@ -137,7 +139,8 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
           <h3>{r.nome}</h3>
           <p className={`refeicao-sub${r.limiteUltrapassado ? ' refeicao-sub-alerta' : ''}`}>
             {r.horario} ·{' '}
-            {r.limiteUltrapassado ? (
+            {fmt(r.caloriasConsumidas)} kcal
+            {r.limiteCarbo === null ? null : r.limiteUltrapassado ? (
               <>
                 <Icone nome="alerta" tamanho={16} /> {fmt(r.carboConsumido - r.limiteCarbo)} g acima do limite
               </>
@@ -172,7 +175,7 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
       </div>
       {temRegistro && (
         <>
-          <Medidor rotulo={`Carboidratos de ${r.nome}`} valor={r.carboConsumido} limite={r.limiteCarbo} fino />
+          {r.limiteCarbo !== null && <Medidor rotulo={`Carboidratos de ${r.nome}`} valor={r.carboConsumido} limite={r.limiteCarbo} fino />}
           <p className="refeicao-macros">
             <span>
               <Icone nome="proteina" tamanho={18} /> <span className="so-leitor">Proteínas:</span> {fmt(r.proteinaConsumida)} g
@@ -191,6 +194,7 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
 }
 
 export function Painel() {
+  const conta = useContaAtiva()
   const [parametros, setParametros] = useSearchParams()
   const local = useLocation()
   const hoje = dataIso()
@@ -209,8 +213,10 @@ export function Painel() {
 
   return (
     <>
-      <h1 className="so-leitor">Painel do dia</h1>
-      <SeletorDeDia data={data} aoMudar={mudarDia} />
+      <div className="cabecalho-pagina painel">
+        <h1>{data === hoje ? 'Olá, ' + conta.nome.trim().split(/\s+/)[0] + '!' : 'Seu dia'}</h1>
+        <SeletorDeDia data={data} aoMudar={mudarDia} />
+      </div>
 
       {avisosDoRegistro?.gravado && (avisosDoRegistro.avisos?.length ?? 0) === 0 && (
         <Aviso tipo="ok">Refeição registrada.</Aviso>
@@ -221,34 +227,28 @@ export function Painel() {
         </Aviso>
       ))}
 
-      {!dia.planoAlimentar ? (
-        <section className="cartao cartao-destaque">
-          <h2>Monte sua dieta</h2>
-          <p>
-            {data === hoje
-              ? 'Defina metas e horários para suas refeições. Você pode registrar o que comeu mesmo sem metas.'
-              : 'Não havia metas cadastradas nesta data.'}
-          </p>
-          <Link className="botao" to="/metas">
-            Definir metas
-          </Link>
-          {(dia.carboConsumido > 0 || dia.proteinaConsumida > 0 || dia.gorduraConsumida > 0) && <Macros dia={dia} />}
-        </section>
-      ) : (
-        <section className="cartao hero" aria-labelledby="titulo-carbo">
-          <h2 id="titulo-carbo" className="so-leitor">
-            Carboidratos do dia
-          </h2>
-          <Anel rotulo="Carboidratos do dia" valor={dia.carboConsumido} limite={dia.carboLimite ?? 0} />
+      <div className="grade-dia">
+        <Energia dia={dia} />
+        <section className="cartao nutrientes">
+          <h2>Macronutrientes</h2>
           <Macros dia={dia} />
         </section>
-      )}
-
+      </div>
+      <div className="grade-dia agenda">
+        <div>
+          <div className="cabecalho-pagina">
+            <h2 id="titulo-refeicoes">Refeições</h2>
+            <Link className="botao botao-pequeno" to={'/refeicao/nova?data=' + data}><Icone nome="mais" tamanho={18} /> Refeição</Link>
+          </div>
+          {dia.refeicoes.length === 0 && dia.outrosRegistros.length === 0 && (
+            <div className="cartao vazio">
+              <Icone nome="prato" tamanho={32} />
+              <h3>Nenhuma refeição registrada</h3>
+              <p>Adicione o que você comeu ou organize os horários em <Link to="/metas">Metas</Link>.</p>
+            </div>
+          )}
       {dia.refeicoes.length > 0 && (
         <section aria-labelledby="titulo-refeicoes">
-          <h2 id="titulo-refeicoes" className="secao-titulo">
-            Refeições
-          </h2>
           <ul className="refeicoes">
             {dia.refeicoes.map((r) => (
               <LinhaRefeicao key={r.nome} r={r} data={data} aoMudar={atualizarRegistros} />
@@ -266,6 +266,12 @@ export function Painel() {
         </section>
       )}
 
+        </div>
+        <div className="atalhos-dia">
+          <Link to="/dieta"><Icone nome="prato" /> Ver alimentação <Icone nome="chevron-dir" /></Link>
+          <Link to="/historico"><Icone nome="historico" /> Ver histórico <Icone nome="chevron-dir" /></Link>
+        </div>
+      </div>
       <Orientacao texto={dia.avisoOrientacao} />
     </>
   )

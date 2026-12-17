@@ -56,7 +56,7 @@ test('Etapa 1 com base descartável', async t => {
     for await (const parte of req) dados += parte
     pedidos.push(JSON.parse(dados))
     const texto = JSON.stringify({
-      limiteCarboDia: 140, metaProteinaDia: null, observacao: null,
+      metaCaloriasDia: 2200, limiteCarboDia: 140, metaProteinaDia: null, observacao: null,
       refeicoes: [{ nome: ' Almoço ', horario: '25:30', limiteCarbo: 70 }],
     })
     res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -102,6 +102,23 @@ test('Etapa 1 com base descartável', async t => {
     assert.equal((await chamar('GET', '/conta')).temPlanoAlimentar, false)
     assert.equal((await chamar('GET', '/dia?data=' + dia)).planoAlimentar, null)
   })
+  await t.test('calorias sem limite de carboidratos e alimento com kcal do rótulo', async () => {
+    const hoje = '2024-12-31'
+    const base = { ...metas, hoje, limiteCarboDia: null }
+    await chamar('PUT', '/metas', base, 400)
+    await chamar('PUT', '/metas', { ...base, metaCaloriasDia: 2000 })
+    const alimento = await chamar('POST', '/alimentos', { nome: 'Produto do teste', origem: 'Manual',
+      carboPor100g: 30, proteinaPor100g: 4, gorduraPor100g: 1, caloriasPor100g: 158, porcaoPadraoG: 100 })
+    const r = await chamar('POST', '/refeicoes', { dataHora: hoje + 'T07:15', refeicao: 'Café',
+      itens: [{ alimentoId: alimento.id, quantidadeG: 50 }] })
+    assert.deepEqual(r.avisos, [])
+    const painel = await chamar('GET', '/dia?data=' + hoje)
+    assert.equal(painel.caloriasConsumidas, 79)
+    assert.equal(painel.carboLimite, null)
+    assert.equal(painel.metaFinal, 2000)
+    assert.equal(painel.refeicoes[0].limiteCarbo, null)
+    assert.deepEqual(painel.refeicoes[0].exemplos, [])
+  })
   await t.test('metas manuais, divisão, vigência e validações', async () => {
     await chamar('PUT', '/metas', { ...metas, hoje: '2025-01-01', limiteCarboDia: 90 })
     await chamar('PUT', '/metas', { ...metas, limiteCarboDia: 120 })
@@ -119,7 +136,12 @@ test('Etapa 1 com base descartável', async t => {
     const refeicao = { dataHora: dia + 'T09:00', refeicao: 'Café', itens: [{ alimentoId: arroz.id, quantidadeG: 100 }] }
     const { registro } = await chamar('POST', '/refeicoes', refeicao)
     assert.equal(registro.totalCarbo, arroz.carboPor100g)
+    assert.equal(arroz.caloriasPor100g, 124.2)
+    assert.equal(registro.totalCalorias, 124.2)
+    assert.equal(registro.itens[0].calorias, 124.2)
     const painel = await chamar('GET', '/dia?data=' + dia)
+    assert.equal(painel.caloriasConsumidas, 124.2)
+    assert.equal(painel.refeicoes[0].caloriasConsumidas, 124.2)
     assert.match(painel.avisoOrientacao, /nutricionista ou médico/)
     assert.ok(painel.refeicoes[1].exemplos.length > 0)
     for (const r of painel.refeicoes) assert.ok(r.exemplos.every(e => e.carbo <= r.carboRestante))
@@ -142,6 +164,7 @@ test('Etapa 1 com base descartável', async t => {
     await chamar('POST', rota, { ...pdf, arquivoBase64: 'invalido' }, 400)
     assert.equal(pedidos.length, 0)
     const resultado = await chamar('POST', rota, pdf)
+    assert.equal(resultado.leitura.metaCaloriasDia, 2200)
     assert.equal(resultado.usosRestantes, 1)
     assert.ok(!('jejumMaxMin' in resultado.leitura))
     assert.equal(resultado.leitura.refeicoes[0].horario, null)

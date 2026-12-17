@@ -34,6 +34,9 @@ public class PlanoAlimentar
 
     public DateOnly VigenteDesde { get; set; }
 
+    public double? MetaCaloriasDia { get; set; }
+
+    // O SQLite antigo exige um valor. Zero no plano indica limite ausente, exposto como null na API.
     public double LimiteCarboDia { get; set; }
 
     public double? MetaProteinaDia { get; set; }
@@ -48,7 +51,7 @@ public class PlanoAlimentar
         if (refeicoes.Count == 0) throw new ArgumentException("Informe ao menos uma refeição.");
 
         var personalizada = DivisaoPersonalizada;
-        var partes = personalizada
+        var partes = LimiteCarboDia == 0 ? new double[refeicoes.Count] : personalizada
             ? refeicoes.Select(r => r.LimiteCarbo ?? 0).ToArray()
             : Regras.DividirIgualmente(LimiteCarboDia, refeicoes.Count);
 
@@ -93,6 +96,8 @@ public class Alimento
     public string Categoria { get; set; } = "";
     public double CarboPor100g { get; set; }
     public double ProteinaPor100g { get; set; }
+    public double? CaloriasInformadas { get; set; }
+    public double CaloriasPor100g => CaloriasInformadas ?? Regras.EstimarCalorias(CarboPor100g, ProteinaPor100g, GorduraPor100g);
     public double GorduraPor100g { get; set; }
 
     public double PorcaoPadraoG { get; set; }
@@ -119,6 +124,8 @@ public class RegistroRefeicao
 
     public List<ItemRefeicao> Itens { get; set; } = [];
 
+    public double TotalCalorias() => Itens.Sum(i => i.Calorias());
+
     public double TotalCarbo() => Itens.Sum(i => i.Carbo());
 
     public double TotalProteina() => Itens.Sum(i => i.Proteina());
@@ -135,6 +142,8 @@ public class ItemRefeicao
     public double QuantidadeG { get; set; }
 
     public int? SugestaoIAId { get; set; }
+
+    public double Calorias() => Regras.Nutriente(QuantidadeG, Alimento.CaloriasPor100g);
 
     public double Carbo() => Regras.Nutriente(QuantidadeG, Alimento.CarboPor100g);
 

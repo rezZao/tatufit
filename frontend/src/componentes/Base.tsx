@@ -112,8 +112,8 @@ export function Anel({ rotulo, valor, limite }: { rotulo: string; valor: number;
   const circunferencia = 2 * Math.PI * raio
   const fracao = limite > 0 ? Math.min(1, valor / limite) : 0
   const resumo = passou
-    ? `${fmt(valor)} g de ${fmt(limite)} g. Limite ultrapassado em ${fmt(valor - limite)} g.`
-    : `${fmt(valor)} g de ${fmt(limite)} g. Restam ${fmt(limite - valor)} g.`
+    ? `${fmt(valor)} kcal de ${fmt(limite)} kcal. Limite ultrapassado em ${fmt(valor - limite)} kcal.`
+    : `${fmt(valor)} kcal de ${fmt(limite)} kcal. Restam ${fmt(limite - valor)} kcal.`
 
   return (
     <div className={`anel${passou ? ' anel-passou' : ''}`}>
@@ -143,13 +143,13 @@ export function Anel({ rotulo, valor, limite }: { rotulo: string; valor: number;
           <>
             <span className="anel-valor">+{fmt(valor - limite)}</span>
             <span className="anel-rotulo">
-              <Icone nome="alerta" tamanho={16} /> g acima do limite
+              <Icone nome="alerta" tamanho={16} /> kcal acima do limite
             </span>
           </>
         ) : (
           <>
             <span className="anel-valor">{fmt(limite - valor)}</span>
-            <span className="anel-rotulo">g restantes</span>
+            <span className="anel-rotulo">kcal restantes</span>
           </>
         )}
       </div>

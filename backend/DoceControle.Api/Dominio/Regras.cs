@@ -16,6 +16,10 @@ public static class Regras
     // RN06: nutriente = quantidade (g) x nutriente por 100 g / 100
     public static double Nutriente(double quantidadeG, double por100g) => quantidadeG * por100g / 100.0;
 
+    // RN06: estimativa pelos fatores gerais de Atwater quando o alimento não tem kcal informadas.
+    public static double EstimarCalorias(double carbo, double proteina, double gordura) =>
+        4 * (carbo + proteina) + 9 * gordura;
+
     // RN03: partes iguais, truncadas em 1 casa para a soma não passar do limite
     public static double[] DividirIgualmente(double limiteDia, int refeicoes)
     {

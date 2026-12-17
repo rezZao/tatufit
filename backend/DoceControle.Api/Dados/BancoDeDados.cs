@@ -56,6 +56,17 @@ public class BancoDeDados(DbContextOptions<BancoDeDados> opcoes) : DbContext(opc
 
 public static class CargaInicial
 {
+    // EnsureCreated só cria bancos vazios. Em bases locais antigas, preservar contas e planos.
+    private static async Task AtualizarEsquemaAsync(BancoDeDados db)
+    {
+        await using var transacao = await db.Database.BeginTransactionAsync();
+        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('PlanosAlimentares') WHERE name='MetaCaloriasDia'").AnyAsync())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN MetaCaloriasDia REAL");
+        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Alimentos') WHERE name='CaloriasInformadas'").AnyAsync())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Alimentos ADD COLUMN CaloriasInformadas REAL");
+        await transacao.CommitAsync();
+    }
+
     private record AlimentoJson(
         string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double PorcaoG, string Porcao,
         string Tipos);
@@ -63,6 +74,7 @@ public static class CargaInicial
     public static async Task PrepararAsync(BancoDeDados db, string caminhoAlimentos)
     {
         await db.Database.EnsureCreatedAsync();
+        await AtualizarEsquemaAsync(db);
         if (await db.Alimentos.AnyAsync(a => a.UsuarioId == null)) return;
 
         await using var arquivo = File.OpenRead(caminhoAlimentos);

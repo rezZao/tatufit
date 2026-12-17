@@ -871,14 +871,6 @@ input[type='file'] {
 
 /* Tela Hoje: anel de progresso e lista de refeições */
 
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-  text-align: center;
-}
-
 .anel {
   position: relative;
   width: min(100%, 13.5rem);
@@ -1158,7 +1150,7 @@ input[type='file'] {
 
 /* As curvas seguem o desenho da carapaça do tatu. */
 @media screen {
-  .capa-metas, .hero, .cartao-destaque, .plano-resumo {
+  .capa-metas, .energia, .cartao-destaque, .plano-resumo {
     --mudo: #c4d3ec;
     --tinta-2: #d9e5ff;
     --borda: #415370;
@@ -1207,16 +1199,6 @@ input[type='file'] {
 }
 
 @media screen and (min-width: 48rem) {
-  .cartao.hero { flex-direction: row; justify-content: space-around; }
-  .hero .macros { border: 0; padding: 0; width: 60%; }
-  .hero .anel { width: 12rem; }
-}
-
-@media screen and (max-width: 26rem) {
-  .macros { gap: 0.2rem; }
-  .macro-nome, .macros small { font-size: 0.74rem; }
-  .macros strong { font-size: 0.96rem; }
-  .hero .macros strong small { display: block; }
 }
 
 /* Metas da dieta */
@@ -1730,4 +1712,50 @@ path.marca-critico {
   .tabela-rolagem {
     overflow: visible;
   }
+}
+
+/* Painel diário */
+.grade-dia { display: grid; gap: 1.15rem; margin-bottom: 1.75rem; }
+.grade-dia > *, .energia-contas { min-width: 0; }
+.painel h1 { font-size: clamp(1.75rem, 3vw, 2.35rem); overflow-wrap: anywhere; }
+.painel .seletor-dia { background: var(--superficie); border-radius: 1rem; padding: .35rem; }
+.seletor-dia-titulo { font-size: 1rem; }
+.seletor-dia .texto-apoio { font-size: .8rem; }
+.energia { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); justify-content: space-evenly; }
+.energia .anel, .energia-sem-meta { width: min(43%, 11.25rem); flex-shrink: 0; }
+.energia .anel-valor, .energia-sem-meta strong { font-size: clamp(1.35rem, 2.35vw, 2.05rem); }
+.energia .anel-rotulo { font-size: .78rem; text-align: center; }
+.energia-sem-meta { display: grid; place-content: center; text-align: center; aspect-ratio: 1; border: .7rem solid var(--serie-trilho); border-radius: 50%; font-size: .78rem; }
+.energia-contas { flex: 1; }
+.energia-contas p { font-size: .95rem; color: var(--tinta-2); }
+.energia dl { margin: .75rem 0 .4rem; font-size: .9rem; }
+.energia dl div { display: flex; gap: .25rem; justify-content: space-between; flex-wrap: wrap; padding: .25rem 0; }
+.energia dt { color: var(--mudo); }
+.energia dd { margin: 0; font-weight: 650; }
+.energia dl div:last-child { padding-top: .55rem; margin-top: .3rem; border-top: 1px solid var(--borda); }
+.energia dl div:last-child dd { color: var(--acento); }
+.energia .botao-texto { font-size: .9rem; }
+.nutrientes { display: grid; align-content: center; padding: 1.5rem; }
+.nutrientes .macros { border: 0; padding-top: .5rem; grid-template-columns: 1fr; gap: .8rem; }
+.nutrientes .macros li { display: flex; align-items: center; gap: .65rem; }
+.nutrientes .macros strong { margin-left: auto; font-size: 1rem; }
+.nutrientes li:nth-child(2) .macro-icone { background: #ffe9df; color: #bb491b; }
+.nutrientes li:last-child .macro-icone { background: #e8f4d4; color: #396913; }
+.agenda .cabecalho-pagina { margin-bottom: .85rem; }
+.agenda h2 { margin: 0; }
+.vazio { text-align: center; padding: 2rem 1rem; color: var(--mudo); }
+.vazio h3 { margin-top: .7rem; color: var(--tinta); }
+.atalhos-dia a { display: flex; gap: .75rem; padding: 1rem; background: var(--superficie); border-radius: 1rem; font-weight: 600; text-decoration: none; margin-top: .65rem; }
+.atalhos-dia a :last-child { margin-left: auto; }
+@media (min-width: 48rem) {
+  .grade-dia { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); }
+  .energia { padding: 1.25rem; }
+}
+@media (max-width: 31rem) {
+  .energia { flex-direction: column; text-align: center; }
+  .energia-contas { width: 100%; }
+  .energia .anel, .energia-sem-meta { width: 10rem; }
+  .painel .seletor-dia { width: 100%; }
+  .nutrientes { padding: 1rem; }
+  .nutrientes .macros li { flex-wrap: wrap; }
 }

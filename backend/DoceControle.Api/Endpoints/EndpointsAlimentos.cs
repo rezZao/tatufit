@@ -39,6 +39,8 @@ public static class EndpointsAlimentos
 
     private static async Task<IResult> Criar(NovoAlimentoReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
+        if (req.CaloriasPor100g is not (null or >= 0 and <= 1000))
+            return Erro.Invalido("Confira as calorias por 100 g.");
         if (req.Origem == OrigemAlimento.Base) return Erro.Invalido("Origem inválida.");
 
         var codigo = string.IsNullOrWhiteSpace(req.CodigoBarras) ? null : req.CodigoBarras.Trim();
@@ -67,6 +69,7 @@ public static class EndpointsAlimentos
             Categoria = string.IsNullOrWhiteSpace(req.Categoria) ? "Meus alimentos" : req.Categoria.Trim(),
             CarboPor100g = Math.Round(req.CarboPor100g, 1),
             ProteinaPor100g = Math.Round(req.ProteinaPor100g, 1),
+            CaloriasInformadas = req.CaloriasPor100g,
             GorduraPor100g = Math.Round(req.GorduraPor100g, 1),
             PorcaoPadraoG = Math.Round(req.PorcaoPadraoG, 1),
             PorcaoDescricao = string.IsNullOrWhiteSpace(req.PorcaoDescricao) ? "1 porção" : req.PorcaoDescricao.Trim(),

@@ -48,14 +48,15 @@ export function Dieta() {
 
       <section className="cartao plano-resumo">
         <p className="plano-total">
-          <strong>{fmt(planoAlimentar.limiteCarboDia)} g</strong> de carboidratos por dia
+          {dia.metaFinal !== null ? <strong>{fmt(dia.metaFinal)} kcal</strong> : <strong>Plano do dia</strong>}
         </p>
         <ul className="chips" aria-label="Resumo das metas">
           <li>
             {dia.refeicoes.length} {dia.refeicoes.length === 1 ? 'refeição' : 'refeições'}
           </li>
+          {planoAlimentar.limiteCarboDia !== null && <li>Carboidratos: {fmt(planoAlimentar.limiteCarboDia)} g</li>}
           {planoAlimentar.metaProteinaDia !== null && <li>Proteínas: {fmt(planoAlimentar.metaProteinaDia)} g</li>}
-          <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>
+          {planoAlimentar.limiteCarboDia !== null && <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>}
         </ul>
         <Link className="botao-texto" to="/metas">
           Alterar metas
@@ -74,7 +75,7 @@ export function Dieta() {
                   <strong>{r.nome}</strong>
                   <span className={`plano-sub${r.limiteUltrapassado ? ' plano-sub-alerta' : ''}`}>
                     {r.horario}
-                    {r.carboConsumido > 0 && (
+                    {r.carboRestante !== null && r.carboConsumido > 0 && (
                       <>
                         {' · '}
                         {r.limiteUltrapassado ? (
@@ -89,7 +90,7 @@ export function Dieta() {
                   </span>
                 </span>
                 <span className="plano-limite">
-                  {fmt(r.limiteCarbo)} <small>g</small>
+                  {fmt(r.caloriasConsumidas)} <small>kcal</small>
                 </span>
                 <Icone nome="chevron-baixo" tamanho={20} />
               </summary>
@@ -97,7 +98,8 @@ export function Dieta() {
               <div className="plano-corpo">
                 {r.metaProteina !== null && <p className="plano-proteina">Proteínas: {fmt(r.metaProteina)} g</p>}
 
-                {r.exemplos.length > 0 ? (
+                {r.limiteCarbo !== null && <p>Limite de carboidratos de {fmt(r.limiteCarbo)} g</p>}
+                {r.carboRestante !== null && (r.exemplos.length > 0 ? (
                   <>
                     <p className="plano-titulo">Ideias que cabem</p>
                     <ul className="ideias">
@@ -118,7 +120,7 @@ export function Dieta() {
                       ? 'O limite desta refeição já foi atingido.'
                       : 'Nenhuma porção de exemplo cabe no restante desta refeição.'}
                   </p>
-                )}
+                ))}
 
                 <Link
                   className="botao botao-secundario botao-pequeno"
@@ -132,7 +134,7 @@ export function Dieta() {
         ))}
       </ul>
 
-      <p className="texto-apoio">Cada ideia cabe sozinha no que resta da refeição. Combinando alimentos, some os carboidratos.</p>
+      {dia.carboLimite !== null && <p className="texto-apoio">Cada ideia cabe sozinha no que resta da refeição. Combinando alimentos, some os carboidratos.</p>}
       <Orientacao texto={dia.avisoOrientacao} />
     </>
   )

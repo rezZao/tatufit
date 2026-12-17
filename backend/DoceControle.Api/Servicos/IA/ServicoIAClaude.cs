@@ -59,6 +59,7 @@ public class ServicoIAClaude : IServicoIA
         {
           "type": "object",
           "properties": {
+            "metaCaloriasDia": {{NumeroOuNulo}},
             "limiteCarboDia": {{NumeroOuNulo}},
             "metaProteinaDia": {{NumeroOuNulo}},
             "refeicoes": {
@@ -76,7 +77,7 @@ public class ServicoIAClaude : IServicoIA
             },
             "observacao": {{TextoOuNulo}}
           },
-          "required": ["limiteCarboDia", "metaProteinaDia", "refeicoes", "observacao"],
+          "required": ["metaCaloriasDia", "limiteCarboDia", "metaProteinaDia", "refeicoes", "observacao"],
           "additionalProperties": false
         }
         """;
@@ -257,6 +258,7 @@ public class ServicoIAClaude : IServicoIA
         Não crie metas, não estime nutrientes, não some porções e não dê recomendações. Use null para campos
         ausentes ou ambíguos e uma lista vazia se não houver refeições identificáveis.
 
+        - metaCaloriasDia é o total diário em kcal se explícito no documento. Não estime nem some porções.
         - limiteCarboDia e metaProteinaDia são totais diários em gramas de carboidratos e proteínas.
         - refeicoes contém os nomes das refeições na ordem do documento, horario em HH:mm e limiteCarbo
           em gramas por refeição. Não confunda peso dos alimentos com carboidratos.

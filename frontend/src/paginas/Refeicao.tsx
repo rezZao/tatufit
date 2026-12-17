@@ -83,7 +83,7 @@ function BuscaAlimento({
               >
                 <strong>{a.nome}</strong>
                 <span className="texto-apoio">
-                  {a.porcaoDescricao} ({gramas(a.porcaoPadraoG)}) · {gramas(nutriente(a.porcaoPadraoG, a.carboPor100g))} de
+                  {fmt(nutriente(a.porcaoPadraoG, a.caloriasPor100g))} kcal · {a.porcaoDescricao} ({gramas(a.porcaoPadraoG)}) · {gramas(nutriente(a.porcaoPadraoG, a.carboPor100g))} de
                   carboidratos
                 </span>
               </button>
@@ -178,6 +178,9 @@ export function Refeicao() {
 
   const catalogo = [...base, ...extras.filter((e) => !base.some((a) => a.id === e.id))]
 
+  const totalCalorias = itens.reduce(
+    (soma, i) => soma + (i.alimento ? nutriente(lerNumero(i.quantidade) ?? 0, i.alimento.caloriasPor100g) : 0), 0,
+  )
   const totalCarbo = itens.reduce(
     (soma, i) => soma + (i.alimento ? nutriente(lerNumero(i.quantidade) ?? 0, i.alimento.carboPor100g) : 0),
     0,
@@ -194,7 +197,7 @@ export function Refeicao() {
   const jaConsumido = meta
     ? meta.carboConsumido - (carboOriginal && carboOriginal.refeicao === refeicao ? carboOriginal.carbo : 0)
     : 0
-  const excesso = meta ? jaConsumido + totalCarbo - meta.limiteCarbo : 0
+  const excesso = meta?.limiteCarbo != null ? jaConsumido + totalCarbo - meta.limiteCarbo : 0
 
   const mudarItem = (chave: number, mudanca: Partial<ItemEdicao>) =>
     setItens((lista) => lista.map((i) => (i.chave === chave ? { ...i, ...mudanca } : i)))
@@ -588,9 +591,9 @@ export function Refeicao() {
 
         <section className="cartao cartao-destaque" aria-live="polite">
           <p className="numero-medio">
-            {gramas(totalCarbo)} <span>de carboidratos · {gramas(totalProteina)} de proteínas · {gramas(totalGordura)} de gorduras</span>
+            {fmt(totalCalorias)} kcal <span>· {gramas(totalCarbo)} de carboidratos · {gramas(totalProteina)} de proteínas · {gramas(totalGordura)} de gorduras</span>
           </p>
-          {meta && (
+          {meta?.limiteCarbo != null && (
             <p>
               Com este registro, {meta.nome} fica com {fmt(jaConsumido + totalCarbo)} g de {fmt(meta.limiteCarbo)} g.
             </p>

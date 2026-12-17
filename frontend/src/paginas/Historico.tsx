@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, type DiaHistorico } from '../api'
 import { Aviso, Carregando, Icone, Selo } from '../componentes/Base'
 import { GraficoCarbo } from '../componentes/Graficos'
-import { dataCurta, dataIso, diaDaSemana, gramas, useDados } from '../util'
+import { dataCurta, dataIso, diaDaSemana, fmt, gramas, useDados } from '../util'
 
 export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico[]; comLinks?: boolean }) {
   return (
@@ -12,6 +12,8 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
         <thead>
           <tr>
             <th scope="col">Dia</th>
+            <th scope="col" className="num">Kcal</th>
+            <th scope="col" className="num">Meta (kcal)</th>
             <th scope="col" className="num">Carboidratos</th>
             <th scope="col" className="num">Limite</th>
             <th scope="col" className="num">Proteínas</th>
@@ -30,6 +32,8 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
                   `${diaDaSemana(d.data)}, ${dataCurta(d.data)}`
                 )}
               </th>
+              <td className="num">{d.refeicoes === 0 ? '—' : fmt(d.caloriasConsumidas)}</td>
+              <td className="num">{d.metaFinal === null ? '—' : fmt(d.metaFinal)}</td>
               <td className="num">
                 {d.refeicoes === 0 ? '—' : gramas(d.carboConsumido)}
                 {d.limiteUltrapassado && (

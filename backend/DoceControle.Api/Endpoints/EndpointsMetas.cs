@@ -23,7 +23,13 @@ public static class EndpointsMetas
 
     private static async Task<IResult> Registrar(PlanoAlimentarReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
-        if (req.LimiteCarboDia is not (>= 1 and <= 1000))
+        if (req.MetaCaloriasDia is null && req.LimiteCarboDia is null)
+            return Erro.Invalido("Informe a meta de calorias ou o limite de carboidratos.");
+        if (req.MetaCaloriasDia is not (null or >= 1 and <= 50000))
+            return Erro.Invalido("Informe uma meta válida de calorias.");
+        if (req.DivisaoPersonalizada && req.LimiteCarboDia is null)
+            return Erro.Invalido("Informe o limite de carboidratos para personalizar a divisão.");
+        if (req.LimiteCarboDia is not (null or >= 1 and <= 1000))
             return Erro.Invalido("O limite diário de carboidratos deve ficar entre 1 e 1000 g.");
         if (req.MetaProteinaDia is not (null or (>= 1 and <= 500)))
             return Erro.Invalido("A meta de proteínas deve ficar entre 1 e 500 g.");
@@ -53,7 +59,8 @@ public static class EndpointsMetas
         {
             UsuarioId = usuarioId,
             VigenteDesde = hoje,
-            LimiteCarboDia = req.LimiteCarboDia,
+            LimiteCarboDia = req.LimiteCarboDia ?? 0,
+            MetaCaloriasDia = req.MetaCaloriasDia,
             MetaProteinaDia = req.MetaProteinaDia,
             DivisaoPersonalizada = req.DivisaoPersonalizada,
             CriadaEm = DateTime.Now,

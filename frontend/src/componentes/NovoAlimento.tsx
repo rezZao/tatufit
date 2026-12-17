@@ -25,6 +25,7 @@ export function NovoAlimento({
   const [categoria, setCategoria] = useState('')
   const [carbo, setCarbo] = useState('')
   const [proteina, setProteina] = useState('')
+  const [kcal, setKcal] = useState('')
   const [gordura, setGordura] = useState('')
   const [porcaoG, setPorcaoG] = useState('100')
   const [porcaoDescricao, setPorcaoDescricao] = useState('')
@@ -50,6 +51,7 @@ export function NovoAlimento({
     setCategoria(p.categoria)
     setCarbo(p.carboPor100g === null ? '' : String(p.carboPor100g))
     setProteina(p.proteinaPor100g === null ? '' : String(p.proteinaPor100g))
+    setKcal('')
     setGordura(p.gorduraPor100g === null ? '' : String(p.gorduraPor100g))
     setPorcaoG(String(p.porcaoPadraoG))
     setPorcaoDescricao(p.porcaoDescricao)
@@ -130,6 +132,7 @@ export function NovoAlimento({
     evento.preventDefault()
     const c = lerNumero(carbo)
     const p = lerNumero(proteina)
+    if (kcal.trim() && lerNumero(kcal) === null) return setErro('Confira as calorias do alimento.')
     const gd = lerNumero(gordura)
     const g = lerNumero(porcaoG)
     if (nome.trim().length < 2) return setErro('Dê um nome ao alimento.')
@@ -145,6 +148,7 @@ export function NovoAlimento({
           carboPor100g: c,
           proteinaPor100g: p,
           gorduraPor100g: gd,
+          caloriasPor100g: lerNumero(kcal),
           porcaoPadraoG: g,
           porcaoDescricao: porcaoDescricao.trim() || null,
           origem,
@@ -301,6 +305,11 @@ export function NovoAlimento({
             <label className="campo campo-curto">
               <span>Proteínas (g por 100 g)</span>
               <input inputMode="decimal" required value={proteina} onChange={(e) => setProteina(e.target.value)} />
+            </label>
+            <label className="campo campo-curto">
+              <span>Energia (kcal por 100 g)</span>
+              <input inputMode="decimal" placeholder="Estimar" value={kcal} onChange={(e) => setKcal(e.target.value)} />
+              <small>Em branco, estimamos pelos macronutrientes.</small>
             </label>
             <label className="campo campo-curto">
               <span>Gorduras (g por 100 g)</span>

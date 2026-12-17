@@ -26,22 +26,22 @@ public record ContaDto(
 // Metas da dieta
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);
 public record PlanoAlimentarReq(
-    double LimiteCarboDia, double? MetaProteinaDia,
+    double? LimiteCarboDia, double? MetaCaloriasDia, double? MetaProteinaDia,
     bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje);
-public record MetaDto(string Nome, string Horario, double LimiteCarbo, double? MetaProteina);
+public record MetaDto(string Nome, string Horario, double? LimiteCarbo, double? MetaProteina);
 public record PlanoAlimentarDto(
-    int Id, string VigenteDesde, double LimiteCarboDia,
+    int Id, string VigenteDesde, double? LimiteCarboDia, double? MetaCaloriasDia,
     double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes);
 
 
 // Alimentos
 public record AlimentoDto(
     int Id, string Nome, string Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g,
-    double PorcaoPadraoG, string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, bool Proprio);
+    double PorcaoPadraoG, string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, bool Proprio, double CaloriasPor100g);
 
 public record NovoAlimentoReq(
     string? Nome, string? Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g, double PorcaoPadraoG,
-    string? PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras);
+    string? PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, double? CaloriasPor100g);
 
 public record PropostaAlimentoDto(
     string Nome, string Categoria, double? CarboPor100g, double? ProteinaPor100g, double? GorduraPor100g, double PorcaoPadraoG,
@@ -56,28 +56,28 @@ public record SugestaoAlimentoFotoReq(string? ImagemBase64, string? Descricao);
 public record ItemReq(int AlimentoId, double QuantidadeG, bool DaSugestao);
 public record RefeicaoReq(DateTime DataHora, string? Refeicao, List<ItemReq>? Itens, int? SugestaoId);
 public record ItemDto(
-    int AlimentoId, string Nome, double QuantidadeG, double Carbo, double Proteina, double Gordura, bool DaIA);
+    int AlimentoId, string Nome, double QuantidadeG, double Carbo, double Proteina, double Gordura, bool DaIA, double Calorias);
 public record RegistroRefeicaoDto(
     int Id, DateTime DataHora, string Refeicao, double TotalCarbo, double TotalProteina, double TotalGordura,
-    List<ItemDto> Itens);
+    List<ItemDto> Itens, double TotalCalorias);
 public record RefeicaoGravadaDto(RegistroRefeicaoDto Registro, List<string> Avisos);
 
 // Dia (painel e dieta)
 public record RefeicaoDoDiaDto(
-    string Nome, string Horario, double LimiteCarbo, double? MetaProteina,
-    double CarboConsumido, double ProteinaConsumida, double GorduraConsumida, double CarboRestante, bool LimiteUltrapassado,
-    List<RegistroRefeicaoDto> Registros, List<PorcaoExemplo> Exemplos);
+    string Nome, string Horario, double? LimiteCarbo, double? MetaProteina,
+    double CarboConsumido, double ProteinaConsumida, double GorduraConsumida, double? CarboRestante, bool LimiteUltrapassado,
+    List<RegistroRefeicaoDto> Registros, List<PorcaoExemplo> Exemplos, double CaloriasConsumidas);
 public record DiaDto(
     string Data, PlanoAlimentarDto? PlanoAlimentar,
     double CarboConsumido, double? CarboLimite, double? CarboRestante, bool LimiteUltrapassado,
     double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida,
     List<RefeicaoDoDiaDto> Refeicoes, List<RegistroRefeicaoDto> OutrosRegistros,
-    string AvisoOrientacao);
+    string AvisoOrientacao, double CaloriasConsumidas, double? MetaFinal);
 
 // Histórico e relatório
 public record DiaHistoricoDto(
     string Data, double CarboConsumido, double? CarboLimite, bool LimiteUltrapassado,
-    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes);
+    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes, double CaloriasConsumidas, double? MetaFinal);
 public record RelatorioDto(
     string Nome, string De, string Ate, PlanoAlimentarDto? PlanoAlimentarVigente, List<DiaHistoricoDto> Dias,
     string AvisoOrientacao);
