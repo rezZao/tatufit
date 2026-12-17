@@ -2,7 +2,7 @@
 export type Tema = 'claro' | 'escuro'
 
 const CHAVE = 'docecontrole-tema'
-const COR_DA_BARRA: Record<Tema, string> = { claro: '#f9f5e9', escuro: '#0c130e' }
+const COR_DA_BARRA: Record<Tema, string> = { claro: '#f3f6fb', escuro: '#0c1528' }
 
 let escolhido: Tema = 'claro'
 
@@ -19,7 +19,7 @@ function pintar(tema: Tema) {
   if (tema === 'escuro') raiz.dataset.tema = 'escuro'
   else delete raiz.dataset.tema
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COR_DA_BARRA[tema])
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', tema)
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', tema === 'claro' ? 'light' : 'dark')
 }
 
 export function temaAtual(): Tema {

@@ -146,7 +146,7 @@ function LeituraPorIA({ resumo, aoLer }: {
             <input type="checkbox" disabled={lendo} checked={confirma} onChange={(e) => setConfirma(e.target.checked)} />
             <span>
               Concordo em enviar este documento ao provedor externo de IA. Ele pode conter dados pessoais.
-              O DoceControle não armazena o arquivo.
+              O TatuFit não armazena o arquivo.
             </span>
           </label>
           <label className={`botao botao-secundario${!confirma || lendo || usosRestantes === 0 ? ' botao-desativado' : ''}`}>
@@ -289,8 +289,11 @@ export function MetasPagina() {
 
   return (
     <>
-      <h1>Metas da dieta</h1>
-      <Orientacao />
+      <header className="capa-metas">
+        <span>Planejamento</span>
+        <h1>Metas da dieta</h1>
+        <Orientacao />
+      </header>
       <LeituraPorIA resumo={leitura} aoLer={setLeitura} />
       <form onSubmit={enviar} onChange={limparRetorno}>
         <section className="cartao">

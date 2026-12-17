@@ -46,7 +46,7 @@ export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
 }
 
 const avisoPadrao =
-  'O DoceControle é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.'
+  'O TatuFit é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.'
 
 export function Orientacao({ texto = avisoPadrao }: { texto?: string }) {
   return (

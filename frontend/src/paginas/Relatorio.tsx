@@ -32,7 +32,7 @@ export function RelatorioPagina() {
       ) : (
         <article className="relatorio">
           <header>
-            <h2>DoceControle · Relatório de acompanhamento</h2>
+            <h2>TatuFit · Relatório de acompanhamento</h2>
             <p>
               <strong>{r.nome}</strong> · {dataCurta(r.de)} a {dataCurta(r.ate)} ({r.dias.length} dias) · emitido em{' '}
               {new Date().toLocaleDateString('pt-BR')}

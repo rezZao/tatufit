@@ -1,4 +1,8 @@
 // ícones do Google Material Symbols (outlined, Apache 2.0); só os que o app usa entram no site
+import treino from '@material-symbols/svg-400/outlined/fitness_center.svg?raw'
+import historico from '@material-symbols/svg-400/outlined/monitoring.svg?raw'
+import pessoa from '@material-symbols/svg-400/outlined/person.svg?raw'
+import alvo from '@material-symbols/svg-400/outlined/target.svg?raw'
 import add from '@material-symbols/svg-400/outlined/add.svg?raw'
 import bedtime from '@material-symbols/svg-400/outlined/bedtime.svg?raw'
 import checkCircle from '@material-symbols/svg-400/outlined/check_circle.svg?raw'
@@ -44,6 +48,10 @@ export const caminhos = {
   sol: caminho(lightMode),
   lua: caminho(darkMode),
   // Navegação
+  treino: caminho(treino),
+  historico: caminho(historico),
+  pessoa: caminho(pessoa),
+  alvo: caminho(alvo),
   casa: caminho(home),
   prato: caminho(menuBook),
   menu: caminho(menu),

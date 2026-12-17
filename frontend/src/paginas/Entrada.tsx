@@ -27,7 +27,7 @@ export function Entrar() {
   return (
     <section className="cartao">
       <h1>Entrar</h1>
-      <p className="texto-apoio">Organize suas refeições e acompanhe suas metas diárias.</p>
+      <p className="texto-apoio">Acesse sua rotina de alimentação e treinos.</p>
       {sessaoEncerrada && !erro && (
         <Aviso tipo="info">A sua sessão foi encerrada por falta de atividade. Entre de novo para continuar.</Aviso>
       )}
@@ -115,7 +115,7 @@ export function Cadastro() {
         <fieldset className="consentimento">
           <legend>Seus dados de saúde</legend>
           <p>
-            O DoceControle usa as metas, os horários e as refeições que você informa para montar a dieta, o painel, o
+            O TatuFit usa as metas, os horários e as refeições que você informa para montar a dieta, o painel, o
             histórico e o relatório. Esses dados não são usados para publicidade. Você pode excluir a conta e todos os dados quando quiser.
           </p>
           <label className="marcar">

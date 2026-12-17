@@ -16,7 +16,10 @@ export function Dieta() {
   if (!dia.planoAlimentar) {
     return (
       <>
-        <h1>Dieta</h1>
+        <div className="cabecalho-pagina">
+        <h1>Alimentação</h1>
+        <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
+      </div>
         <section className="cartao cartao-destaque">
           <h2>Defina suas metas da dieta</h2>
           <p>Escolha suas refeições e horários ou importe seu plano alimentar para começar.</p>
@@ -38,7 +41,10 @@ export function Dieta() {
 
   return (
     <>
-      <h1>Dieta</h1>
+      <div className="cabecalho-pagina">
+        <h1>Alimentação</h1>
+        <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
+      </div>
 
       <section className="cartao plano-resumo">
         <p className="plano-total">

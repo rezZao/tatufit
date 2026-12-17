@@ -67,7 +67,7 @@ builder.Services.AddHttpClient<IConsultaCodigoBarras, ConsultaOpenFoodFacts>(cli
 {
     cliente.BaseAddress = new Uri(config["CodigoBarras:UrlBase"] ?? "https://world.openfoodfacts.org/");
     cliente.Timeout = TimeSpan.FromSeconds(8);
-    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("DoceControle/1.0 (projeto academico)");
+    cliente.DefaultRequestHeaders.UserAgent.ParseAdd("TatuFit/1.0 (diario alimentar)");
 });
 
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -151,7 +151,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine();
-        Console.WriteLine("  DoceControle está rodando (versão de teste, só para este computador).");
+        Console.WriteLine("  TatuFit está rodando (versão de teste, só para este computador).");
         Console.WriteLine($"  Endereço: {endereco}");
         Console.WriteLine($"  Seus dados ficam em: {pastaDoUsuario}");
         Console.WriteLine(temChaveIA

@@ -14,20 +14,15 @@ import { RelatorioPagina } from './paginas/Relatorio'
 import { ContaPagina } from './paginas/Conta'
 import { Mais } from './paginas/Mais'
 
-interface ItemMenu {
-  para: string
-  rotulo: string
-  icone: 'casa' | 'prato' | 'mais' | 'menu'
-  alias?: string[]
-  destaque?: boolean
-}
+const menu = [
+  { para: '/', rotulo: 'Hoje', icone: 'casa', alias: [] },
+  { para: '/dieta', rotulo: 'Alimentação', icone: 'prato', alias: ['/refeicao'] },
+  { para: '/historico', rotulo: 'Histórico', icone: 'historico', alias: ['/relatorio'] },
+  { para: '/mais', rotulo: 'Conta', icone: 'pessoa', alias: ['/conta'] },
+  { para: '/metas', rotulo: 'Metas', icone: 'alvo', alias: [] },
+] as const
 
-const menu: ItemMenu[] = [
-  { para: '/', rotulo: 'Hoje', icone: 'casa' },
-  { para: '/dieta', rotulo: 'Dieta', icone: 'prato' },
-  { para: '/refeicao/nova', rotulo: 'Registrar', icone: 'mais', alias: ['/refeicao'], destaque: true },
-  { para: '/mais', rotulo: 'Mais', icone: 'menu', alias: ['/historico', '/metas', '/conta', '/relatorio'] },
-]
+type ItemMenu = typeof menu[number]
 
 function ativo(item: ItemMenu, caminho: string) {
   if (item.para === '/') return caminho === '/'
@@ -57,26 +52,20 @@ function AreaLogada() {
           <Link to="/" className="marca">
             <Marca />
           </Link>
+          <nav className="menu" aria-label="Principal">
+            {menu.map((item) => (
+              <Link key={item.para} to={item.para} aria-current={ativo(item, local.pathname) ? 'page' : undefined}>
+                <Icone nome={item.icone} tamanho={21} />
+                <span>{item.rotulo}</span>
+              </Link>
+            ))}
+          </nav>
           <div className="topo-direita">
-            <nav className="menu" aria-label="Principal">
-              {menu.map((item) => {
-                const marcado = ativo(item, local.pathname)
-                return (
-                  <Link
-                    key={item.para}
-                    to={item.para}
-                    className={item.destaque ? 'menu-destaque' : undefined}
-                    aria-current={marcado ? 'page' : undefined}
-                  >
-                    <span className="menu-icone">
-                      <Icone nome={item.icone} tamanho={item.destaque ? 28 : 24} />
-                    </span>
-                    <span>{item.rotulo}</span>
-                  </Link>
-                )
-              })}
-            </nav>
             <AlternarTema />
+            <Link className="perfil" to="/mais" aria-label="Minha conta">
+              <strong>{conta.nome.trim().slice(0,1).toUpperCase()}</strong>
+              <span>{conta.nome}</span>
+            </Link>
           </div>
         </div>
       </header>
@@ -91,15 +80,16 @@ function AreaAberta() {
   const { conta } = useConta()
   if (conta) return <Navigate to="/" replace />
   return (
-    <main className="conteudo conteudo-estreito">
-      <div className="tema-canto">
-        <AlternarTema />
+    <main className="entrada">
+      <div className="entrada-capa">
+        <div className="marca"><Marca /></div>
+        <p>Seu dia,<br /><em>no seu ritmo.</em></p>
       </div>
-      <p className="marca marca-grande">
-        <Marca />
-      </p>
-      <Outlet />
-      <Orientacao />
+      <div className="entrada-form">
+        <div className="tema-canto"><AlternarTema /></div>
+        <Outlet />
+        <Orientacao />
+      </div>
     </main>
   )
 }

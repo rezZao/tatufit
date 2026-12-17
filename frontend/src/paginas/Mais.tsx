@@ -4,8 +4,8 @@ import { useConta, useContaAtiva } from '../conta'
 
 const itens = [
   { para: '/historico', titulo: 'Histórico', ajuda: 'Seus dias e gráficos' },
-  { para: '/metas', titulo: 'Metas da dieta', ajuda: 'Carboidratos, proteínas e horários das refeições' },
-  { para: '/relatorio', titulo: 'Relatório para a consulta', ajuda: 'Para imprimir ou salvar em PDF' },
+  { para: '/metas', titulo: 'Metas da dieta', ajuda: 'Metas diárias e horários das refeições' },
+  { para: '/relatorio', titulo: 'Relatório alimentar', ajuda: 'Para imprimir ou salvar em PDF' },
   { para: '/conta', titulo: 'Conta e plano', ajuda: 'Premium, IA e seus dados' },
 ]
 
@@ -15,7 +15,7 @@ export function Mais() {
 
   return (
     <>
-      <h1>Mais</h1>
+      <h1>Minha conta</h1>
       <p className="texto-apoio">{conta.nome}</p>
       <ul className="lista-menu">
         {itens.map((item) => (

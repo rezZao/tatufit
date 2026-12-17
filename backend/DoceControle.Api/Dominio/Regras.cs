@@ -131,5 +131,5 @@ public static class Regras
 public static class Textos
 {
     public const string NaoSubstituiOrientacao =
-        "O DoceControle é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.";
+        "O TatuFit é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.";
 }

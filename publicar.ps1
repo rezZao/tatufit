@@ -41,7 +41,7 @@ foreach ($arquivo in 'appsettings.Development.json', 'web.config') {
 }
 
 @'
-DoceControle (versão de teste)
+TatuFit (versão de teste)
 ==============================
 
 COMO ABRIR
@@ -65,11 +65,11 @@ $exe = Join-Path $saida 'DoceControle.exe'
 if (-not (Test-Path $exe)) { throw 'O DoceControle.exe não foi gerado.' }
 
 if ($Atalho) {
-    $atalhoCaminho = Join-Path ([Environment]::GetFolderPath('Desktop')) 'DoceControle.lnk'
+    $atalhoCaminho = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TatuFit.lnk'
     $atalhoObjeto = (New-Object -ComObject WScript.Shell).CreateShortcut($atalhoCaminho)
     $atalhoObjeto.TargetPath = $exe
     $atalhoObjeto.WorkingDirectory = $saida
-    $atalhoObjeto.Description = 'DoceControle (versão de teste)'
+    $atalhoObjeto.Description = 'TatuFit (versão de teste)'
     $atalhoObjeto.Save()
     Write-Host "Atalho criado: $atalhoCaminho" -ForegroundColor Green
 }
