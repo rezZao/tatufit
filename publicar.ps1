@@ -58,7 +58,7 @@ COMO ATIVAR A IA (opcional)
   Nunca compartilhe a chave. Sem ela, o registro manual continua disponível.
 
 LIMITES DESTA VERSÃO
-  Só para teste, neste computador. Não substitui a orientação do médico nem calcula doses de insulina.
+  Só para teste, neste computador. Não substitui a orientação de um nutricionista ou médico.
 '@ | Set-Content -Encoding UTF8 (Join-Path $saida 'LEIA-ME.txt')
 
 $exe = Join-Path $saida 'DoceControle.exe'

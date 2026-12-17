@@ -47,7 +47,7 @@ export function ContaPagina() {
         <p>{conta.email}</p>
         <p className="texto-apoio">
           A sessão é encerrada após {conta.minutosSessao} minutos sem atividade. Com o site aberto, ela continua ativa
-          para os lembretes tocarem.
+          para acompanhar o tempo sem comer.
         </p>
         <p>
           <Link className="botao botao-secundario" to="/relatorio">
@@ -62,7 +62,7 @@ export function ContaPagina() {
         </h2>
         <ul>
           <li>
-            <strong>Sempre gratuitos:</strong> dieta do dia, registro manual, glicemia, lembretes, histórico e
+            <strong>Sempre gratuitos:</strong> dieta do dia, registro manual, metas, histórico e
             relatório.
           </li>
           <li>
@@ -93,13 +93,12 @@ export function ContaPagina() {
       </section>
 
       <section className="cartao" aria-labelledby="titulo-ia">
-        <h2 id="titulo-ia">Registro de refeições com IA</h2>
+        <h2 id="titulo-ia">Uso de inteligência artificial</h2>
         <p>
           Com o seu consentimento, a descrição da refeição (ou a foto, no premium) é enviada a um provedor de IA externo
-          só para identificar alimentos e quantidades. O seu nome e o seu e-mail não são enviados, e as fotos não ficam
-          guardadas. Os carboidratos e as proteínas de uma refeição são sempre calculados pela base de alimentos, e
+          só para identificar alimentos e quantidades. O sistema não anexa o nome ou o e-mail da conta e não armazena as fotos. Os carboidratos e as proteínas de uma refeição são sempre calculados pela base de alimentos, e
           nada é gravado sem a sua confirmação. Ao criar um alimento novo com IA, os valores são estimativas que você
-          confere antes de salvar. A leitura da prescrição envia o documento que você escolher e pede a sua
+          confere antes de salvar. A leitura do plano alimentar envia o documento que você escolher e pede a sua
           confirmação a cada uso.
         </p>
         <label className="marcar marcar-destaque">
@@ -110,7 +109,7 @@ export function ContaPagina() {
             onChange={(e) => void executar(() => api.consentirIA(e.target.checked))}
           />
           <span>
-            <strong>Concordo com o envio do conteúdo das minhas refeições à IA.</strong>
+            <strong>Concordo com o envio à IA dos conteúdos que eu escolher.</strong>
           </span>
         </label>
         <p className="texto-apoio">
@@ -129,7 +128,7 @@ export function ContaPagina() {
         <p>
           Você consentiu com o tratamento dos seus dados de saúde em{' '}
           {new Date(conta.consentimentoEm).toLocaleDateString('pt-BR')}. Eles são usados só para montar a sua dieta, o
-          painel, os lembretes e o relatório, e não são compartilhados nem usados para publicidade.
+          painel, o histórico e o relatório. Não usamos esses dados para publicidade.
         </p>
         <p>
           Para revogar esse consentimento, exclua a conta: todos os seus dados são apagados na hora e não podem ser

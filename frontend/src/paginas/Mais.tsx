@@ -4,7 +4,7 @@ import { useConta, useContaAtiva } from '../conta'
 
 const itens = [
   { para: '/historico', titulo: 'Histórico', ajuda: 'Seus dias e gráficos' },
-  { para: '/prescricao', titulo: 'Prescrição e lembretes', ajuda: 'Limites do médico e horários de insulina' },
+  { para: '/metas', titulo: 'Metas da dieta', ajuda: 'Carboidratos, proteínas e horários das refeições' },
   { para: '/relatorio', titulo: 'Relatório para a consulta', ajuda: 'Para imprimir ou salvar em PDF' },
   { para: '/conta', titulo: 'Conta e plano', ajuda: 'Premium, IA e seus dados' },
 ]

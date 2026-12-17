@@ -27,7 +27,7 @@ export function Entrar() {
   return (
     <section className="cartao">
       <h1>Entrar</h1>
-      <p className="texto-apoio">A dieta do dia, a partir dos limites que o seu médico prescreveu.</p>
+      <p className="texto-apoio">Organize suas refeições e acompanhe suas metas diárias.</p>
       {sessaoEncerrada && !erro && (
         <Aviso tipo="info">A sua sessão foi encerrada por falta de atividade. Entre de novo para continuar.</Aviso>
       )}
@@ -115,10 +115,8 @@ export function Cadastro() {
         <fieldset className="consentimento">
           <legend>Seus dados de saúde</legend>
           <p>
-            Para funcionar, o DoceControle guarda dados de saúde que você informar: os limites prescritos pelo seu
-            médico, as suas refeições, as suas medições de glicemia e os horários de insulina. Eles são usados só para
-            montar a sua dieta, o seu painel, os lembretes e o seu relatório. Não são compartilhados com terceiros nem
-            usados para publicidade. Você pode excluir a conta e todos os dados quando quiser.
+            O DoceControle usa as metas, os horários e as refeições que você informa para montar a dieta, o painel, o
+            histórico e o relatório. Esses dados não são usados para publicidade. Você pode excluir a conta e todos os dados quando quiser.
           </p>
           <label className="marcar">
             <input type="checkbox" checked={consenteSaude} onChange={(e) => setConsenteSaude(e.target.checked)} />
@@ -129,17 +127,16 @@ export function Cadastro() {
         </fieldset>
 
         <fieldset className="consentimento">
-          <legend>Registro de refeições com inteligência artificial</legend>
+          <legend>Uso de inteligência artificial</legend>
           <p>
-            Se você quiser, pode descrever a refeição e uma IA identifica os alimentos para você conferir. Para isso, o
-            texto da descrição (ou a foto, no plano premium) é enviado a um provedor de IA externo, sem o seu nome nem o
-            seu e-mail. A IA também pode estimar um alimento novo e, se você escolher, ler a sua prescrição: nesse caso
-            o documento só é enviado depois de você confirmar. Sem este consentimento, o registro manual continua
-            disponível.
+            Ao usar a IA, você envia uma descrição ou foto a um provedor externo para identificar alimentos e
+            estimar quantidades ou nutrientes. As fotos de refeições e rótulos exigem o plano premium. Para ler
+            seu plano alimentar, pedimos uma confirmação adicional antes de enviar cada foto ou PDF.
+            Você sempre pode preencher os dados manualmente.
           </p>
           <label className="marcar">
             <input type="checkbox" checked={consenteIA} onChange={(e) => setConsenteIA(e.target.checked)} />
-            <span>Concordo com o envio do conteúdo das minhas refeições à IA. (opcional)</span>
+            <span>Concordo com o envio à IA dos conteúdos que eu escolher. (opcional)</span>
           </label>
         </fieldset>
 

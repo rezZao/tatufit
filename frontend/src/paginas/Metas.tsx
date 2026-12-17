@@ -1,0 +1,356 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { api, mensagemDeErro, type PlanoAlimentarLido } from '../api'
+import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
+import { useJejum } from '../componentes/Jejum'
+import { useConta, useContaAtiva } from '../conta'
+import {
+  arquivoParaBase64,
+  dataCurta,
+  dataIso,
+  fmt,
+  gramas,
+  lerNumero,
+  prepararFoto,
+  textoUsosDaIA,
+  useDados,
+  usosRestantesDaIA,
+} from '../util'
+
+interface RefeicaoForm {
+  chave: number
+  nome: string
+  horario: string
+  limite: string
+}
+
+const refeicoesIniciais: Omit<RefeicaoForm, 'chave'>[] = [
+  { nome: 'Café da manhã', horario: '07:00', limite: '' },
+  { nome: 'Lanche da manhã', horario: '10:00', limite: '' },
+  { nome: 'Almoço', horario: '12:30', limite: '' },
+  { nome: 'Lanche da tarde', horario: '15:30', limite: '' },
+  { nome: 'Jantar', horario: '19:00', limite: '' },
+  { nome: 'Ceia', horario: '21:30', limite: '' },
+]
+
+let proximaChave = 1
+const MAX_PDF = 4 * 1024 * 1024
+
+function LeituraPorIA({ aoLer }: { aoLer: (leitura: PlanoAlimentarLido) => void }) {
+  const conta = useContaAtiva()
+  const { recarregar } = useConta()
+  const [confirma, setConfirma] = useState(false)
+  const [lendo, setLendo] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const [resumo, setResumo] = useState<PlanoAlimentarLido | null>(null)
+
+  const ia = conta.ia
+  const usosRestantes = usosRestantesDaIA(ia)
+
+  async function ler(arquivo: File | undefined) {
+    if (!arquivo) return
+    setConfirma(false)
+    setResumo(null)
+    const pdf = arquivo.type === 'application/pdf'
+    if (pdf && arquivo.size > MAX_PDF) return setErro('O PDF é grande demais (o limite é de 4 MB). Envie uma foto do plano alimentar.')
+
+    setLendo(true)
+    setErro(null)
+    try {
+      const base64 = pdf ? await arquivoParaBase64(arquivo) : await prepararFoto(arquivo, 2000)
+      const r = await api.lerPlanoAlimentar(base64)
+      setResumo(r.leitura)
+      aoLer(r.leitura)
+      void recarregar()
+    } catch (e) {
+      setErro(mensagemDeErro(e))
+    } finally {
+      setLendo(false)
+    }
+  }
+
+  const campos: [string, boolean][] = resumo
+    ? [
+        ['limite de carboidratos', resumo.limiteCarboDia !== null],
+        ['meta de proteínas', resumo.metaProteinaDia !== null],
+        ['tempo máximo sem comer', resumo.jejumMaxMin !== null],
+        ['refeições', resumo.refeicoes.length > 0],
+      ]
+    : []
+
+  return (
+    <section className="cartao" aria-labelledby="titulo-leitura">
+      <h2 id="titulo-leitura">Importar plano alimentar com IA</h2>
+      <p className="texto-apoio">
+        Envie uma foto ou um PDF do plano alimentar. A IA copia os valores para o formulário. Confira as metas
+        e os horários antes de salvar.
+      </p>
+
+      {!ia.configurada ? (
+        <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
+          Preencha as metas manualmente.
+        </Aviso>
+      ) : !ia.consentida ? (
+        <Aviso tipo="info" titulo="O uso da IA está desativado">
+          <Link to="/conta">Ative o consentimento na sua conta</Link> para ler o plano alimentar com IA.
+        </Aviso>
+      ) : (
+        <>
+          <label className="marcar">
+            <input type="checkbox" checked={confirma} onChange={(e) => setConfirma(e.target.checked)} />
+            <span>
+              Concordo em enviar este documento ao provedor externo de IA. Ele pode conter dados pessoais.
+              O DoceControle não armazena o arquivo.
+            </span>
+          </label>
+          <label className={`botao botao-secundario${!confirma || lendo || usosRestantes === 0 ? ' botao-desativado' : ''}`}>
+            {lendo ? 'Lendo…' : 'Escolher foto ou PDF'}
+            <input
+              type="file"
+              accept="image/*,application/pdf"
+              className="so-leitor"
+              disabled={!confirma || lendo || usosRestantes === 0}
+              onChange={(e) => {
+                void ler(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </label>
+          <p className="texto-apoio">{textoUsosDaIA(ia)}</p>
+        </>
+      )}
+
+      {erro && <Aviso tipo="erro">{erro}</Aviso>}
+      {resumo && (
+        <Aviso tipo="alerta" titulo="Confira o que a IA leu. Nada foi salvo ainda.">
+          {campos.some(([, achou]) => achou) ? (
+            <>Preenchi o formulário com: {campos.filter(([, achou]) => achou).map(([nome]) => nome).join(', ')}. </>
+          ) : (
+            <>Não consegui ler valores neste documento. </>
+          )}
+          {campos.some(([, achou]) => !achou) && (
+            <>Não encontrei: {campos.filter(([, achou]) => !achou).map(([nome]) => nome).join(', ')}. </>
+          )}
+          {resumo.observacao}
+        </Aviso>
+      )}
+    </section>
+  )
+}
+
+function FormularioMetas({ leitura }: { leitura: PlanoAlimentarLido | null }) {
+  const { recarregar: atualizarJejum } = useJejum()
+  const { recarregar: recarregarConta } = useConta()
+  const { dados: atual, erro: erroCarga, carregando, recarregar } = useDados(() => api.metas(dataIso()), [])
+  const [limite, setLimite] = useState('')
+  const [proteina, setProteina] = useState('')
+  const [jejum, setJejum] = useState('')
+  const [personalizada, setPersonalizada] = useState(false)
+  const [refeicoes, setRefeicoes] = useState<RefeicaoForm[]>(() =>
+    refeicoesIniciais.map((r) => ({ ...r, chave: proximaChave++ })),
+  )
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvo, setSalvo] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+
+  useEffect(() => {
+    if (!atual) return
+    setLimite(String(atual.limiteCarboDia))
+    setProteina(atual.metaProteinaDia === null ? '' : String(atual.metaProteinaDia))
+    setJejum(atual.jejumMaxMin === null ? '' : String(Math.round((atual.jejumMaxMin / 60) * 100) / 100))
+    setPersonalizada(atual.divisaoPersonalizada)
+    setRefeicoes(
+      atual.refeicoes.map((r) => ({
+        chave: proximaChave++,
+        nome: r.nome,
+        horario: r.horario,
+        limite: String(r.limiteCarbo),
+      })),
+    )
+  }, [atual])
+
+  useEffect(() => {
+    if (!leitura) return
+    if (leitura.limiteCarboDia !== null) setLimite(String(leitura.limiteCarboDia))
+    if (leitura.metaProteinaDia !== null) setProteina(String(leitura.metaProteinaDia))
+    if (leitura.jejumMaxMin !== null) setJejum(String(Math.round((leitura.jejumMaxMin / 60) * 100) / 100))
+    if (leitura.refeicoes.length > 0) {
+      setPersonalizada(leitura.refeicoes.every((r) => r.limiteCarbo !== null))
+      setRefeicoes(
+        leitura.refeicoes.map((r) => ({
+          chave: proximaChave++,
+          nome: r.nome,
+          // Horário que a IA não achou fica em branco: o formulário exige que o usuário preencha.
+          horario: r.horario ?? '',
+          limite: r.limiteCarbo === null ? '' : String(r.limiteCarbo),
+        })),
+      )
+    }
+    setSalvo(false)
+  }, [leitura])
+
+  if (erroCarga) return <Aviso tipo="erro">{erroCarga}</Aviso>
+  if (carregando && atual === undefined) return <Carregando />
+
+  const limiteNumero = lerNumero(limite)
+  const parteIgual =
+    limiteNumero && refeicoes.length > 0 ? Math.floor((limiteNumero / refeicoes.length) * 10 + 1e-9) / 10 : null
+  const soma = refeicoes.reduce((s, r) => s + (lerNumero(r.limite) ?? 0), 0)
+  const somaPassa = personalizada && limiteNumero !== null && soma > limiteNumero + 1e-9
+
+  const mudar = (chave: number, mudanca: Partial<RefeicaoForm>) =>
+    setRefeicoes((lista) => lista.map((r) => (r.chave === chave ? { ...r, ...mudanca } : r)))
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    setSalvo(false)
+    if (limiteNumero === null) return setErro('Informe o limite diário de carboidratos.')
+    if (proteina.trim() && lerNumero(proteina) === null) return setErro('Informe uma meta de proteínas válida.')
+    if (somaPassa) return setErro('A soma das refeições ultrapassa o limite diário de carboidratos.')
+    const horasJejum = lerNumero(jejum)
+    if (jejum.trim() && (horasJejum === null || horasJejum < 0.5 || horasJejum > 12))
+      return setErro('O tempo máximo sem comer deve ficar entre 30 minutos e 12 horas.')
+
+    setEnviando(true)
+    setErro(null)
+    try {
+      await api.salvarMetas({
+        limiteCarboDia: limiteNumero,
+        metaProteinaDia: lerNumero(proteina),
+        jejumMaxMin: jejum.trim() && horasJejum !== null ? Math.round(horasJejum * 60) : null,
+        divisaoPersonalizada: personalizada,
+        refeicoes: refeicoes.map((r) => ({
+          nome: r.nome,
+          horario: r.horario,
+          limiteCarbo: personalizada ? lerNumero(r.limite) : null,
+        })),
+        hoje: dataIso(),
+      })
+      setSalvo(true)
+      await Promise.all([recarregar(), recarregarConta(), atualizarJejum()])
+    } catch (e) {
+      setErro(mensagemDeErro(e))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <section className="cartao">
+        <h2>Metas diárias</h2>
+        {atual ? (
+          <p className="texto-apoio">
+            Metas em vigor desde {dataCurta(atual.vigenteDesde)}. As alterações valem a partir de hoje.
+            Os dias anteriores mantêm as metas de cada data.
+          </p>
+        ) : (
+          <p className="texto-apoio">Preencha suas metas ou revise os valores importados do plano alimentar.</p>
+        )}
+        <div className="formulario-linha">
+          <label className="campo">
+            <span>Limite diário de carboidratos (g)</span>
+            <input inputMode="decimal" required value={limite} onChange={(e) => setLimite(e.target.value)} />
+          </label>
+          <label className="campo">
+            <span>Meta diária de proteínas (g), se houver</span>
+            <input inputMode="decimal" value={proteina} onChange={(e) => setProteina(e.target.value)} aria-describedby="dica-proteina" />
+            <small id="dica-proteina">A meta será dividida igualmente entre as refeições.</small>
+          </label>
+        </div>
+        <label className="campo">
+          <span>Tempo máximo sem comer (horas), se houver</span>
+          <input inputMode="decimal" value={jejum} onChange={(e) => setJejum(e.target.value)} aria-describedby="dica-jejum" />
+          <small id="dica-jejum">
+            Se você definir um intervalo, o site avisará quando ele for ultrapassado.
+          </small>
+        </label>
+      </section>
+
+      <section className="cartao" aria-labelledby="titulo-refeicoes-form">
+        <h2 id="titulo-refeicoes-form">Refeições do dia</h2>
+        <ul className="lista-itens">
+          {refeicoes.map((r, i) => (
+            <li key={r.chave}>
+              <div className="formulario-linha linha-refeicao">
+                <label className="campo">
+                  <span>Refeição {i + 1}</span>
+                  <input required maxLength={40} value={r.nome} onChange={(e) => mudar(r.chave, { nome: e.target.value })} />
+                </label>
+                <label className="campo campo-curto">
+                  <span>Horário</span>
+                  <input type="time" required value={r.horario} onChange={(e) => mudar(r.chave, { horario: e.target.value })} />
+                </label>
+                {personalizada ? (
+                  <label className="campo campo-curto">
+                    <span>Carboidratos (g)</span>
+                    <input inputMode="decimal" required value={r.limite} onChange={(e) => mudar(r.chave, { limite: e.target.value })} />
+                  </label>
+                ) : (
+                  <p className="parte-igual">{parteIgual === null ? '—' : gramas(parteIgual)}</p>
+                )}
+                <button
+                  type="button"
+                  className="botao-icone"
+                  disabled={refeicoes.length === 1}
+                  onClick={() => setRefeicoes((l) => l.filter((x) => x.chave !== r.chave))}
+                  aria-label={`Remover ${r.nome || `refeição ${i + 1}`}`}
+                >
+                  <Icone nome="lixeira" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="acoes">
+          <button
+            type="button"
+            className="botao botao-secundario botao-pequeno"
+            disabled={refeicoes.length >= 10}
+            onClick={() => setRefeicoes((l) => [...l, { chave: proximaChave++, nome: '', horario: '12:00', limite: '' }])}
+          >
+            <Icone nome="mais" tamanho={18} /> Adicionar refeição
+          </button>
+        </div>
+
+        <label className="marcar">
+          <input type="checkbox" checked={personalizada} onChange={(e) => setPersonalizada(e.target.checked)} />
+          <span>
+            Ajustar os carboidratos de cada refeição. Por padrão, o limite diário é dividido em partes iguais.
+          </span>
+        </label>
+        {personalizada && limiteNumero !== null && (
+          <p className={somaPassa ? 'texto-erro' : 'texto-apoio'} role="status">
+            {somaPassa && <Icone nome="alerta" tamanho={18} />} Soma das refeições: {fmt(soma)} g de {fmt(limiteNumero)} g.
+            {somaPassa && ' A soma não pode passar do limite diário.'}
+          </p>
+        )}
+      </section>
+
+      <section className="cartao">
+        {erro && <Aviso tipo="erro">{erro}</Aviso>}
+        {salvo && (
+          <Aviso tipo="ok">
+            Metas salvas. <Link to="/dieta">Ver a dieta do dia</Link>
+          </Aviso>
+        )}
+        <button className="botao botao-largo" disabled={enviando}>
+          {enviando ? 'Salvando…' : atual ? 'Salvar alteração' : 'Salvar metas'}
+        </button>
+      </section>
+    </form>
+  )
+}
+
+export function MetasPagina() {
+  const [leitura, setLeitura] = useState<PlanoAlimentarLido | null>(null)
+
+  return (
+    <>
+      <h1>Metas da dieta</h1>
+      <Orientacao />
+      <LeituraPorIA aoLer={setLeitura} />
+      <FormularioMetas leitura={leitura} />
+    </>
+  )
+}

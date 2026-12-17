@@ -13,25 +13,23 @@ export function Dieta() {
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>
   if (!dia) return <Carregando />
 
-  if (!dia.prescricao) {
+  if (!dia.planoAlimentar) {
     return (
       <>
         <h1>Dieta</h1>
         <section className="cartao cartao-destaque">
-          <h2>A dieta precisa dos limites do seu médico</h2>
-          <p>
-            O DoceControle não usa valores padrão: a dieta só é montada a partir do limite de carboidratos que o seu
-            médico prescreveu.
-          </p>
-          <Link className="botao" to="/prescricao">
-            Registrar a prescrição
+          <h2>Defina suas metas da dieta</h2>
+          <p>Escolha suas refeições e horários ou importe seu plano alimentar para começar.</p>
+          <Link className="botao" to="/metas">
+            Definir metas
           </Link>
         </section>
+        <Orientacao texto={dia.avisoOrientacao} />
       </>
     )
   }
 
-  const prescricao = dia.prescricao
+  const planoAlimentar = dia.planoAlimentar
   // Abre por padrão a próxima refeição do dia (ou a última, se todas já passaram).
   const agora = new Date()
   const hora = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`
@@ -44,18 +42,18 @@ export function Dieta() {
 
       <section className="cartao plano-resumo">
         <p className="plano-total">
-          <strong>{fmt(prescricao.limiteCarboDia)} g</strong> de carboidratos por dia
+          <strong>{fmt(planoAlimentar.limiteCarboDia)} g</strong> de carboidratos por dia
         </p>
-        <ul className="chips" aria-label="Resumo da prescrição">
+        <ul className="chips" aria-label="Resumo das metas">
           <li>
             {dia.refeicoes.length} {dia.refeicoes.length === 1 ? 'refeição' : 'refeições'}
           </li>
-          {prescricao.metaProteinaDia !== null && <li>Proteínas: {fmt(prescricao.metaProteinaDia)} g</li>}
-          {prescricao.jejumMaxMin !== null && <li>Sem comer até {duracao(prescricao.jejumMaxMin)}</li>}
-          <li>{prescricao.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>
+          {planoAlimentar.metaProteinaDia !== null && <li>Proteínas: {fmt(planoAlimentar.metaProteinaDia)} g</li>}
+          {planoAlimentar.jejumMaxMin !== null && <li>Sem comer até {duracao(planoAlimentar.jejumMaxMin)}</li>}
+          <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>
         </ul>
-        <Link className="botao-texto" to="/prescricao">
-          Alterar prescrição
+        <Link className="botao-texto" to="/metas">
+          Alterar metas
         </Link>
       </section>
 
