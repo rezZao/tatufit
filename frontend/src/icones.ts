@@ -18,14 +18,12 @@ import keyboardArrowUp from '@material-symbols/svg-400/outlined/keyboard_arrow_u
 import lightMode from '@material-symbols/svg-400/outlined/light_mode.svg?raw'
 import menu from '@material-symbols/svg-400/outlined/menu.svg?raw'
 import menuBook from '@material-symbols/svg-400/outlined/menu_book.svg?raw'
-import notifications from '@material-symbols/svg-400/outlined/notifications.svg?raw'
 import nutrition from '@material-symbols/svg-400/outlined/nutrition.svg?raw'
 import opacity from '@material-symbols/svg-400/outlined/opacity.svg?raw'
 import restaurant from '@material-symbols/svg-400/outlined/restaurant.svg?raw'
 import schedule from '@material-symbols/svg-400/outlined/schedule.svg?raw'
 import star from '@material-symbols/svg-400/outlined/star.svg?raw'
 import warning from '@material-symbols/svg-400/outlined/warning.svg?raw'
-import waterDrop from '@material-symbols/svg-400/outlined/water_drop.svg?raw'
 
 const caminho = (svg: string) => [...svg.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1])
 
@@ -34,7 +32,6 @@ export const caminhos = {
   alerta: caminho(warning),
   ok: caminho(checkCircle),
   info: caminho(info),
-  sino: caminho(notifications),
   mais: caminho(add),
   lixeira: caminho(deleteIcon),
   lapis: caminho(edit),
@@ -51,7 +48,6 @@ export const caminhos = {
   // Navegação
   casa: caminho(home),
   prato: caminho(menuBook),
-  gota: caminho(waterDrop),
   menu: caminho(menu),
   // Refeições
   cafe: caminho(coffee),

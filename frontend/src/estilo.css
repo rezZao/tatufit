@@ -238,7 +238,7 @@ ul {
   inset: auto 0 0 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
   background: var(--superficie);
   border-top: 1px solid var(--borda);
@@ -766,15 +766,10 @@ input[type='file'] {
   margin-left: auto;
 }
 
-.registro-totais,
-.registro-aviso {
+.registro-totais {
   margin: 0.2rem 0 0;
   font-size: 0.95rem;
   color: var(--tinta-2);
-}
-
-.registro-aviso {
-  color: var(--critico-texto);
 }
 
 .lista-exemplos > li {
@@ -923,52 +918,6 @@ input[type='file'] {
   align-items: center;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-/* Lembrete de insulina */
-
-.lembrete-fundo {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(11, 11, 11, 0.55);
-}
-
-.lembrete-alerta {
-  width: min(100%, 30rem);
-  max-height: 100%;
-  overflow: auto;
-  background: var(--superficie);
-  border: 4px solid var(--acento);
-  border-radius: 16px;
-  padding: 1.1rem;
-  animation: pulsar 1.2s ease-in-out infinite alternate;
-}
-
-.lembrete-alerta h2 {
-  font-size: 1.5rem;
-}
-
-.lembrete-hora {
-  font-size: 1.4rem;
-  margin-right: 0.4rem;
-}
-
-.lembrete-item {
-  padding: 0.6rem 0;
-  border-top: 1px solid var(--borda);
-}
-
-@keyframes pulsar {
-  from {
-    box-shadow: 0 0 0 0 var(--serie);
-  }
-  to {
-    box-shadow: 0 0 0 10px var(--serie-trilho);
-  }
 }
 
 /* Tela Hoje: anel de progresso e lista de refeições */
@@ -1252,23 +1201,6 @@ input[type='file'] {
 
 .medidor-fino .medidor-legenda {
   display: none;
-}
-
-.cartao-linha {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  margin-top: 1rem;
-}
-
-.cartao-linha p {
-  margin: 0;
-}
-
-.cartao-linha-aviso {
-  flex-basis: 100%;
 }
 
 .conteudo > .cartao + .cartao {
@@ -1659,21 +1591,6 @@ input[type='file'] {
   background: var(--tinta);
 }
 
-.chave-ponto,
-.chave-critico-ponto {
-  border-radius: 50%;
-  background: var(--serie);
-}
-
-.chave-critico-ponto {
-  background: var(--critico);
-}
-
-.chave-faixa {
-  width: 1.1rem;
-  background: var(--serie-trilho);
-}
-
 .grafico-area {
   position: relative;
 }
@@ -1717,21 +1634,6 @@ path.marca-critico {
 
 .marca-limite {
   stroke: var(--tinta);
-  stroke-width: 2;
-}
-
-.marca-faixa {
-  fill: var(--serie);
-  opacity: 0.12;
-}
-
-.marca-traco {
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.marca-ponto {
-  stroke: var(--superficie);
   stroke-width: 2;
 }
 
@@ -1842,10 +1744,6 @@ path.marca-critico {
     animation: none !important;
     transition: none !important;
   }
-
-  .lembrete-alerta {
-    box-shadow: 0 0 0 8px var(--serie-trilho);
-  }
 }
 
 @media (forced-colors: active) {
@@ -1877,7 +1775,7 @@ path.marca-critico {
   .topo,
   .pular,
   .nao-imprimir,
-  .lembrete-fundo {
+  .faixa-jejum {
     display: none !important;
   }
 

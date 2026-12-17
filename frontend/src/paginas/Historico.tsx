@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type DiaHistorico } from '../api'
 import { Aviso, Carregando, Icone, Selo } from '../componentes/Base'
-import { GraficoCarbo, GraficoGlicemia } from '../componentes/Graficos'
-import { dataCurta, dataIso, diaDaSemana, fmt, gramas, useDados } from '../util'
+import { GraficoCarbo } from '../componentes/Graficos'
+import { dataCurta, dataIso, diaDaSemana, gramas, useDados } from '../util'
 
 export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico[]; comLinks?: boolean }) {
   return (
@@ -16,8 +16,6 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
             <th scope="col" className="num">Limite</th>
             <th scope="col" className="num">Proteínas</th>
             <th scope="col" className="num">Gorduras</th>
-            <th scope="col" className="num">Glicemia (mín. – máx.)</th>
-            <th scope="col" className="num">Fora da faixa</th>
           </tr>
         </thead>
         <tbody>
@@ -46,8 +44,6 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
               <td className="num">{d.carboLimite === null ? '—' : gramas(d.carboLimite)}</td>
               <td className="num">{d.refeicoes === 0 ? '—' : gramas(d.proteinaConsumida)}</td>
               <td className="num">{d.refeicoes === 0 ? '—' : gramas(d.gorduraConsumida)}</td>
-              <td className="num">{d.medicoes === 0 ? '—' : `${d.glicemiaMin} – ${d.glicemiaMax}`}</td>
-              <td className="num">{d.medicoes === 0 ? '—' : `${d.medicoesForaDaFaixa} de ${d.medicoes}`}</td>
             </tr>
           ))}
         </tbody>
@@ -59,8 +55,6 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
 export function ResumoPeriodo({ dias }: { dias: DiaHistorico[] }) {
   const comRegistro = dias.filter((d) => d.refeicoes > 0)
   const comLimite = comRegistro.filter((d) => d.carboLimite !== null)
-  const medicoes = dias.reduce((s, d) => s + d.medicoes, 0)
-  const fora = dias.reduce((s, d) => s + d.medicoesForaDaFaixa, 0)
   const mediaCarbo = comRegistro.length ? comRegistro.reduce((s, d) => s + d.carboConsumido, 0) / comRegistro.length : null
 
   return (
@@ -80,10 +74,6 @@ export function ResumoPeriodo({ dias }: { dias: DiaHistorico[] }) {
         <dd>
           {comLimite.filter((d) => d.limiteUltrapassado).length} de {comLimite.length}
         </dd>
-      </div>
-      <div>
-        <dt>Medições de glicemia fora da faixa</dt>
-        <dd>{medicoes === 0 ? '—' : `${fmt(fora)} de ${fmt(medicoes)}`}</dd>
       </div>
     </dl>
   )
@@ -115,11 +105,6 @@ export function Historico() {
           <section className="cartao">
             <GraficoCarbo dias={dias} />
           </section>
-          {dias.some((d) => d.medicoes > 0) && (
-            <section className="cartao">
-              <GraficoGlicemia dias={dias} />
-            </section>
-          )}
           <section className="cartao" aria-labelledby="titulo-tabela">
             <h2 id="titulo-tabela">Dia a dia</h2>
             <p className="texto-apoio">Cada dia é comparado com os limites que valiam naquela data.</p>

@@ -126,7 +126,7 @@ export function GraficoCarbo({ dias }: { dias: DiaHistorico[] }) {
         <>
           <span><i className="chave chave-serie" /> Dentro do limite</span>
           <span><i className="chave chave-critico" /> Acima do limite</span>
-          <span><i className="chave chave-linha" /> Limite prescrito</span>
+          <span><i className="chave chave-linha" /> Limite diário</span>
         </>
       }
       dica={(d) => (
@@ -170,75 +170,6 @@ export function GraficoCarbo({ dias }: { dias: DiaHistorico[] }) {
           </>
         )
       }}
-    </Moldura>
-  )
-}
-
-export function GraficoGlicemia({ dias }: { dias: DiaHistorico[] }) {
-  const comMedicao = dias.filter((d) => d.medicoes > 0)
-  if (comMedicao.length === 0) return null
-
-  const valores = dias.flatMap((d) => [d.glicemiaMax ?? 0, d.faixaMax ?? 0])
-  const topo = topoLimpo(Math.max(...valores) * 1.05)
-
-  return (
-    <Moldura
-      titulo="Glicemia por dia"
-      dias={dias}
-      topo={topo}
-      unidade="mg/dL"
-      legenda={
-        <>
-          <span><i className="chave chave-ponto" /> Média do dia (traço: mínima e máxima)</span>
-          <span><i className="chave chave-critico-ponto" /> Dia com medição fora da faixa</span>
-          <span><i className="chave chave-faixa" /> Faixa prescrita</span>
-        </>
-      }
-      dica={(d) =>
-        d.medicoes === 0 ? (
-          <span>Sem medições</span>
-        ) : (
-          <>
-            <span>Média: {fmt(d.glicemiaMedia ?? 0)} mg/dL</span>
-            <span>
-              Mínima {d.glicemiaMin} · Máxima {d.glicemiaMax}
-            </span>
-            <span>
-              {d.medicoes} {d.medicoes === 1 ? 'medição' : 'medições'}
-              {d.medicoesForaDaFaixa > 0 && `, ${d.medicoesForaDaFaixa} fora da faixa`}
-            </span>
-          </>
-        )
-      }
-    >
-      {(y, x, faixa) => (
-        <>
-          {dias.map(
-            (d, i) =>
-              d.faixaMin !== null &&
-              d.faixaMax !== null && (
-                <rect
-                  key={d.data}
-                  className="marca-faixa"
-                  x={x(i) - faixa / 2}
-                  width={faixa}
-                  y={y(d.faixaMax)}
-                  height={y(d.faixaMin) - y(d.faixaMax)}
-                />
-              ),
-          )}
-          {dias.map((d, i) => {
-            if (d.medicoes === 0 || d.glicemiaMin === null || d.glicemiaMax === null || d.glicemiaMedia === null) return null
-            const classe = d.medicoesForaDaFaixa > 0 ? 'marca-critico' : 'marca-serie'
-            return (
-              <g key={d.data}>
-                <line className={`${classe} marca-traco`} x1={x(i)} x2={x(i)} y1={y(d.glicemiaMin)} y2={y(d.glicemiaMax)} />
-                <circle className={`${classe} marca-ponto`} cx={x(i)} cy={y(d.glicemiaMedia)} r={5} />
-              </g>
-            )
-          })}
-        </>
-      )}
     </Moldura>
   )
 }

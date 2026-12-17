@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { Aviso, Carregando } from '../componentes/Base'
-import { SeloGlicemia } from '../componentes/Glicemias'
-import { dataCurta, dataIso, duracao, fmt, gramas, horaDe, useDados } from '../util'
+import { dataCurta, dataIso, duracao, fmt, gramas, useDados } from '../util'
 import { ResumoPeriodo, TabelaHistorico } from './Historico'
 
 export function RelatorioPagina() {
@@ -44,27 +43,24 @@ export function RelatorioPagina() {
           </header>
 
           <section>
-            <h3>Prescrição informada pelo usuário</h3>
-            {r.prescricaoVigente ? (
+            <h3>Metas no fim do período</h3>
+            {r.planoAlimentarVigente ? (
               <ul>
-                <li>Limite diário de carboidratos: {gramas(r.prescricaoVigente.limiteCarboDia)}</li>
-                <li>
-                  Faixa de glicemia: {r.prescricaoVigente.glicemiaMin} a {r.prescricaoVigente.glicemiaMax} mg/dL
-                </li>
-                {r.prescricaoVigente.metaProteinaDia !== null && (
-                  <li>Meta diária de proteínas: {gramas(r.prescricaoVigente.metaProteinaDia)}</li>
+                <li>Limite diário de carboidratos: {gramas(r.planoAlimentarVigente.limiteCarboDia)}</li>
+                {r.planoAlimentarVigente.metaProteinaDia !== null && (
+                  <li>Meta diária de proteínas: {gramas(r.planoAlimentarVigente.metaProteinaDia)}</li>
                 )}
-                {r.prescricaoVigente.jejumMaxMin !== null && (
-                  <li>Tempo máximo sem comer: {duracao(r.prescricaoVigente.jejumMaxMin)}</li>
+                {r.planoAlimentarVigente.jejumMaxMin !== null && (
+                  <li>Tempo máximo sem comer: {duracao(r.planoAlimentarVigente.jejumMaxMin)}</li>
                 )}
                 <li>
                   Refeições:{' '}
-                  {r.prescricaoVigente.refeicoes.map((m) => `${m.nome} (${m.horario}, ${fmt(m.limiteCarbo)} g)`).join('; ')}
+                  {r.planoAlimentarVigente.refeicoes.map((m) => `${m.nome} (${m.horario}, ${fmt(m.limiteCarbo)} g)`).join('; ')}
                 </li>
-                <li>Em vigor desde {dataCurta(r.prescricaoVigente.vigenteDesde)}</li>
+                <li>Em vigor desde {dataCurta(r.planoAlimentarVigente.vigenteDesde)}</li>
               </ul>
             ) : (
-              <p>Nenhuma prescrição cadastrada.</p>
+              <p>Nenhuma meta cadastrada.</p>
             )}
           </section>
 
@@ -77,71 +73,6 @@ export function RelatorioPagina() {
             <h3>Dia a dia</h3>
             <TabelaHistorico dias={r.dias} />
           </section>
-
-          <section>
-            <h3>Medições de glicemia</h3>
-            {r.glicemias.length === 0 ? (
-              <p>Nenhuma medição no período.</p>
-            ) : (
-              <div className="tabela-rolagem">
-                <table className="tabela">
-                  <thead>
-                    <tr>
-                      <th scope="col">Data</th>
-                      <th scope="col">Hora</th>
-                      <th scope="col" className="num">Valor (mg/dL)</th>
-                      <th scope="col">Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.glicemias.map((g) => (
-                      <tr key={g.id}>
-                        <td>{dataCurta(g.dataHora)}</td>
-                        <td>{horaDe(g.dataHora)}</td>
-                        <td className="num">{g.valor}</td>
-                        <td>
-                          <SeloGlicemia glicemia={g} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          {r.lembretes.length > 0 && (
-            <section>
-              <h3>Lembretes de insulina</h3>
-              <div className="tabela-rolagem">
-                <table className="tabela">
-                  <thead>
-                    <tr>
-                      <th scope="col">Horário</th>
-                      <th scope="col">Descrição</th>
-                      <th scope="col" className="num">Dose informada</th>
-                      <th scope="col" className="num">Dias confirmados</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {r.lembretes.map((l) => (
-                      <tr key={l.horario + (l.descricao ?? '')}>
-                        <td>{l.horario}</td>
-                        <td>{l.descricao ?? 'Insulina'}</td>
-                        <td className="num">{l.doseInformada === null ? '—' : `${fmt(l.doseInformada)} un.`}</td>
-                        <td className="num">
-                          {l.diasConfirmados} de {l.diasNoPeriodo}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="texto-apoio">
-                "Confirmado" indica que o usuário marcou o lembrete como aplicado no site.
-              </p>
-            </section>
-          )}
 
           <footer>
             <p className="texto-apoio">{r.avisoOrientacao}</p>

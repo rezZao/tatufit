@@ -1,7 +1,6 @@
 // Cliente da API em C#. Os tipos espelham o arquivo Contratos.cs do backend.
 
 export type Plano = 'Gratuito' | 'Premium'
-export type SituacaoGlicemia = 'SemPrescricao' | 'NaFaixa' | 'Abaixo' | 'Acima'
 export type EntradaIA = 'Texto' | 'Foto'
 
 export interface IaEstado {
@@ -17,7 +16,7 @@ export interface Conta {
   email: string
   plano: Plano
   consentimentoEm: string
-  temPrescricao: boolean
+  temPlanoAlimentar: boolean
   ia: IaEstado
   pagamentoSimulado: boolean
   minutosSessao: number
@@ -30,46 +29,23 @@ export interface Meta {
   metaProteina: number | null
 }
 
-export interface Prescricao {
+export interface PlanoAlimentar {
   id: number
   vigenteDesde: string
   limiteCarboDia: number
-  glicemiaMin: number
-  glicemiaMax: number
   metaProteinaDia: number | null
   jejumMaxMin: number | null
   divisaoPersonalizada: boolean
   refeicoes: Meta[]
 }
 
-export interface PrescricaoEnvio {
+export interface PlanoAlimentarEnvio {
   limiteCarboDia: number
-  glicemiaMin: number
-  glicemiaMax: number
   metaProteinaDia: number | null
   jejumMaxMin: number | null
   divisaoPersonalizada: boolean
   refeicoes: { nome: string; horario: string; limiteCarbo: number | null }[]
-  confirmaPrescricaoProfissional: boolean
   hoje: string
-}
-
-export interface Lembrete {
-  id: number
-  horario: string
-  doseInformada: number | null
-  descricao: string | null
-  repeticaoMin: number
-  ativo: boolean
-  confirmadoHoje: boolean
-}
-
-export interface LembreteEnvio {
-  horario: string
-  doseInformada: number | null
-  descricao: string | null
-  repeticaoMin: number
-  ativo: boolean
 }
 
 export type OrigemAlimento = 'Base' | 'Manual' | 'IA' | 'CodigoBarras'
@@ -118,14 +94,11 @@ export interface ResultadoCodigoBarras {
   proposta: PropostaAlimento | null
 }
 
-export interface PrescricaoLida {
+export interface PlanoAlimentarLido {
   limiteCarboDia: number | null
-  glicemiaMin: number | null
-  glicemiaMax: number | null
   metaProteinaDia: number | null
   jejumMaxMin: number | null
   refeicoes: { nome: string; horario: string | null; limiteCarbo: number | null }[]
-  lembretes: { horario: string; descricao: string | null; doseInformada: number | null }[]
   observacao: string | null
 }
 
@@ -171,14 +144,6 @@ export interface RefeicaoGravada {
   avisos: string[]
 }
 
-export interface Glicemia {
-  id: number
-  valor: number
-  dataHora: string
-  situacao: SituacaoGlicemia
-  aviso: string | null
-}
-
 export interface PorcaoExemplo {
   alimentoId: number
   nome: string
@@ -204,7 +169,7 @@ export interface RefeicaoDoDia {
 
 export interface Dia {
   data: string
-  prescricao: Prescricao | null
+  planoAlimentar: PlanoAlimentar | null
   carboConsumido: number
   carboLimite: number | null
   carboRestante: number | null
@@ -214,7 +179,6 @@ export interface Dia {
   gorduraConsumida: number
   refeicoes: RefeicaoDoDia[]
   outrosRegistros: RegistroRefeicao[]
-  glicemias: Glicemia[]
   avisoOrientacao: string
 }
 
@@ -227,29 +191,14 @@ export interface DiaHistorico {
   proteinaMeta: number | null
   gorduraConsumida: number
   refeicoes: number
-  medicoes: number
-  glicemiaMin: number | null
-  glicemiaMax: number | null
-  glicemiaMedia: number | null
-  medicoesForaDaFaixa: number
-  faixaMin: number | null
-  faixaMax: number | null
 }
 
 export interface Relatorio {
   nome: string
   de: string
   ate: string
-  prescricaoVigente: Prescricao | null
+  planoAlimentarVigente: PlanoAlimentar | null
   dias: DiaHistorico[]
-  glicemias: Glicemia[]
-  lembretes: {
-    horario: string
-    doseInformada: number | null
-    descricao: string | null
-    diasConfirmados: number
-    diasNoPeriodo: number
-  }[]
   avisoOrientacao: string
 }
 
@@ -337,14 +286,8 @@ export const api = {
   assinar: () => chamar<void>('POST', '/assinatura/assinar'),
   cancelarAssinatura: () => chamar<void>('POST', '/assinatura/cancelar'),
 
-  prescricao: () => chamar<Prescricao | null>('GET', '/prescricao'),
-  salvarPrescricao: (dados: PrescricaoEnvio) => chamar<Prescricao>('PUT', '/prescricao', dados),
-
-  lembretes: (data: string) => chamar<Lembrete[]>('GET', '/lembretes' + q({ data })),
-  criarLembrete: (dados: LembreteEnvio) => chamar<Lembrete>('POST', '/lembretes', dados),
-  atualizarLembrete: (id: number, dados: LembreteEnvio) => chamar<Lembrete>('PUT', `/lembretes/${id}`, dados),
-  excluirLembrete: (id: number) => chamar<void>('DELETE', `/lembretes/${id}`),
-  confirmarLembrete: (id: number, data: string) => chamar<void>('POST', `/lembretes/${id}/confirmar`, { data }),
+  metas: (data: string) => chamar<PlanoAlimentar | null>('GET', '/metas' + q({ data })),
+  salvarMetas: (dados: PlanoAlimentarEnvio) => chamar<PlanoAlimentar>('PUT', '/metas', dados),
 
   alimentos: (busca: string, limite = 12) => chamar<Alimento[]>('GET', '/alimentos' + q({ busca, limite })),
   criarAlimento: (dados: NovoAlimento) => chamar<Alimento>('POST', '/alimentos', dados),
@@ -362,11 +305,6 @@ export const api = {
   atualizarRefeicao: (id: number, dados: RefeicaoEnvio) => chamar<RefeicaoGravada>('PUT', `/refeicoes/${id}`, dados),
   excluirRefeicao: (id: number) => chamar<void>('DELETE', `/refeicoes/${id}`),
 
-  criarGlicemia: (valor: number, dataHora: string) => chamar<Glicemia>('POST', '/glicemias', { valor, dataHora }),
-  atualizarGlicemia: (id: number, valor: number, dataHora: string) =>
-    chamar<Glicemia>('PUT', `/glicemias/${id}`, { valor, dataHora }),
-  excluirGlicemia: (id: number) => chamar<void>('DELETE', `/glicemias/${id}`),
-
   sugerirPorTexto: (descricao: string) => chamar<Sugestao>('POST', '/ia/sugestoes/texto', { descricao }),
   sugerirPorFoto: (imagemBase64: string) => chamar<Sugestao>('POST', '/ia/sugestoes/foto', { imagemBase64 }),
   descartarSugestao: (id: number) => chamar<void>('DELETE', `/ia/sugestoes/${id}`),
@@ -374,8 +312,8 @@ export const api = {
     chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/texto', { descricao }),
   estimarAlimentoPorFoto: (imagemBase64: string, descricao: string | null) =>
     chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/foto', { imagemBase64, descricao }),
-  lerPrescricao: (arquivoBase64: string) =>
-    chamar<{ leitura: PrescricaoLida; usosRestantes: number | null }>('POST', '/ia/prescricao', {
+  lerPlanoAlimentar: (arquivoBase64: string) =>
+    chamar<{ leitura: PlanoAlimentarLido; usosRestantes: number | null }>('POST', '/ia/plano-alimentar', {
       arquivoBase64,
       confirmaEnvio: true,
     }),

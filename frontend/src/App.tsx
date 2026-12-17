@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { Carregando, Icone } from './componentes/Base'
-import { ProvedorLembretes } from './componentes/Lembretes'
+import { Carregando, Icone, Orientacao } from './componentes/Base'
+import { ProvedorJejum } from './componentes/Jejum'
 import { AlternarTema } from './componentes/AlternarTema'
 import { Marca } from './componentes/Marca'
 import { useConta } from './conta'
@@ -9,9 +9,8 @@ import { Cadastro, Entrar } from './paginas/Entrada'
 import { Painel } from './paginas/Painel'
 import { Dieta } from './paginas/Dieta'
 import { Refeicao } from './paginas/Refeicao'
-import { Glicemia } from './paginas/Glicemia'
 import { Historico } from './paginas/Historico'
-import { PrescricaoPagina } from './paginas/Prescricao'
+import { MetasPagina } from './paginas/Metas'
 import { RelatorioPagina } from './paginas/Relatorio'
 import { ContaPagina } from './paginas/Conta'
 import { Mais } from './paginas/Mais'
@@ -19,7 +18,7 @@ import { Mais } from './paginas/Mais'
 interface ItemMenu {
   para: string
   rotulo: string
-  icone: 'casa' | 'prato' | 'mais' | 'gota' | 'menu'
+  icone: 'casa' | 'prato' | 'mais' | 'menu'
   alias?: string[]
   destaque?: boolean
 }
@@ -28,8 +27,7 @@ const menu: ItemMenu[] = [
   { para: '/', rotulo: 'Hoje', icone: 'casa' },
   { para: '/dieta', rotulo: 'Dieta', icone: 'prato' },
   { para: '/refeicao/nova', rotulo: 'Registrar', icone: 'mais', alias: ['/refeicao'], destaque: true },
-  { para: '/glicemia', rotulo: 'Glicemia', icone: 'gota' },
-  { para: '/mais', rotulo: 'Mais', icone: 'menu', alias: ['/historico', '/prescricao', '/conta', '/relatorio'] },
+  { para: '/mais', rotulo: 'Mais', icone: 'menu', alias: ['/historico', '/metas', '/conta', '/relatorio'] },
 ]
 
 function ativo(item: ItemMenu, caminho: string) {
@@ -51,7 +49,7 @@ function AreaLogada() {
   if (!conta) return <Navigate to="/entrar" replace />
 
   return (
-    <ProvedorLembretes>
+    <ProvedorJejum>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -86,7 +84,7 @@ function AreaLogada() {
       <main id="conteudo" className="conteudo" tabIndex={-1} ref={principal}>
         <Outlet />
       </main>
-    </ProvedorLembretes>
+    </ProvedorJejum>
   )
 }
 
@@ -102,6 +100,7 @@ function AreaAberta() {
         <Marca />
       </p>
       <Outlet />
+      <Orientacao />
     </main>
   )
 }
@@ -127,10 +126,9 @@ export function App() {
         <Route path="/dieta" element={<Dieta />} />
         <Route path="/refeicao/nova" element={<Refeicao />} />
         <Route path="/refeicao/:id" element={<Refeicao />} />
-        <Route path="/glicemia" element={<Glicemia />} />
         <Route path="/mais" element={<Mais />} />
         <Route path="/historico" element={<Historico />} />
-        <Route path="/prescricao" element={<PrescricaoPagina />} />
+        <Route path="/metas" element={<MetasPagina />} />
         <Route path="/relatorio" element={<RelatorioPagina />} />
         <Route path="/conta" element={<ContaPagina />} />
       </Route>

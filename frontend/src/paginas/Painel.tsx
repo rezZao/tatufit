@@ -1,20 +1,10 @@
 import { useId, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api, mensagemDeErro, type Dia, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
-import { Anel, Aviso, Carregando, Icone, Medidor, Selo } from '../componentes/Base'
-import { SeloGlicemia } from '../componentes/Glicemias'
+import { Anel, Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { descreverLembrete, useLembretes, type EstadoLembrete } from '../componentes/Lembretes'
+import { useJejum } from '../componentes/Jejum'
 import { dataIso, dataLonga, duracao, fmt, gramas, horaDe, somarDias, useDados } from '../util'
-
-const rotuloEstado: Record<EstadoLembrete, string> = {
-  confirmado: 'Confirmado',
-  tocando: 'Tocando agora',
-  adiado: 'Adiado',
-  atrasado: 'Não confirmado',
-  aguardando: 'Aguardando',
-  inativo: 'Desativado',
-}
 
 export function SeletorDeDia({ data, aoMudar }: { data: string; aoMudar: (data: string) => void }) {
   const hoje = dataIso()
@@ -202,7 +192,7 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
 }
 
 function CartaoJejum() {
-  const { jejum } = useLembretes()
+  const { jejum, somLiberado, testarSom, notificacoes, pedirNotificacoes } = useJejum()
   if (!jejum || (jejum.estado !== 'Contando' && jejum.estado !== 'Excedido')) return null
 
   const passou = jejum.estado === 'Excedido'
@@ -231,45 +221,10 @@ function CartaoJejum() {
         <div style={{ width: `${limite > 0 ? Math.min(100, (jejum.minutos / limite) * 100) : 0}%` }} />
       </div>
       <p className={passou ? 'jejum-texto-passou' : 'texto-apoio'}>{passou ? jejum.aviso : texto}</p>
-    </section>
-  )
-}
-
-function CartaoLembretes() {
-  const { lembretes, estadoDe, confirmar, somLiberado, testarSom, notificacoes, pedirNotificacoes } = useLembretes()
-  const ativos = lembretes.filter((l) => l.ativo)
-  if (ativos.length === 0) return null
-
-  return (
-    <section className="cartao" aria-labelledby="titulo-lembretes">
-      <h2 id="titulo-lembretes" className="cartao-titulo">
-        <Icone nome="sino" /> Insulina
-      </h2>
-      <ul className="lista-registros">
-        {ativos.map((l) => {
-          const estado = estadoDe(l)
-          return (
-            <li key={l.id}>
-              <div className="registro-linha">
-                <strong className="registro-hora">{l.horario}</strong>
-                <span className="registro-texto">{descreverLembrete(l)}</span>
-                <Selo tipo={estado === 'confirmado' ? 'ok' : estado === 'atrasado' || estado === 'tocando' ? 'alerta' : 'neutro'}>
-                  {rotuloEstado[estado]}
-                </Selo>
-                {estado !== 'confirmado' && estado !== 'aguardando' && (
-                  <button className="botao botao-pequeno" onClick={() => void confirmar(l.id)}>
-                    Já apliquei
-                  </button>
-                )}
-              </div>
-            </li>
-          )
-        })}
-      </ul>
       <details className="ajuda">
         <summary>Sobre os avisos</summary>
         <p className="texto-apoio">
-          Os lembretes tocam enquanto esta página estiver aberta.{' '}
+          O aviso de tempo sem comer funciona enquanto o site está aberto.{' '}
           {somLiberado ? (
             <button className="botao-texto" onClick={testarSom}>
               Testar o som
@@ -290,6 +245,7 @@ function CartaoLembretes() {
 }
 
 export function Painel() {
+  const { recarregar: atualizarJejum } = useJejum()
   const [parametros, setParametros] = useSearchParams()
   const local = useLocation()
   const hoje = dataIso()
@@ -297,12 +253,15 @@ export function Painel() {
   const { dados: dia, erro, recarregar } = useDados(() => api.dia(data), [data])
   const avisosDoRegistro = (local.state as { avisos?: string[]; gravado?: boolean } | null) ?? null
 
+  function atualizarRegistros() {
+    void recarregar()
+    void atualizarJejum()
+  }
+
   const mudarDia = (nova: string) => setParametros(nova === hoje ? {} : { data: nova })
 
   if (erro) return <Aviso tipo="erro">{erro}</Aviso>
   if (!dia) return <Carregando />
-
-  const ultimaGlicemia = dia.glicemias.at(-1)
 
   return (
     <>
@@ -318,15 +277,16 @@ export function Painel() {
         </Aviso>
       ))}
 
-      {!dia.prescricao ? (
+      {!dia.planoAlimentar ? (
         <section className="cartao cartao-destaque">
-          <h2>Informe os limites do seu médico</h2>
+          <h2>Monte sua dieta</h2>
           <p>
-            Para montar a dieta, o DoceControle precisa do limite de carboidratos e da faixa de glicemia que o seu
-            médico prescreveu. {data !== hoje && 'Não havia prescrição cadastrada nesta data.'}
+            {data === hoje
+              ? "Defina as metas e os horários das refeições. Você também pode registrar o que comeu sem configurar metas."
+              : "Não havia metas cadastradas nesta data."}
           </p>
-          <Link className="botao" to="/prescricao">
-            Registrar a prescrição
+          <Link className="botao" to="/metas">
+            Definir metas
           </Link>
           {(dia.carboConsumido > 0 || dia.proteinaConsumida > 0 || dia.gorduraConsumida > 0) && <Macros dia={dia} />}
         </section>
@@ -349,7 +309,7 @@ export function Painel() {
           </h2>
           <ul className="refeicoes">
             {dia.refeicoes.map((r) => (
-              <LinhaRefeicao key={r.nome} r={r} data={data} aoMudar={() => void recarregar()} />
+              <LinhaRefeicao key={r.nome} r={r} data={data} aoMudar={atualizarRegistros} />
             ))}
           </ul>
         </section>
@@ -358,35 +318,13 @@ export function Painel() {
       {dia.outrosRegistros.length > 0 && (
         <section className="cartao" aria-labelledby="titulo-outros">
           <h2 id="titulo-outros" className="cartao-titulo">
-            {dia.prescricao ? 'Outros registros' : 'Registros'}
+            {dia.planoAlimentar ? 'Outros registros' : 'Registros'}
           </h2>
-          <ListaRegistros registros={dia.outrosRegistros} aoMudar={() => void recarregar()} />
+          <ListaRegistros registros={dia.outrosRegistros} aoMudar={atualizarRegistros} />
         </section>
       )}
 
-      {data === hoje && <CartaoLembretes />}
-
-      <section className="cartao cartao-linha" aria-labelledby="titulo-glicemia">
-        <div>
-          <h2 id="titulo-glicemia" className="cartao-titulo">
-            <Icone nome="gota" /> Glicemia
-          </h2>
-          {ultimaGlicemia ? (
-            <p>
-              <strong>{ultimaGlicemia.valor} mg/dL</strong> às {horaDe(ultimaGlicemia.dataHora)}{' '}
-              <SeloGlicemia glicemia={ultimaGlicemia} />
-            </p>
-          ) : (
-            <p className="texto-apoio">Nenhuma medição {data === hoje ? 'hoje' : 'neste dia'}.</p>
-          )}
-        </div>
-        {data === hoje && (
-          <Link className="botao botao-secundario botao-pequeno" to="/glicemia">
-            Registrar
-          </Link>
-        )}
-        {ultimaGlicemia?.aviso && <p className="registro-aviso cartao-linha-aviso">{ultimaGlicemia.aviso}</p>}
-      </section>
+      <Orientacao texto={dia.avisoOrientacao} />
     </>
   )
 }
