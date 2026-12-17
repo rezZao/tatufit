@@ -8,8 +8,6 @@ public enum EntradaIA { Texto = 0, Foto = 1 }
 
 public enum OrigemAlimento { Base = 0, Manual = 1, IA = 2, CodigoBarras = 3 }
 
-public enum EstadoJejum { SemLimite = 0, Aguardando = 1, Contando = 2, Excedido = 3, Encerrado = 4 }
-
 public class Usuario
 {
     public int Id { get; set; }
@@ -39,8 +37,6 @@ public class PlanoAlimentar
     public double LimiteCarboDia { get; set; }
 
     public double? MetaProteinaDia { get; set; }
-
-    public int? JejumMaxMin { get; set; }
 
     public bool DivisaoPersonalizada { get; set; }
     public DateTime CriadaEm { get; set; }

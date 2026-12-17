@@ -8,12 +8,12 @@ public record RefeicaoLida(string? Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLido(
     double? LimiteCarboDia, double? MetaProteinaDia,
-    double? JejumMaxHoras, List<RefeicaoLida>? Refeicoes, string? Observacao);
+    List<RefeicaoLida>? Refeicoes, string? Observacao);
 
 public record RefeicaoLidaDto(string Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLidoDto(
-    double? LimiteCarboDia, double? MetaProteinaDia, int? JejumMaxMin,
+    double? LimiteCarboDia, double? MetaProteinaDia,
     List<RefeicaoLidaDto> Refeicoes, string? Observacao);
 
 public record PlanoAlimentarLidoRespostaDto(PlanoAlimentarLidoDto Leitura, int? UsosRestantes);
@@ -23,11 +23,6 @@ public static class SaneadorPlanoAlimentar
     public static PlanoAlimentarLidoDto Sanear(PlanoAlimentarLido lida)
     {
         var limite = Faixa(lida.LimiteCarboDia, 1, 1000);
-        int? jejum = lida.JejumMaxHoras is { } horas && double.IsFinite(horas)
-            ? (int)Math.Round(horas * 60)
-            : null;
-        if (jejum is < 30 or > 720) jejum = null;
-
         var refeicoes = (lida.Refeicoes ?? [])
             .Select(r => new { Nome = r.Nome?.Trim() ?? "", r.Horario, r.LimiteCarbo })
             .Where(r => r.Nome.Length is >= 1 and <= 40)
@@ -40,7 +35,7 @@ public static class SaneadorPlanoAlimentar
 
         var observacao = lida.Observacao?.Trim();
         return new PlanoAlimentarLidoDto(
-            limite, Faixa(lida.MetaProteinaDia, 1, 500), jejum, refeicoes,
+            limite, Faixa(lida.MetaProteinaDia, 1, 500), refeicoes,
             string.IsNullOrEmpty(observacao) ? null : observacao[..Math.Min(300, observacao.Length)]);
     }
 

@@ -61,7 +61,6 @@ public class ServicoIAClaude : IServicoIA
           "properties": {
             "limiteCarboDia": {{NumeroOuNulo}},
             "metaProteinaDia": {{NumeroOuNulo}},
-            "jejumMaxHoras": {{NumeroOuNulo}},
             "refeicoes": {
               "type": "array",
               "items": {
@@ -77,7 +76,7 @@ public class ServicoIAClaude : IServicoIA
             },
             "observacao": {{TextoOuNulo}}
           },
-          "required": ["limiteCarboDia", "metaProteinaDia", "jejumMaxHoras", "refeicoes", "observacao"],
+          "required": ["limiteCarboDia", "metaProteinaDia", "refeicoes", "observacao"],
           "additionalProperties": false
         }
         """;
@@ -259,7 +258,6 @@ public class ServicoIAClaude : IServicoIA
         ausentes ou ambíguos e uma lista vazia se não houver refeições identificáveis.
 
         - limiteCarboDia e metaProteinaDia são totais diários em gramas de carboidratos e proteínas.
-        - jejumMaxHoras é o intervalo máximo sem comer em horas, se informado (3h30 equivale a 3.5).
         - refeicoes contém os nomes das refeições na ordem do documento, horario em HH:mm e limiteCarbo
           em gramas por refeição. Não confunda peso dos alimentos com carboidratos.
         - observacao descreve brevemente apenas dificuldades de leitura. Use null se não houver nenhuma.

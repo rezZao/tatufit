@@ -1212,15 +1212,6 @@ input[type='file'] {
   margin-top: 1rem;
 }
 
-.ajuda summary {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--acento);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* Metas da dieta */
 .metas-diarias {
   align-items: flex-start;
@@ -1385,69 +1376,6 @@ input[type='file'] {
 
 .ideias b {
   white-space: nowrap;
-}
-
-/* Tempo máximo sem comer */
-
-.faixa-jejum {
-  position: sticky;
-  top: 0;
-  z-index: 15;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.7rem 1rem;
-  background: var(--critico-fundo);
-  color: var(--critico-texto);
-  border-bottom: 3px solid var(--critico);
-}
-
-.faixa-jejum > span {
-  flex: 1 1 14rem;
-}
-
-.jejum .cartao-linha-topo {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.jejum .cartao-linha-topo p {
-  margin: 0;
-}
-
-.barra-tempo {
-  height: 0.5rem;
-  margin: 0.4rem 0;
-  background: var(--serie-trilho);
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.barra-tempo > div {
-  height: 100%;
-  background: var(--serie);
-  border-radius: 999px;
-}
-
-.jejum-passou .barra-tempo {
-  background: var(--critico-trilho);
-}
-
-.jejum-passou .barra-tempo > div {
-  background: var(--critico);
-}
-
-.jejum-texto-passou {
-  margin: 0;
-  color: var(--critico-texto);
-  font-weight: 600;
-}
-
-.conteudo > .jejum {
-  margin-top: 1rem;
 }
 
 /* Criar alimento */
@@ -1813,8 +1741,7 @@ path.marca-critico {
 
   .topo,
   .pular,
-  .nao-imprimir,
-  .faixa-jejum {
+  .nao-imprimir {
     display: none !important;
   }
 

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { Carregando, Icone, Orientacao } from './componentes/Base'
-import { ProvedorJejum } from './componentes/Jejum'
 import { AlternarTema } from './componentes/AlternarTema'
 import { Marca } from './componentes/Marca'
 import { useConta } from './conta'
@@ -49,7 +48,7 @@ function AreaLogada() {
   if (!conta) return <Navigate to="/entrar" replace />
 
   return (
-    <ProvedorJejum>
+    <>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -84,7 +83,7 @@ function AreaLogada() {
       <main id="conteudo" className="conteudo" tabIndex={-1} ref={principal}>
         <Outlet />
       </main>
-    </ProvedorJejum>
+    </>
   )
 }
 

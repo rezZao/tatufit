@@ -12,7 +12,6 @@ public static class EndpointsMetas
     {
         api.MapGet("/metas", ObterVigente);
         api.MapPut("/metas", Registrar);
-        api.MapGet("/jejum", ObterJejum);
     }
 
     private static async Task<IResult> ObterVigente(ClaimsPrincipal principal, ServicoDia dia, string? data)
@@ -28,8 +27,6 @@ public static class EndpointsMetas
             return Erro.Invalido("O limite diário de carboidratos deve ficar entre 1 e 1000 g.");
         if (req.MetaProteinaDia is not (null or (>= 1 and <= 500)))
             return Erro.Invalido("A meta de proteínas deve ficar entre 1 e 500 g.");
-        if (req.JejumMaxMin is not (null or (>= 30 and <= 720)))
-            return Erro.Invalido("O tempo máximo sem comer deve ficar entre 30 minutos e 12 horas.");
 
         var refeicoes = req.Refeicoes ?? [];
         if (refeicoes.Count is < 1 or > Regras.MaxRefeicoesPorDia)
@@ -58,7 +55,6 @@ public static class EndpointsMetas
             VigenteDesde = hoje,
             LimiteCarboDia = req.LimiteCarboDia,
             MetaProteinaDia = req.MetaProteinaDia,
-            JejumMaxMin = req.JejumMaxMin,
             DivisaoPersonalizada = req.DivisaoPersonalizada,
             CriadaEm = DateTime.Now,
         };
@@ -79,35 +75,5 @@ public static class EndpointsMetas
         await db.SaveChangesAsync();
         await transacao.CommitAsync();
         return Results.Ok(plano.ParaDto());
-    }
-
-    private static async Task<IResult> ObterJejum(
-        ClaimsPrincipal principal, BancoDeDados db, ServicoDia servico, string? agora)
-    {
-        var momento = DateTime.TryParse(agora, System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.None, out var informado) ? informado : DateTime.Now;
-        var dia = DateOnly.FromDateTime(momento);
-        var usuarioId = principal.UsuarioId();
-
-        var plano = await servico.VigenteAsync(usuarioId, dia);
-        if (plano?.JejumMaxMin is not { } limite)
-            return Results.Ok(new JejumDto(EstadoJejum.SemLimite, 0, null, 0, null));
-
-        var inicio = dia.ToDateTime(TimeOnly.MinValue);
-        var registros = await db.Refeicoes.AsNoTracking()
-            .Where(r => r.UsuarioId == usuarioId && r.DataHora >= inicio && r.DataHora < inicio.AddDays(1) && r.DataHora <= momento)
-            .Select(r => new { r.DataHora, r.Refeicao })
-            .ToListAsync();
-
-        var metas = plano.Metas.OrderBy(m => m.Horario).ToList();
-        DateTime? ultima = registros.Count > 0 ? registros.Max(r => r.DataHora) : null;
-        // Registrar a última refeição do plano encerra a contagem: o resto do dia é descanso, não jejum.
-        var encerrado = metas.Count > 0 && registros.Any(r => Conversoes.MesmoNome(r.Refeicao, metas[^1].Nome));
-
-        var avaliacao = Regras.AvaliarJejum(
-            momento, limite, ultima, metas.Count > 0 ? metas[0].Horario : null, encerrado);
-        return Results.Ok(new JejumDto(
-            avaliacao.Estado, avaliacao.Minutos, limite, avaliacao.RestanteMin,
-            avaliacao.Estado == EstadoJejum.Excedido ? Textos.JejumExcedido : null));
     }
 }

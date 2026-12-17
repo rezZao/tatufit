@@ -46,8 +46,7 @@ export function ContaPagina() {
         <h2>{conta.nome}</h2>
         <p>{conta.email}</p>
         <p className="texto-apoio">
-          A sessão é encerrada após {conta.minutosSessao} minutos sem atividade. Com o site aberto, ela continua ativa
-          para acompanhar o tempo sem comer.
+          A sessão é encerrada após {conta.minutosSessao} minutos sem atividade.
         </p>
         <p>
           <Link className="botao botao-secundario" to="/relatorio">

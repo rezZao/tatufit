@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, mensagemDeErro, type PlanoAlimentarLido } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
-import { useJejum } from '../componentes/Jejum'
 import { useConta, useContaAtiva } from '../conta'
 import {
   arquivoParaBase64,
@@ -117,7 +116,6 @@ function LeituraPorIA({ resumo, aoLer }: {
     ? [
         ['limite de carboidratos', resumo.limiteCarboDia !== null],
         ['meta de proteínas', resumo.metaProteinaDia !== null],
-        ['tempo máximo sem comer', resumo.jejumMaxMin !== null],
         ['refeições', resumo.refeicoes.length > 0],
       ]
     : []
@@ -192,12 +190,10 @@ function LeituraPorIA({ resumo, aoLer }: {
 
 export function MetasPagina() {
   const [leitura, setLeitura] = useState<PlanoAlimentarLido | null>(null)
-  const { recarregar: atualizarJejum } = useJejum()
   const { recarregar: recarregarConta } = useConta()
   const { dados: atual, erro: erroCarga, carregando, recarregar } = useDados(() => api.metas(dataIso()), [])
   const [limite, setLimite] = useState('')
   const [proteina, setProteina] = useState('')
-  const [jejum, setJejum] = useState('')
   const [personalizada, setPersonalizada] = useState(false)
   const [refeicoes, setRefeicoes] = useState<RefeicaoForm[]>(() =>
     refeicoesIniciais.map((r) => ({ ...r, chave: proximaChave++ })),
@@ -210,7 +206,6 @@ export function MetasPagina() {
     if (!atual) return
     setLimite(String(atual.limiteCarboDia))
     setProteina(atual.metaProteinaDia === null ? '' : String(atual.metaProteinaDia))
-    setJejum(atual.jejumMaxMin === null ? '' : String(Math.round((atual.jejumMaxMin / 60) * 100) / 100))
     setPersonalizada(atual.divisaoPersonalizada)
     setRefeicoes(
       atual.refeicoes.map((r) => ({
@@ -227,7 +222,6 @@ export function MetasPagina() {
     setErro(null)
     if (leitura.limiteCarboDia !== null) setLimite(String(leitura.limiteCarboDia))
     if (leitura.metaProteinaDia !== null) setProteina(String(leitura.metaProteinaDia))
-    if (leitura.jejumMaxMin !== null) setJejum(String(Math.round((leitura.jejumMaxMin / 60) * 100) / 100))
     if (leitura.refeicoes.length > 0) {
       setPersonalizada(leitura.refeicoes.some((r) => r.limiteCarbo !== null))
       setRefeicoes(
@@ -268,9 +262,6 @@ export function MetasPagina() {
     if (limiteNumero === null) return setErro('Informe o limite diário de carboidratos.')
     if (proteina.trim() && lerNumero(proteina) === null) return setErro('Informe uma meta de proteínas válida.')
     if (somaPassa) return setErro('A soma das refeições ultrapassa o limite diário de carboidratos.')
-    const horasJejum = lerNumero(jejum)
-    if (jejum.trim() && (horasJejum === null || horasJejum < 0.5 || horasJejum > 12))
-      return setErro('O tempo máximo sem comer deve ficar entre 30 minutos e 12 horas.')
 
     setEnviando(true)
     setErro(null)
@@ -278,7 +269,6 @@ export function MetasPagina() {
       await api.salvarMetas({
         limiteCarboDia: limiteNumero,
         metaProteinaDia: lerNumero(proteina),
-        jejumMaxMin: jejum.trim() && horasJejum !== null ? Math.round(horasJejum * 60) : null,
         divisaoPersonalizada: personalizada,
         refeicoes: refeicoes.map((r) => ({
           nome: r.nome,
@@ -289,7 +279,7 @@ export function MetasPagina() {
       })
       setLeitura(null)
       setSalvo(true)
-      await Promise.all([recarregar(), recarregarConta(), atualizarJejum()])
+      await Promise.all([recarregar(), recarregarConta()])
     } catch (e) {
       setErro(mensagemDeErro(e))
     } finally {
@@ -320,10 +310,6 @@ export function MetasPagina() {
               opcional dica="A meta será dividida igualmente entre as refeições."
             />
           </div>
-          <CampoMeta
-            rotulo="Tempo máximo sem comer (horas)" valor={jejum} aoMudar={setJejum} minimo={0.5} maximo={12}
-            opcional dica="Use vírgula para frações de hora. Por exemplo, 3,5 equivale a 3 h 30 min."
-          />
         </section>
 
         <section className="cartao" aria-labelledby="titulo-refeicoes-form">

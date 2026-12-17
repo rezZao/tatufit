@@ -56,7 +56,7 @@ test('Etapa 1 com base descartável', async t => {
     for await (const parte of req) dados += parte
     pedidos.push(JSON.parse(dados))
     const texto = JSON.stringify({
-      limiteCarboDia: 140, metaProteinaDia: null, jejumMaxHoras: 3.5, observacao: null,
+      limiteCarboDia: 140, metaProteinaDia: null, observacao: null,
       refeicoes: [{ nome: ' Almoço ', horario: '25:30', limiteCarbo: 70 }],
     })
     res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -92,16 +92,14 @@ test('Etapa 1 com base descartável', async t => {
   const conta = { nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true }
   const dia = '2025-01-02'
   const metas = {
-    hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60, jejumMaxMin: 90,
+    hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60,
     refeicoes: [{ nome: 'Jantar', horario: '19:00' }, { nome: 'Café', horario: '07:00' }, { nome: 'Almoço', horario: '12:00' }],
   }
-  const jejum = hora => chamar('GET', '/jejum?agora=' + dia + 'T' + hora)
   await t.test('cadastro, consentimento obrigatório e sessão', async () => {
     await chamar('GET', '/conta', undefined, 401)
     await chamar('POST', '/conta/cadastro', { ...conta, consentimentoDadosSaude: false }, 400)
     await chamar('POST', '/conta/cadastro', conta)
     assert.equal((await chamar('GET', '/conta')).temPlanoAlimentar, false)
-    assert.equal((await jejum('09:00')).estado, 'SemLimite')
     assert.equal((await chamar('GET', '/dia?data=' + dia)).planoAlimentar, null)
   })
   await t.test('metas manuais, divisão, vigência e validações', async () => {
@@ -115,15 +113,12 @@ test('Etapa 1 com base descartável', async t => {
       refeicoes: metas.refeicoes.map(r => ({ ...r, limiteCarbo: 40 })) }, 400)
     await chamar('PUT', '/metas', { ...metas, refeicoes: [...metas.refeicoes, { nome: 'cafe', horario: '10:00' }] }, 400)
     assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
-    assert.equal((await jejum('08:30')).estado, 'Contando')
-    assert.equal((await jejum('08:31')).estado, 'Excedido')
   })
-  await t.test('porções, nutrientes, histórico, relatório e jejum após edição e exclusão', async () => {
+  await t.test('porções, nutrientes, histórico, relatório após edição e exclusão', async () => {
     const [arroz] = await chamar('GET', '/alimentos?busca=arroz%20branco')
     const refeicao = { dataHora: dia + 'T09:00', refeicao: 'Café', itens: [{ alimentoId: arroz.id, quantidadeG: 100 }] }
     const { registro } = await chamar('POST', '/refeicoes', refeicao)
     assert.equal(registro.totalCarbo, arroz.carboPor100g)
-    assert.equal((await jejum('09:10')).minutos, 10)
     const painel = await chamar('GET', '/dia?data=' + dia)
     assert.match(painel.avisoOrientacao, /nutricionista ou médico/)
     assert.ok(painel.refeicoes[1].exemplos.length > 0)
@@ -132,11 +127,11 @@ test('Etapa 1 com base descartável', async t => {
     const relatorio = await chamar('GET', '/relatorio' + periodo)
     assert.deepEqual(relatorio.dias, await chamar('GET', '/historico' + periodo))
     assert.deepEqual(relatorio.dias.map(d => d.carboLimite), [90, 101])
-    assert.doesNotMatch(JSON.stringify([relatorio, painel]), /glicemia|lembrete|prescricao|medicoes/i)
+    assert.doesNotMatch(JSON.stringify([relatorio, painel]), /glicemia|lembrete|prescricao|medicoes|jejum/i)
     await chamar('PUT', '/refeicoes/' + registro.id, { ...refeicao, refeicao: 'Jantar', dataHora: dia + 'T19:00' })
-    assert.equal((await jejum('20:00')).estado, 'Encerrado')
+    assert.equal((await chamar('GET', '/refeicoes/' + registro.id)).refeicao, 'Jantar')
     await chamar('DELETE', '/refeicoes/' + registro.id)
-    assert.equal((await jejum('20:00')).estado, 'Excedido')
+    await chamar('GET', '/refeicoes/' + registro.id, undefined, 404)
   })
   await t.test('documento, confirmação por envio, consentimento, cota de IA e revisão antes de salvar', async () => {
     const rota = '/ia/plano-alimentar'
@@ -148,10 +143,10 @@ test('Etapa 1 com base descartável', async t => {
     assert.equal(pedidos.length, 0)
     const resultado = await chamar('POST', rota, pdf)
     assert.equal(resultado.usosRestantes, 1)
-    assert.equal(resultado.leitura.jejumMaxMin, 210)
+    assert.ok(!('jejumMaxMin' in resultado.leitura))
     assert.equal(resultado.leitura.refeicoes[0].horario, null)
     assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
-    assert.doesNotMatch(JSON.stringify(pedidos[0]), /glicemia|insulina|diabetes|lembretes/i)
+    assert.doesNotMatch(JSON.stringify(pedidos[0]), /glicemia|insulina|diabetes|lembretes|jejum/i)
     assert.ok(pedidos[0].output_config.format.schema.properties.refeicoes)
     const jpeg = Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64')
     await chamar('POST', rota, { ...pdf, arquivoBase64: jpeg })
@@ -171,7 +166,7 @@ test('Etapa 1 com base descartável', async t => {
     await chamar('GET', '/conta', undefined, 401)
     await chamar('POST', '/conta/entrar', { email: conta.email, senha: conta.senha })
     assert.equal((await chamar('GET', '/conta')).email, conta.email)
-    for (const rota of ['/lembretes', '/prescricao']) await chamar('GET', rota, undefined, 404)
+    for (const rota of ['/lembretes', '/prescricao', '/jejum']) await chamar('GET', rota, undefined, 404)
     for (const rota of ['/glicemias', '/ia/prescricao']) await chamar('POST', rota, {}, 404)
     await chamar('POST', '/conta/excluir', { senha: conta.senha })
     await chamar('GET', '/conta', undefined, 401)

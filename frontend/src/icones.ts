@@ -21,7 +21,6 @@ import menuBook from '@material-symbols/svg-400/outlined/menu_book.svg?raw'
 import nutrition from '@material-symbols/svg-400/outlined/nutrition.svg?raw'
 import opacity from '@material-symbols/svg-400/outlined/opacity.svg?raw'
 import restaurant from '@material-symbols/svg-400/outlined/restaurant.svg?raw'
-import schedule from '@material-symbols/svg-400/outlined/schedule.svg?raw'
 import star from '@material-symbols/svg-400/outlined/star.svg?raw'
 import warning from '@material-symbols/svg-400/outlined/warning.svg?raw'
 
@@ -36,7 +35,6 @@ export const caminhos = {
   lixeira: caminho(deleteIcon),
   lapis: caminho(edit),
   estrela: caminho(star),
-  relogio: caminho(schedule),
   'seta-esq': caminho(chevronLeft),
   'seta-dir': caminho(chevronRight),
   'chevron-dir': caminho(chevronRight),

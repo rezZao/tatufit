@@ -5,8 +5,6 @@ namespace DoceControle.Api.Dominio;
 
 public record PorcaoExemplo(int AlimentoId, string Nome, string Porcao, double PorcaoG, double Carbo, double Proteina);
 
-public record AvaliacaoJejum(EstadoJejum Estado, int Minutos, int RestanteMin);
-
 // regras de cálculo da dieta: funções puras, sem banco e sem IA
 public static class Regras
 {
@@ -74,23 +72,6 @@ public static class Regras
         return null;
     }
 
-    // conta desde a última refeição de hoje (ou a primeira do plano) e para quando a última do plano é registrada
-    public static AvaliacaoJejum AvaliarJejum(
-        DateTime agora, int? limiteMin, DateTime? ultimaRefeicao, TimeOnly? primeiraMeta, bool planoEncerrado)
-    {
-        if (limiteMin is not > 0) return new(EstadoJejum.SemLimite, 0, 0);
-        if (planoEncerrado) return new(EstadoJejum.Encerrado, 0, 0);
-
-        var referencia = ultimaRefeicao
-                         ?? (primeiraMeta is { } hora ? DateOnly.FromDateTime(agora).ToDateTime(hora) : (DateTime?)null);
-        if (referencia is null || agora < referencia) return new(EstadoJejum.Aguardando, 0, 0);
-
-        var minutos = (int)Math.Floor((agora - referencia.Value).TotalMinutes);
-        var restante = limiteMin.Value - minutos;
-        // Exatamente no limite ainda está dentro do tempo definido.
-        return new(restante < 0 ? EstadoJejum.Excedido : EstadoJejum.Contando, minutos, restante);
-    }
-
     // confere o formato e o dígito verificador (EAN-8, UPC-A, EAN-13 e GTIN-14)
     public static bool CodigoDeBarrasValido(string? codigo)
     {
@@ -146,12 +127,9 @@ public static class Regras
     }
 }
 
-// RN15: aviso permanente de orientação e aviso opcional de tempo sem comer.
+// RN15: aviso permanente de orientação alimentar.
 public static class Textos
 {
     public const string NaoSubstituiOrientacao =
         "O DoceControle é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.";
-
-    public const string JejumExcedido =
-        "Você ultrapassou o tempo máximo sem comer que definiu nas metas da dieta.";
 }

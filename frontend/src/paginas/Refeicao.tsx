@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ErroApi, mensagemDeErro, type Alimento, type PropostaAlimento, type Sugestao } from '../api'
 import { lerCodigoDeBarras } from '../codigoDeBarras'
-import { useJejum } from '../componentes/Jejum'
 import { Aviso, Carregando, Icone, Selo } from '../componentes/Base'
 import { NovoAlimento } from '../componentes/NovoAlimento'
 import { useConta, useContaAtiva } from '../conta'
@@ -107,7 +106,6 @@ export function Refeicao() {
   const idEdicao = id ? Number(id) : null
   const [parametros] = useSearchParams()
   const navegar = useNavigate()
-  const { recarregar: atualizarJejum } = useJejum()
   const conta = useContaAtiva()
   const { recarregar: recarregarConta } = useConta()
 
@@ -336,7 +334,6 @@ export function Refeicao() {
     try {
       const resultado = idEdicao ? await api.atualizarRefeicao(idEdicao, envio) : await api.criarRefeicao(envio)
       const destino = dia === dataIso() ? '/' : `/?data=${dia}`
-      void atualizarJejum()
       navegar(destino, { state: { gravado: true, avisos: resultado.avisos } })
     } catch (e) {
       setErro(mensagemDeErro(e))

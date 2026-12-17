@@ -82,14 +82,6 @@ export function useDados<T>(carregar: () => Promise<T>, dependencias: unknown[])
   return { dados, erro, carregando, recarregar }
 }
 
-export function duracao(minutos: number): string {
-  const total = Math.max(0, Math.round(minutos))
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  if (h === 0) return `${m} min`
-  return m === 0 ? `${h} h` : `${h} h ${m} min`
-}
-
 export async function prepararFoto(arquivo: Blob, ladoMaximo = 1280): Promise<string> {
   const imagem = await createImageBitmap(arquivo)
   const escala = Math.min(1, ladoMaximo / Math.max(imagem.width, imagem.height))

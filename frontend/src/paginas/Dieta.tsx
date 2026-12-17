@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { dataIso, duracao, fmt, useDados } from '../util'
+import { dataIso, fmt, useDados } from '../util'
 
 const MAX_IDEIAS = 4
 
@@ -49,7 +49,6 @@ export function Dieta() {
             {dia.refeicoes.length} {dia.refeicoes.length === 1 ? 'refeição' : 'refeições'}
           </li>
           {planoAlimentar.metaProteinaDia !== null && <li>Proteínas: {fmt(planoAlimentar.metaProteinaDia)} g</li>}
-          {planoAlimentar.jejumMaxMin !== null && <li>Sem comer até {duracao(planoAlimentar.jejumMaxMin)}</li>}
           <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>
         </ul>
         <Link className="botao-texto" to="/metas">

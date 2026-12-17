@@ -3,8 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { api, mensagemDeErro, type Dia, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
 import { Anel, Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { useJejum } from '../componentes/Jejum'
-import { dataIso, dataLonga, duracao, fmt, gramas, horaDe, somarDias, useDados } from '../util'
+import { dataIso, dataLonga, fmt, gramas, horaDe, somarDias, useDados } from '../util'
 
 export function SeletorDeDia({ data, aoMudar }: { data: string; aoMudar: (data: string) => void }) {
   const hoje = dataIso()
@@ -191,61 +190,7 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
   )
 }
 
-function CartaoJejum() {
-  const { jejum, somLiberado, testarSom, notificacoes, pedirNotificacoes } = useJejum()
-  if (!jejum || (jejum.estado !== 'Contando' && jejum.estado !== 'Excedido')) return null
-
-  const passou = jejum.estado === 'Excedido'
-  const limite = jejum.limiteMin ?? 0
-  const texto = passou ? `Passou ${duracao(jejum.minutos - limite)} do máximo` : `Restam ${duracao(jejum.restanteMin)}`
-
-  return (
-    <section className={`cartao jejum${passou ? ' jejum-passou' : ''}`} aria-labelledby="titulo-jejum">
-      <div className="cartao-linha-topo">
-        <h2 id="titulo-jejum" className="cartao-titulo">
-          <Icone nome={passou ? 'alerta' : 'relogio'} /> Sem comer
-        </h2>
-        <p>
-          <strong>{duracao(jejum.minutos)}</strong> <span className="texto-apoio">de {duracao(limite)}</span>
-        </p>
-      </div>
-      <div
-        className="barra-tempo"
-        role="meter"
-        aria-label="Tempo sem comer"
-        aria-valuemin={0}
-        aria-valuemax={limite}
-        aria-valuenow={Math.min(jejum.minutos, limite)}
-        aria-valuetext={`${duracao(jejum.minutos)} de ${duracao(limite)}. ${texto}.`}
-      >
-        <div style={{ width: `${limite > 0 ? Math.min(100, (jejum.minutos / limite) * 100) : 0}%` }} />
-      </div>
-      <p className={passou ? 'jejum-texto-passou' : 'texto-apoio'}>{passou ? jejum.aviso : texto}</p>
-      <details className="ajuda">
-        <summary>Sobre os avisos</summary>
-        <p className="texto-apoio">
-          O aviso de tempo sem comer funciona enquanto o site está aberto.{' '}
-          {somLiberado ? (
-            <button className="botao-texto" onClick={testarSom}>
-              Testar o som
-            </button>
-          ) : (
-            'O som é liberado depois do seu primeiro toque na página.'
-          )}{' '}
-          {notificacoes === 'default' && (
-            <button className="botao-texto" onClick={() => void pedirNotificacoes()}>
-              Permitir notificações do navegador
-            </button>
-          )}
-          {notificacoes === 'denied' && 'As notificações do navegador estão bloqueadas; o aviso aparece só na página.'}
-        </p>
-      </details>
-    </section>
-  )
-}
-
 export function Painel() {
-  const { recarregar: atualizarJejum } = useJejum()
   const [parametros, setParametros] = useSearchParams()
   const local = useLocation()
   const hoje = dataIso()
@@ -255,7 +200,6 @@ export function Painel() {
 
   function atualizarRegistros() {
     void recarregar()
-    void atualizarJejum()
   }
 
   const mudarDia = (nova: string) => setParametros(nova === hoje ? {} : { data: nova })
@@ -299,8 +243,6 @@ export function Painel() {
           <Macros dia={dia} />
         </section>
       )}
-
-      {data === hoje && <CartaoJejum />}
 
       {dia.refeicoes.length > 0 && (
         <section aria-labelledby="titulo-refeicoes">

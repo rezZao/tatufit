@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { Aviso, Carregando } from '../componentes/Base'
-import { dataCurta, dataIso, duracao, fmt, gramas, useDados } from '../util'
+import { dataCurta, dataIso, fmt, gramas, useDados } from '../util'
 import { ResumoPeriodo, TabelaHistorico } from './Historico'
 
 export function RelatorioPagina() {
@@ -49,9 +49,6 @@ export function RelatorioPagina() {
                 <li>Limite diário de carboidratos: {gramas(r.planoAlimentarVigente.limiteCarboDia)}</li>
                 {r.planoAlimentarVigente.metaProteinaDia !== null && (
                   <li>Meta diária de proteínas: {gramas(r.planoAlimentarVigente.metaProteinaDia)}</li>
-                )}
-                {r.planoAlimentarVigente.jejumMaxMin !== null && (
-                  <li>Tempo máximo sem comer: {duracao(r.planoAlimentarVigente.jejumMaxMin)}</li>
                 )}
                 <li>
                   Refeições:{' '}

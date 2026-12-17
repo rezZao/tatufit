@@ -34,7 +34,6 @@ export interface PlanoAlimentar {
   vigenteDesde: string
   limiteCarboDia: number
   metaProteinaDia: number | null
-  jejumMaxMin: number | null
   divisaoPersonalizada: boolean
   refeicoes: Meta[]
 }
@@ -42,7 +41,6 @@ export interface PlanoAlimentar {
 export interface PlanoAlimentarEnvio {
   limiteCarboDia: number
   metaProteinaDia: number | null
-  jejumMaxMin: number | null
   divisaoPersonalizada: boolean
   refeicoes: { nome: string; horario: string; limiteCarbo: number | null }[]
   hoje: string
@@ -97,19 +95,8 @@ export interface ResultadoCodigoBarras {
 export interface PlanoAlimentarLido {
   limiteCarboDia: number | null
   metaProteinaDia: number | null
-  jejumMaxMin: number | null
   refeicoes: { nome: string; horario: string | null; limiteCarbo: number | null }[]
   observacao: string | null
-}
-
-export type EstadoJejum = 'SemLimite' | 'Aguardando' | 'Contando' | 'Excedido' | 'Encerrado'
-
-export interface Jejum {
-  estado: EstadoJejum
-  minutos: number
-  limiteMin: number | null
-  restanteMin: number
-  aviso: string | null
 }
 
 export interface ItemRegistro {
@@ -294,7 +281,6 @@ export const api = {
   excluirAlimento: (id: number) => chamar<void>('DELETE', `/alimentos/${id}`),
   buscarCodigo: (codigo: string) =>
     chamar<ResultadoCodigoBarras>('GET', `/alimentos/codigo/${encodeURIComponent(codigo)}`),
-  jejum: (agora: string) => chamar<Jejum>('GET', '/jejum' + q({ agora })),
 
   dia: (data: string) => chamar<Dia>('GET', '/dia' + q({ data })),
   historico: (ate: string, dias: number) => chamar<DiaHistorico[]>('GET', '/historico' + q({ ate, dias })),

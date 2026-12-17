@@ -26,14 +26,13 @@ public record ContaDto(
 // Metas da dieta
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);
 public record PlanoAlimentarReq(
-    double LimiteCarboDia, double? MetaProteinaDia, int? JejumMaxMin,
+    double LimiteCarboDia, double? MetaProteinaDia,
     bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje);
 public record MetaDto(string Nome, string Horario, double LimiteCarbo, double? MetaProteina);
 public record PlanoAlimentarDto(
     int Id, string VigenteDesde, double LimiteCarboDia,
-    double? MetaProteinaDia, int? JejumMaxMin, bool DivisaoPersonalizada, List<MetaDto> Refeicoes);
+    double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes);
 
-public record JejumDto(EstadoJejum Estado, int Minutos, int? LimiteMin, int RestanteMin, string? Aviso);
 
 // Alimentos
 public record AlimentoDto(

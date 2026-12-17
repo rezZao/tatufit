@@ -30,7 +30,7 @@ public static class Conversoes
 
     public static PlanoAlimentarDto ParaDto(this PlanoAlimentar p) => new(
         p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia,
-        p.MetaProteinaDia, p.JejumMaxMin, p.DivisaoPersonalizada,
+        p.MetaProteinaDia, p.DivisaoPersonalizada,
         p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto()).ToList());
 
     public static RegistroRefeicaoDto ParaDto(this RegistroRefeicao r) => new(
