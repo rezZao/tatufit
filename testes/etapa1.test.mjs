@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -283,8 +283,23 @@ test('TatuFit com base descartável', async t => {
   await t.test('fichas, retomada de séries, acesso por conta e conclusão única', async () => {
     const ler = () => chamar('GET', '/fichas')
     const catalogo = (await ler()).exercicios
-    assert.equal(new Set(catalogo.map(e => e.codigo)).size, 16)
-    assert.ok(catalogo.every(e => /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
+    assert.equal(new Set(catalogo.map(e => e.codigo)).size, 304)
+    assert.equal(catalogo.filter(e => e.video).length, 16)
+    assert.ok(catalogo.every(e => e.video === null || /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
+    for (const ex of catalogo) {
+      assert.match(ex.codigo, /^[a-z0-9-]+$/)
+      assert.ok(ex.nome && ex.grupo && ex.equipamento && ex.busca)
+      const arquivos = await Promise.all(['inicio', 'fim'].map(async pose => {
+        const webp = await readFile(new URL('../frontend/public/exercicios/' + ex.codigo + '-' + pose + '.webp', import.meta.url))
+        assert.equal(webp.toString('ascii', 8, 12), 'WEBP')
+        return webp
+      }))
+      assert.ok(!arquivos[0].equals(arquivos[1]), ex.codigo)
+    }
+    const legPress = { codigo: 'leg-press-45', series: 1, repeticoes: 12 }
+    const nova = await chamar('POST', '/fichas', { nome: 'Com máquina', exercicios: [legPress] })
+    assert.equal(nova.plano.exercicios[0].codigo, legPress.codigo)
+    await chamar('DELETE', '/fichas/' + nova.id, undefined, 204)
     const movimento = { codigo: 'supino', series: 3, repeticoes: 10, cargaKg: 12 }
     const plano = { nome: 'Treino A', exercicios: [movimento] }
     for (const invalido of [{ series: 0 }, { repeticoes: 0 }, { cargaKg: -1 }, { codigo: 'desconhecido' }])

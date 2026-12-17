@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace DoceControle.Api.Dominio;
 
-public record Exercicio(string Codigo, string Nome, string Grupo, string Equipamento, string Video);
 public record Movimento(string Codigo, int Series, int Repeticoes, double? CargaKg);
 public record SerieFeita(string Codigo, int Numero, int Repeticoes, double? CargaKg);
 public record Execucao(string Nome, List<SerieFeita> Series);
@@ -31,25 +30,8 @@ public class SessaoTreino
 
 public static class Biblioteca
 {
-    public static readonly Exercicio[] Exercicios =
-    [
-        new("agachamento", "Agachamento livre", "Pernas", "Peso corporal", "iD2M2PPTzto"),
-        new("supino", "Supino reto com halteres", "Peito", "Halteres e banco", "fbupGf-T4KM"),
-        new("remada", "Remada unilateral", "Costas", "Halter e banco", "1jVhayykw_4"),
-        new("lateral", "Elevação lateral", "Ombros", "Halteres", "ewU_guoThdo"),
-        new("rosca", "Rosca direta", "Bíceps", "Halteres", "u4PIzfhxLts"),
-        new("corda", "Tríceps na corda", "Tríceps", "Polia alta", "iVRwRt3CHwo"),
-        new("ponte", "Ponte de glúteos", "Glúteos", "Peso corporal", "Luvxb1b_Thw"),
-        new("bicicleta", "Abdominal bicicleta", "Abdômen", "Peso corporal", "ZQdFeVgOlKg"),
-        new("puxada", "Puxada frontal", "Costas", "Polia alta", "yzlQK3s-a_Y"),
-        new("flexao", "Flexão de braços", "Peito", "Peso corporal", "lkvSelJ0tQ8"),
-        new("desenvolvimento", "Desenvolvimento sentado", "Ombros", "Halteres e banco", "JWlDz1qaMr0"),
-        new("avanco", "Avanço", "Pernas", "Peso corporal", "1p6q08JWevE"),
-        new("extensora", "Cadeira extensora", "Pernas", "Máquina", "YD_C9XJY5S8"),
-        new("sumo", "Agachamento sumô", "Glúteos", "Halter", "zDoaba5FO1o"),
-        new("panturrilha", "Elevação de panturrilhas", "Pernas", "Peso corporal", "cklp_Xh5V8M"),
-        new("martelo", "Rosca martelo", "Bíceps", "Halteres", "BZ8iJaL4hN0"),
-    ];
+    public static readonly Exercicio[] Exercicios = CatalogoExercicios.Todos;
+    private static readonly HashSet<string> Codigos = Exercicios.Select(e => e.Codigo).ToHashSet();
 
     private static bool ValoresValidos(int repeticoes, double? carga) =>
         repeticoes is >= 1 and <= 999 && carga is null or >= 0 and <= 2000;
@@ -57,7 +39,7 @@ public static class Biblioteca
     public static bool FichaValida(PlanoTreino plano) =>
         plano.Nome?.Trim().Length is >= 1 and <= 60 &&
         plano.Exercicios is { Count: > 0 } itens && itens.Count <= Exercicios.Length &&
-        itens.All(m => m is not null && Exercicios.Any(e => e.Codigo == m.Codigo)
+        itens.All(m => m is not null && Codigos.Contains(m.Codigo)
             && m.Series is >= 1 and <= 20 && ValoresValidos(m.Repeticoes, m.CargaKg))
         && itens.DistinctBy(m => m.Codigo).Count() == itens.Count;
 
