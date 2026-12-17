@@ -14,9 +14,9 @@ public record Erro(string Mensagem, string? Codigo = null)
 }
 
 // Conta
-public record CadastroReq(string? Nome, string? Email, string? Senha, bool ConsentimentoDadosSaude, bool ConsentimentoIA);
+public record CadastroReq(string? Nome, string? Email, string? Senha, bool ConsentimentoDadosSaude, bool ConsentimentoIA, string? ProvedorIA);
 public record EntrarReq(string? Email, string? Senha);
-public record ConsentimentoIAReq(bool Consentir);
+public record ConsentimentoIAReq(bool Consentir, string? ProvedorIA);
 public record ExcluirContaReq(string? Senha);
 public record IaEstadoDto(bool Configurada, bool Consentida, int? LimiteDiario, int UsosHoje, bool FotoLiberada);
 public record ContaDto(

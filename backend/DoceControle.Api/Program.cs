@@ -14,10 +14,9 @@ using Microsoft.EntityFrameworkCore;
 // o programa pode ser aberto de qualquer pasta; fora do desenvolvimento usa a pasta do executável
 var emDesenvolvimento = string.Equals(
     Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase);
-var ativarIA = args.Contains("--ativar-ia");
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
-    Args = args.Where(a => a != "--ativar-ia").ToArray(),
+    Args = args,
     ContentRootPath = emDesenvolvimento ? null : AppContext.BaseDirectory,
 });
 var config = builder.Configuration;
@@ -31,20 +30,6 @@ var pastaDoUsuario = Path.Combine(pastaBase, "dieta");
 // fase de teste: só neste computador, em HTTP no localhost (fora dele precisa de HTTPS)
 var hospedagemLocal = config.GetValue("Hospedagem:Local", true);
 var abrirNavegador = config.GetValue("Hospedagem:AbrirNavegador", !emDesenvolvimento);
-
-if (ativarIA)
-{
-    // O iniciador interativo usa apenas localhost e a API oficial da Anthropic.
-    hospedagemLocal = true;
-    abrirNavegador = false;
-    Environment.SetEnvironmentVariable("ANTHROPIC_BASE_URL", null);
-    Environment.SetEnvironmentVariable("ANTHROPIC_AUTH_TOKEN", null);
-    if (!await AtivacaoLocal.PrepararAsync(config["IA:Modelo"] ?? "claude-opus-5-5"))
-    {
-        Environment.ExitCode = 1;
-        return;
-    }
-}
 
 // o banco fica na pasta do usuário tanto no .exe quanto no dotnet run
 Directory.CreateDirectory(pastaDoUsuario);
@@ -63,7 +48,7 @@ builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(pastaDoUsuario, "chaves")));
 
 // sem endereço definido, usa a primeira porta livre a partir da 5187
-if (ativarIA || string.IsNullOrWhiteSpace(config["urls"]))
+if (string.IsNullOrWhiteSpace(config["urls"]))
     builder.WebHost.UseUrls($"http://localhost:{PortaLivre(5187)}");
 
 builder.Services.AddDbContext<BancoDeDados>(o => o.UseSqlite(textoConexao));
@@ -73,9 +58,25 @@ builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>
 builder.Services.AddSingleton<IProvedorPagamento, ProvedorPagamentoSimulado>();
 
 // sem chave, a IA fica desativada e o registro manual continua funcionando
-var temChaveIA = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("IA__ChaveApi")) ||
-                 !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
-if (temChaveIA) builder.Services.AddSingleton<IServicoIA, ServicoIAClaude>();
+var chaveGroq = Environment.GetEnvironmentVariable("GROQ_API_KEY")?.Trim();
+var temChaveIA = !string.IsNullOrWhiteSpace(chaveGroq);
+if (temChaveIA)
+{
+    var destino = new Uri("https://api.groq.com/openai/v1/");
+    // Testes de integração usam somente loopback e uma credencial fictícia.
+    if (emDesenvolvimento && config["IA:Simulador"] is { } url)
+    {
+        destino = new Uri(url);
+        if (!destino.IsLoopback || destino.Scheme != "http" || !Guid.TryParse(chaveGroq, out _))
+            throw new InvalidOperationException("O simulador exige um servidor local e dados fictícios.");
+    }
+    builder.Services.AddHttpClient<IServicoIA, ServicoIAGroq>(cliente =>
+    {
+        cliente.BaseAddress = destino;
+        cliente.Timeout = TimeSpan.FromSeconds(config.GetValue("IA:TempoLimiteSegundos", 30));
+        cliente.DefaultRequestHeaders.Authorization = new("Bearer", chaveGroq);
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+}
 else builder.Services.AddSingleton<IServicoIA, ServicoIANaoConfigurado>();
 
 builder.Services.AddHttpClient<IConsultaCodigoBarras, ConsultaOpenFoodFacts>(cliente =>
@@ -164,7 +165,7 @@ app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var endereco = app.Urls.FirstOrDefault() ?? "http://localhost:5187";
-    if (!emDesenvolvimento || ativarIA || config.GetValue<bool>("Hospedagem:MostrarEndereco"))
+    if (!emDesenvolvimento || config.GetValue<bool>("Hospedagem:MostrarEndereco"))
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine();
@@ -172,7 +173,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
         Console.WriteLine($"  Endereço: {endereco}");
         Console.WriteLine($"  Seus dados ficam em: {pastaDoUsuario}");
         Console.WriteLine(temChaveIA
-            ? "  IA: ativada."
+            ? "  IA: GroqCloud configurada."
             : "  IA: desativada (sem chave). O registro manual funciona normalmente.");
         Console.WriteLine();
         Console.WriteLine("  Para encerrar, feche esta janela.");

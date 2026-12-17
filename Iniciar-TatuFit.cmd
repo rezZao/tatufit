@@ -10,9 +10,7 @@ set "Hospedagem__AbrirNavegador=false"
 set "ASPNETCORE_URLS="
 set "DOTNET_URLS="
 set "URLS="
-set "ativar="
-if /i "%~1"=="--ativar-ia" set "ativar=--ativar-ia"
-dotnet bin\Debug\net10.0\DoceControle.dll %ativar%
+dotnet bin\Debug\net10.0\DoceControle.dll
 if errorlevel 1 pause
 exit /b
 

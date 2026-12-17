@@ -36,7 +36,7 @@ public static class EndpointsIA
         if (!ia.Configurada)
             return (null, Erro.Status(503, "A IA ainda não foi configurada neste servidor. Você pode registrar manualmente.", "ia_nao_configurada"));
 
-        if (usuario.ConsentimentoIAEm is null)
+        if (usuario.ConsentimentoGroqEm is null)
             return (null, Erro.Status(403, "Ative o consentimento para o uso da IA na sua conta.", "sem_consentimento_ia"));
 
         if (exigePremium && usuario.Plano != Plano.Premium)
@@ -255,20 +255,16 @@ public static class EndpointsIA
         if (!req.ConfirmaEnvio)
             return Erro.Invalido("Confirme que concorda com o envio deste documento à IA.", "sem_confirmacao_envio");
 
-        byte[] arquivo;
-        bool pdf;
-        try
+        if (req.PaginasBase64 is not { Count: >= 1 and <= 3 } paginas)
+            return Erro.Invalido("Envie de uma a três páginas do plano.");
+        var imagens = new List<byte[]>();
+        var tamanho = 0;
+        foreach (var pagina in paginas)
         {
-            var bytes = Convert.FromBase64String(req.ArquivoBase64 ?? "");
-            if (bytes.Length is 0 or > MaxBytesFoto)
-                return Erro.Invalido("O arquivo está vazio ou é grande demais (o limite é de 4 MB).");
-
-            pdf = bytes.Length > 4 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46; // "%PDF"
-            arquivo = pdf ? bytes : LimpadorDeFoto.RemoverMetadados(bytes);
-        }
-        catch (Exception ex) when (ex is FormatException or InvalidDataException)
-        {
-            return Erro.Invalido("Não foi possível ler o arquivo. Envie uma foto (JPEG) ou um PDF.");
+            if (!TentarLerFoto(pagina, out var foto, out var erro)) return erro!;
+            tamanho += foto.Length;
+            if (tamanho > MaxBytesFoto) return Erro.Invalido("As imagens do plano devem somar até 4 MB.");
+            imagens.Add(foto);
         }
 
         var (autorizacao, negado) = await AutorizarAsync(principal, db, ia, config, exigePremium: false, ct);
@@ -277,7 +273,7 @@ public static class EndpointsIA
         PlanoAlimentarLido lida;
         try
         {
-            lida = await ia.LerPlanoAlimentarAsync(arquivo, pdf, ct);
+            lida = await ia.LerPlanoAlimentarAsync(imagens, ct);
         }
         catch (IAIndisponivelException ex)
         {
@@ -289,4 +285,4 @@ public static class EndpointsIA
     }
 }
 
-public record LerPlanoAlimentarReq(string? ArquivoBase64, bool ConfirmaEnvio);
+public record LerPlanoAlimentarReq(List<string>? PaginasBase64, bool ConfirmaEnvio);

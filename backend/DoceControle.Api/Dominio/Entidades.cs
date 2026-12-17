@@ -17,7 +17,7 @@ public class Usuario
 
     public DateTime ConsentimentoEm { get; set; }
 
-    public DateTime? ConsentimentoIAEm { get; set; }
+    public DateTime? ConsentimentoGroqEm { get; set; }
 
     public Plano Plano { get; set; } = Plano.Gratuito;
 

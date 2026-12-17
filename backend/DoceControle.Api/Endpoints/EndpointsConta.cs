@@ -67,13 +67,15 @@ public static class EndpointsConta
         if (await db.Usuarios.AnyAsync(u => u.Email == email))
             return Erro.Status(409, "Já existe uma conta com este e-mail.", "email_em_uso");
 
+        if (req.ConsentimentoIA && req.ProvedorIA != "Groq")
+            return Erro.Invalido("Atualize a página e confira o consentimento da GroqCloud.");
         var agora = DateTime.Now;
         var usuario = new Usuario
         {
             Nome = nome,
             Email = email,
             ConsentimentoEm = agora,
-            ConsentimentoIAEm = req.ConsentimentoIA ? agora : null,
+            ConsentimentoGroqEm = req.ConsentimentoIA ? agora : null,
             CriadoEm = agora,
         };
         usuario.SenhaHash = hasher.HashPassword(usuario, senha);
@@ -121,7 +123,7 @@ public static class EndpointsConta
             usuario.Nome, usuario.Email, usuario.Plano, usuario.ConsentimentoEm,
             await db.PlanosAlimentares.AnyAsync(p => p.UsuarioId == id),
             new IaEstadoDto(
-                ia.Configurada, usuario.ConsentimentoIAEm is not null,
+                ia.Configurada, usuario.ConsentimentoGroqEm is not null,
                 Sessao.LimiteDiarioIA(config, usuario.Plano), usos,
                 usuario.Plano == Plano.Premium),
             pagamento.Simulado,
@@ -132,7 +134,9 @@ public static class EndpointsConta
         ConsentimentoIAReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuario = await db.Usuarios.FirstAsync(u => u.Id == principal.UsuarioId());
-        usuario.ConsentimentoIAEm = req.Consentir ? usuario.ConsentimentoIAEm ?? DateTime.Now : null;
+        if (req.Consentir && req.ProvedorIA != "Groq")
+            return Erro.Invalido("Atualize a página e confira o consentimento da GroqCloud.");
+        usuario.ConsentimentoGroqEm = req.Consentir ? usuario.ConsentimentoGroqEm ?? DateTime.Now : null;
 
         if (!req.Consentir)
         {

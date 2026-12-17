@@ -1,4 +1,4 @@
-// Teste local com o SQLite real e um substituto HTTP da Anthropic. Execute após dotnet build.
+// Teste local com o SQLite real e um substituto HTTP da GroqCloud. Execute após dotnet build.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -27,7 +27,7 @@ async function iniciarApi(pasta, provedor) {
       ...process.env, ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: url,
       Hospedagem__Local: 'true', Hospedagem__AbrirNavegador: 'false',
       Dados__Pasta: pasta, ConnectionStrings__Padrao: '',
-      CodigoBarras__UrlBase: provedor + '/', ANTHROPIC_BASE_URL: provedor, ANTHROPIC_API_KEY: '', IA__ChaveApi: randomUUID(),
+      CodigoBarras__UrlBase: provedor + '/', IA__Simulador: provedor + '/openai/v1/', GROQ_API_KEY: randomUUID(),
       IA__LimiteDiarioGratuito: '2', IA__TempoLimiteSegundos: '5',
     },
   })
@@ -59,8 +59,19 @@ test('TatuFit com base descartável', async t => {
     }
     let dados = ''
     for await (const parte of req) dados += parte
-    pedidos.push(JSON.parse(dados))
-    const campos = pedidos.at(-1).output_config.format.schema.properties
+    assert.equal(req.url, '/openai/v1/chat/completions')
+    assert.match(req.headers.authorization ?? '', /^Bearer [0-9a-f-]{36}$/)
+    const pedido = JSON.parse(dados)
+    assert.equal(pedido.model, 'qwen/qwen3.8-27b')
+    assert.equal(pedido.response_format.json_schema.strict, true)
+    assert.equal(pedido.reasoning_effort, 'none')
+    if (pedido.messages[1].content[0].text === 'simular limite') {
+      res.writeHead(429)
+      res.end('detalhe privado')
+      return
+    }
+    pedidos.push(pedido)
+    const campos = pedidos.at(-1).response_format.json_schema.schema.properties
     const texto = JSON.stringify(campos.itens ? {
       itens: [{ descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 }],
     } : campos.caloriasPor100g ? {
@@ -72,9 +83,7 @@ test('TatuFit com base descartável', async t => {
     })
     res.writeHead(200, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({
-      id: 'msg_teste', type: 'message', role: 'assistant', model: 'claude-opus-5-5',
-      content: [{ type: 'text', text: texto }], stop_reason: 'end_turn', stop_sequence: null,
-      usage: { input_tokens: 20, output_tokens: 50 },
+      choices: [{ message: { role: 'assistant', content: texto }, finish_reason: 'stop' }],
     }))
   })
   let api
@@ -170,11 +179,15 @@ test('TatuFit com base descartável', async t => {
   })
   await t.test('documento, confirmação por envio, consentimento, cota de IA e revisão antes de salvar', async () => {
     const rota = '/ia/plano-alimentar'
-    const pdf = { arquivoBase64: Buffer.from('%PDF-1.4\nTeste local').toString('base64'), confirmaEnvio: true }
+    const jpeg = Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64')
+    const pdf = { paginasBase64: [jpeg, jpeg], confirmaEnvio: true }
+    await chamar('PUT', '/conta/consentimento-ia', { consentir: true }, 400)
     await chamar('POST', rota, pdf, 403)
-    await chamar('PUT', '/conta/consentimento-ia', { consentir: true })
+    await chamar('PUT', '/conta/consentimento-ia', { consentir: true, provedorIA: 'Groq' })
     await chamar('POST', rota, { ...pdf, confirmaEnvio: false }, 400)
-    await chamar('POST', rota, { ...pdf, arquivoBase64: 'invalido' }, 400)
+    await chamar('POST', rota, { ...pdf, paginasBase64: ['invalido'] }, 400)
+    await chamar('POST', rota, { ...pdf, paginasBase64: Array(4).fill(jpeg) }, 400)
+    await chamar('POST', rota, { ...pdf, paginasBase64: [Buffer.from('%PDF-1.4').toString('base64')] }, 400)
     assert.equal(pedidos.length, 0)
     const resultado = await chamar('POST', rota, pdf)
     assert.equal(resultado.leitura.metaCaloriasDia, 2200)
@@ -183,9 +196,11 @@ test('TatuFit com base descartável', async t => {
     assert.equal(resultado.leitura.refeicoes[0].horario, null)
     assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
     assert.doesNotMatch(JSON.stringify(pedidos[0]), /glicemia|insulina|diabetes|lembretes|jejum/i)
-    assert.ok(pedidos[0].output_config.format.schema.properties.refeicoes)
-    const jpeg = Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64')
-    await chamar('POST', rota, { ...pdf, arquivoBase64: jpeg })
+    assert.ok(pedidos[0].response_format.json_schema.schema.properties.refeicoes)
+    const partes = pedidos[0].messages[1].content
+    assert.equal(partes.length, 3)
+    assert.ok(partes.slice(1).every(p => p.image_url.url === 'data:image/jpeg;base64,' + jpeg))
+    await chamar('POST', rota, { ...pdf, paginasBase64: [jpeg] })
     await chamar('POST', rota, pdf, 429)
     assert.equal(pedidos.length, 2)
     await chamar('PUT', '/conta/consentimento-ia', { consentir: false })
@@ -198,7 +213,10 @@ test('TatuFit com base descartável', async t => {
       await chamar('POST', '/conta/cadastro', { ...conta, email: 'texto@example.org' })
       const texto = { descricao: '100 g de arroz' }
       await chamar('POST', '/ia/sugestoes/texto', texto, 403)
-      await chamar('PUT', '/conta/consentimento-ia', { consentir: true })
+      await chamar('PUT', '/conta/consentimento-ia', { consentir: true, provedorIA: 'Groq' })
+      const falha = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'simular limite' }, 503)
+      assert.doesNotMatch(JSON.stringify(falha), /detalhe privado/)
+      assert.equal((await chamar('GET', '/conta')).ia.usosHoje, 0)
       const sugestao = await chamar('POST', '/ia/sugestoes/texto', texto)
       assert.equal(sugestao.itens[0].alimento.nome, 'Arroz branco cozido')
       assert.equal(sugestao.itens[0].quantidadeG, 100)
@@ -209,6 +227,12 @@ test('TatuFit com base descartável', async t => {
       assert.equal(alimento.usosRestantes, 0)
       await chamar('POST', '/ia/alimentos/texto', texto, 429)
       assert.equal(pedidos.length, 4)
+      const foto = { imagemBase64: Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64') }
+      await chamar('POST', '/ia/sugestoes/foto', foto, 403)
+      await chamar('POST', '/assinatura/assinar')
+      assert.equal((await chamar('POST', '/ia/sugestoes/foto', foto)).itens[0].quantidadeG, 100)
+      assert.equal((await chamar('POST', '/ia/alimentos/foto', foto)).proposta.nome, 'Teste')
+      assert.equal(pedidos.length, 6)
     } finally {
       cookie = original
     }

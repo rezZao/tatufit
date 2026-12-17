@@ -54,7 +54,7 @@ ONDE FICAM OS DADOS
   Em %LOCALAPPDATA%\DoceControle\dieta por padrão. O arquivo do banco é dieta.db.
 
 COMO ATIVAR A IA (opcional)
-  Defina IA__ChaveApi ou ANTHROPIC_API_KEY no ambiente antes de iniciar o programa.
+  Defina GROQ_API_KEY no ambiente antes de iniciar o programa.
   Nunca compartilhe a chave. Sem ela, o registro manual continua disponível.
 
 LIMITES DESTA VERSÃO

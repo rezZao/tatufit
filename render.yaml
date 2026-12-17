@@ -8,5 +8,5 @@ services:
     healthCheckPath: /saude
     envVars:
       # chave da IA (opcional): sem ela, o registro manual funciona e a IA fica desativada
-      - key: IA__ChaveApi
+      - key: GROQ_API_KEY
         sync: false

@@ -26,7 +26,7 @@ public interface IServicoIA
 
     Task<AlimentoEstimado> EstimarAlimentoPorFotoAsync(byte[] jpegSemMetadados, string? descricao, CancellationToken ct);
 
-    Task<PlanoAlimentarLido> LerPlanoAlimentarAsync(byte[] arquivo, bool pdf, CancellationToken ct);
+    Task<PlanoAlimentarLido> LerPlanoAlimentarAsync(IReadOnlyList<byte[]> paginas, CancellationToken ct);
 }
 
 public class ServicoIANaoConfigurado : IServicoIA
@@ -47,5 +47,5 @@ public class ServicoIANaoConfigurado : IServicoIA
     public Task<AlimentoEstimado> EstimarAlimentoPorFotoAsync(byte[] j, string? d, CancellationToken ct) =>
         throw Erro();
 
-    public Task<PlanoAlimentarLido> LerPlanoAlimentarAsync(byte[] a, bool pdf, CancellationToken ct) => throw Erro();
+    public Task<PlanoAlimentarLido> LerPlanoAlimentarAsync(IReadOnlyList<byte[]> paginas, CancellationToken ct) => throw Erro();
 }

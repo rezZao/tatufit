@@ -69,6 +69,9 @@ public static class CargaInicial
     private static async Task AtualizarEsquemaAsync(BancoDeDados db)
     {
         await using var transacao = await db.Database.BeginTransactionAsync();
+        // Um aceite antigo não autoriza o envio para um provedor diferente.
+        if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Usuarios') WHERE name='ConsentimentoGroqEm'").AnyAsync())
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Usuarios ADD COLUMN ConsentimentoGroqEm TEXT");
         if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('PlanosAlimentares') WHERE name='MetaCaloriasDia'").AnyAsync())
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE PlanosAlimentares ADD COLUMN MetaCaloriasDia REAL");
         if (!await db.Database.SqlQueryRaw<int>("SELECT 1 AS Value FROM pragma_table_info('Alimentos') WHERE name='CaloriasInformadas'").AnyAsync())
