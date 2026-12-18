@@ -339,6 +339,11 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       await chamar('POST', '/refeicoes', refeicaoIA(primeira.id, 80), 400)
       const gravada = await chamar('POST', '/refeicoes', refeicaoIA(segunda.id, 80))
       assert.equal(gravada.registro.itens[1].carbo, 26.1)
+      // Confirmada, a sugestão é apagada (prazo de guarda). A refeição segue marcada como da IA e pode ser editada.
+      assert.deepEqual((await chamar('GET', '/conta/exportar')).sugestoesIA, [])
+      await chamar('POST', '/refeicoes', refeicaoIA(segunda.id, 80), 400)
+      const editadaIA = await chamar('PUT', '/refeicoes/' + gravada.registro.id, refeicaoIA(null, 90))
+      assert.deepEqual(editadaIA.registro.itens.map(i => i.daIA), [true, true])
       assert.equal((await chamar('POST', '/ia/alimentos/foto', foto)).proposta.nome, 'Teste')
       assert.equal(pedidos.length, 7)
     } finally {

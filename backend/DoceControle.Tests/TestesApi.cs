@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json.Nodes;
+using DoceControle.Api.Dados;
+using DoceControle.Api.Dominio;
+using DoceControle.Api.Servicos;
 using MongoDB.Driver;
 
 // Fluxo principal pela API real com MongoDB, sem IA. Usa um banco descartável apagado ao final.
@@ -143,6 +146,7 @@ public static class TestesApi
                 "Sessão vira um único registro no diário");
 
             await ConferirContaAsync(http, cookies, url, conexao, nome, conferir);
+            await ConferirLimpezaAsync(conexao, nome, conferir);
         }
 
         // As chaves do login ficam no banco: a sessão continua depois de reiniciar a API.
@@ -255,6 +259,30 @@ public static class TestesApi
             conferir(saiu.IsSuccessStatusCode && la.StatusCode == HttpStatusCode.Unauthorized && entrou.IsSuccessStatusCode && aqui.IsSuccessStatusCode,
                 "Sair encerra o login em todos os aparelhos");
         }
+    }
+
+    // Prazo de guarda: somem os contadores da IA com mais de 30 dias e as sugestões confirmadas. O que sobra sai na exclusão.
+    private static async Task ConferirLimpezaAsync(string conexao, string banco, Action<bool, string> conferir)
+    {
+        var db = BancoDeDados.Conectar(conexao, banco);
+        var usuario = await db.Usuarios.Find(FilterDefinition<Usuario>.Empty).FirstAsync();
+        var hoje = DateOnly.FromDateTime(DateTime.Now);
+        await db.UsosIA.InsertManyAsync([
+            new UsoIA { UsuarioId = usuario.Id, Data = hoje.AddDays(-31), Quantidade = 2 },
+            new UsoIA { UsuarioId = usuario.Id, Data = hoje.AddDays(-30), Quantidade = 1 },
+        ]);
+        await db.SugestoesIA.InsertManyAsync([
+            new SugestaoIA { Id = 9001, UsuarioId = usuario.Id, Confirmada = true, CriadaEm = DateTime.Now.AddDays(-2) },
+            new SugestaoIA { Id = 9002, UsuarioId = usuario.Id, Confirmada = false, CriadaEm = DateTime.Now },
+        ]);
+
+        var (contadores, sugestoes) = await LimpezaDados.ExecutarAsync(db, hoje);
+        var usos = await db.UsosIA.Find(x => x.UsuarioId == usuario.Id).ToListAsync();
+        var pendentes = await db.SugestoesIA.Find(s => s.UsuarioId == usuario.Id).ToListAsync();
+        conferir(contadores == 1 && sugestoes == 1
+            && usos.Count == 1 && usos[0].Data == hoje.AddDays(-30)
+            && pendentes.Count == 1 && pendentes[0].Id == 9002,
+            "Prazo de guarda apaga contadores da IA com mais de 30 dias e sugestões confirmadas");
     }
 
     // Cabeçalhos, origem do pedido, tamanho do corpo e tentativas de senha (limite de 3 só neste teste).

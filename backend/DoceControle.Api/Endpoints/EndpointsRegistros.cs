@@ -107,11 +107,11 @@ public static class EndpointsRegistros
 
         if (sugestao is not null)
         {
-            // Confirmação atômica: a mesma sugestão não gera duas refeições.
-            var confirmada = await db.SugestoesIA.UpdateOneAsync(
-                s => s.Id == sugestao.Id && s.UsuarioId == usuarioId && !s.Confirmada,
-                Builders<SugestaoIA>.Update.Set(s => s.Confirmada, true));
-            if (confirmada.ModifiedCount == 0)
+            // Confirmação atômica: a mesma sugestão não gera duas refeições. Confirmada, ela não serve para mais nada
+            // e é apagada (prazo de guarda decidido por Lucas em 18/12/2026). Os itens guardam o número dela e seguem "da IA".
+            var confirmada = await db.SugestoesIA.DeleteOneAsync(
+                s => s.Id == sugestao.Id && s.UsuarioId == usuarioId && !s.Confirmada);
+            if (confirmada.DeletedCount == 0)
                 return Erro.Invalido("Esta sugestão não está mais disponível.", "sugestao_invalida");
         }
         var registro = new RegistroRefeicao
