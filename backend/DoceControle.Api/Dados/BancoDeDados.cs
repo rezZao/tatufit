@@ -224,13 +224,69 @@ public static class MapeamentoMongo
 public static class CargaInicial
 {
     private record AlimentoJson(
-        string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double PorcaoG, string Porcao,
+        string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double Fibra, double PorcaoG, string Porcao,
         string Tipos);
+
+    private static readonly FilterDefinition<Alimento> SemCampo =
+        Builders<Alimento>.Filter.Exists(a => a.FibraPor100g, false);
+
+    // Atualiza somente o campo ausente. Um produto próprio pode ter o mesmo nome e outra receita.
+    public static async Task<long> AtualizarFibrasAsync(BancoDeDados db, string caminhoAlimentos)
+    {
+        await using var arquivo = File.OpenRead(caminhoAlimentos);
+        var itens = await JsonSerializer.DeserializeAsync<List<AlimentoJson>>(
+            arquivo, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
+        if (itens.Count == 0 || itens.Any(i => i.Fibra is < 0 or > 100))
+            throw new InvalidDataException("Confira as fibras no catálogo.");
+        var tabela = itens.ToDictionary(i => Regras.Normalizar(i.Nome));
+        var operacoes = new List<WriteModel<Alimento>>();
+        using var cursor = await db.Alimentos.Find(SemCampo).ToCursorAsync();
+        long alterados = 0;
+        while (await cursor.MoveNextAsync())
+        {
+            foreach (var a in cursor.Current)
+            {
+                double? fibra = null;
+                if (tabela.TryGetValue(Regras.Normalizar(a.Nome), out var item)
+                    && (a.UsuarioId is null || (a.CodigoBarras is null && a.CarboPor100g == item.Carbo
+                        && a.GorduraPor100g == item.Gordura && a.ProteinaPor100g == item.Proteina)))
+                    fibra = item.Fibra;
+                var filtro = SemCampo & Builders<Alimento>.Filter.Eq(x => x.Id, a.Id);
+                operacoes.Add(new UpdateOneModel<Alimento>(filtro, Builders<Alimento>.Update.Set(x => x.FibraPor100g, fibra)));
+            }
+            if (operacoes.Count == 0) continue;
+            alterados += (await db.Alimentos.BulkWriteAsync(operacoes)).ModifiedCount;
+            operacoes.Clear();
+        }
+        return alterados;
+    }
+
+    public static async Task<string> CoberturaAsync(BancoDeDados db)
+    {
+        var alimentos = await db.Alimentos.Find(_ => true)
+            .Project(a => new { a.Id, a.UsuarioId, a.FibraPor100g }).ToListAsync();
+        var conhecidos = alimentos.Where(a => a.FibraPor100g != null).Select(a => a.Id).ToHashSet();
+        using var cursor = await db.Refeicoes.Find(_ => true).Project(r => r.Itens.Select(i => i.AlimentoId)).ToCursorAsync();
+        int itens = 0, completos = 0, refeicoes = 0;
+        while (await cursor.MoveNextAsync())
+            foreach (var ids in cursor.Current)
+            {
+                refeicoes++;
+                itens += ids.Count();
+                completos += ids.Count(conhecidos.Contains);
+            }
+        return $"Alimentos com fibra {conhecidos.Count}/{alimentos.Count}, base sem valor {alimentos.Count(a => a.UsuarioId == null && a.FibraPor100g == null)}, sem campo {await db.Alimentos.CountDocumentsAsync(SemCampo)}, refeições {refeicoes}, itens com fibra {completos}/{itens}.";
+    }
 
     public static async Task PrepararAsync(BancoDeDados db, string caminhoAlimentos)
     {
         await db.CriarIndicesAsync();
-        if (await db.Alimentos.Find(a => a.UsuarioId == null).AnyAsync()) return;
+        if (await db.Alimentos.Find(a => a.UsuarioId == null).AnyAsync())
+        {
+            if (await db.Alimentos.Find(SemCampo).AnyAsync())
+                await AtualizarFibrasAsync(db, caminhoAlimentos);
+            return;
+        }
 
         // Evita carga dupla quando duas instâncias iniciam juntas.
         try
@@ -257,6 +313,7 @@ public static class CargaInicial
             CarboPor100g = a.Carbo,
             ProteinaPor100g = a.Proteina,
             GorduraPor100g = a.Gordura,
+            FibraPor100g = a.Fibra,
             PorcaoPadraoG = a.PorcaoG,
             PorcaoDescricao = a.Porcao,
             Tipos = a.Tipos,

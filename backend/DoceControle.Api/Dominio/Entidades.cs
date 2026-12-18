@@ -96,6 +96,7 @@ public class Alimento
     public double ProteinaPor100g { get; set; }
     public double? CaloriasInformadas { get; set; }
     public double CaloriasPor100g => CaloriasInformadas ?? Regras.EstimarCalorias(CarboPor100g, ProteinaPor100g, GorduraPor100g);
+    public double? FibraPor100g { get; set; }
     public double GorduraPor100g { get; set; }
 
     public double PorcaoPadraoG { get; set; }

@@ -77,6 +77,25 @@ if (posicaoImportar >= 0)
     return;
 }
 
+if (args.Contains("--atualizar-fibras") || args.Contains("--conferir-fibras"))
+{
+    try
+    {
+        if (args.Contains("--atualizar-fibras"))
+        {
+            var quantidade = await CargaInicial.AtualizarFibrasAsync(banco, Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json"));
+            Console.WriteLine($"Alimentos atualizados {quantidade}.");
+        }
+        Console.WriteLine(await CargaInicial.CoberturaAsync(banco));
+    }
+    catch (Exception erro)
+    {
+        Console.Error.WriteLine($"Falha ao verificar as fibras ({erro.GetType().Name}).");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 // Índices e carga inicial de alimentos. Falhas de rede aparecem antes de pedir a chave da IA.
 try
 {
