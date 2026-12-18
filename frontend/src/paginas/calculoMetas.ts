@@ -53,9 +53,10 @@ export interface ResultadoQuiz {
   diasSugeridos: number | null
 }
 
-// Limites de entrada do quiz (técnicos, não recomendações).
+// Limites de entrada do quiz (técnicos, não recomendações). Desde 18/12/2026 o TatuFit é só para maiores de 18 anos
+// (decisão de Lucas). As regras para menores de 18 ficaram no código, sem uso, caso a decisão mude.
 export const limitesQuiz = {
-  idade: { minimo: 14, maximo: 100 },
+  idade: { minimo: 18, maximo: 100 },
   alturaCm: { minimo: 120, maximo: 230 },
   pesoKg: { minimo: 30, maximo: 300 },
 } as const

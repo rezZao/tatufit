@@ -49,17 +49,17 @@ test('manter e ganhar, sem limite de carboidratos', () => {
   assert.equal(manter.metaCalorias, 2160)
   assert.equal(manter.metaProteina, 84) // 1,2 g/kg
   assert.equal(manter.limiteCarbo, null)
-  const ganhar = calcularMetas({ ...base, objetivo: 'ganhar', sexo: 'masculino', idade: 16, alturaCm: 180, pesoKg: 68, atividade: 'pouco', controlarCarbo: false })
-  assert.equal(ganhar.basal, 1730)
-  assert.equal(ganhar.metaCalorias, 2280) // 2076 × 1,1 = 2283,6
+  const ganhar = calcularMetas({ ...base, objetivo: 'ganhar', sexo: 'masculino', idade: 18, alturaCm: 180, pesoKg: 68, atividade: 'pouco', controlarCarbo: false })
+  assert.equal(ganhar.basal, 1720)
+  assert.equal(ganhar.metaCalorias, 2270) // 2064 × 1,1 = 2270,4
   assert.equal(ganhar.metaProteina, 109)
 })
 
 test('casos sensíveis calculam com aviso', () => {
-  const r = calcularMetas({ ...base, idade: 16, cuidados: ['gestacao', 'condicao', 'transtorno'] })
+  const r = calcularMetas({ ...base, cuidados: ['gestacao', 'condicao', 'transtorno'] })
   assert.ok(r.metaCalorias > 0)
-  assert.equal(r.avisos.length, 4)
-  assert.match(r.avisos[0], /menores de 18/)
+  assert.equal(r.avisos.length, 3)
+  assert.match(r.avisos[0], /gestação/)
   const baixa = calcularMetas({ ...base, idade: 70, alturaCm: 150, pesoKg: 42, atividade: 'pouco' })
   assert.ok(baixa.metaCalorias < 1200)
   assert.match(baixa.bloqueio, /abaixo de 1\.200 kcal/)
@@ -67,6 +67,10 @@ test('casos sensíveis calculam com aviso', () => {
 
 test('limites de entrada', () => {
   assert.equal(respostasValidas({ idade: 13, alturaCm: 165, pesoKg: 70 }), false)
+  // Só maiores de 18 anos (decisão de Lucas em 18/12/2026).
+  assert.equal(respostasValidas({ idade: 17, alturaCm: 165, pesoKg: 70 }), false)
+  assert.equal(respostasValidas({ idade: 18, alturaCm: 165, pesoKg: 70 }), true)
+  assert.throws(() => calcularMetas({ ...base, idade: 17 }), RangeError)
   assert.equal(respostasValidas({ idade: 35, alturaCm: 231, pesoKg: 70 }), false)
   assert.equal(respostasValidas({ idade: 35, alturaCm: 165, pesoKg: NaN }), false)
   assert.equal(respostasValidas({ idade: 100, alturaCm: 120, pesoKg: 300 }), true)
@@ -149,7 +153,7 @@ test('valida objetivo, ritmo semanal, faixas e casos sensíveis', () => {
     assert.ok(erroPrazo({ quilos, dias }, 70, 165))
   assert.equal(erroPrazo({ quilos: 3.5, dias: 35 }, 70, 165), null)
   assert.equal(erroPrazo({ quilos: 2.7, dias: 21 }, 100, 165), null)
-  for (const situacao of [{ idade: 17 }, { cuidados: ['gestacao'] }, { cuidados: ['transtorno'] }, { cuidados: ['condicao'] }, { pesoKg: 48 }])
+  for (const situacao of [{ cuidados: ['gestacao'] }, { cuidados: ['transtorno'] }, { cuidados: ['condicao'] }, { pesoKg: 48 }])
     assert.ok(calcularMetas({ ...base, ...situacao }).bloqueio)
 })
 
@@ -215,7 +219,7 @@ test('a prévia mantém bloqueios para todas as estratégias e confere os quilos
   assert.match(bloqueado.avisos[0], /condição de saúde/)
   assert.match(erroQuilos(0, 70, 165), /0,1/)
   assert.match(erroQuilos(30, 70, 165), /peso final/)
-  for (const situacao of [{ idade: 17 }, { cuidados: ['condicao'] }, { idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' }]) {
+  for (const situacao of [{ cuidados: ['condicao'] }, { idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' }]) {
     const opcoes = conferirEstrategias({ ...base, ...situacao })
     assert.ok(Object.values(opcoes).every(o => o.erro))
   }
