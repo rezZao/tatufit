@@ -62,7 +62,7 @@ Bike indoor, incluída a pedido de Lucas em 17/12/2026: Leve usa a bicicleta est
 - A sessão em aberto ou descartada não afeta metas. A conclusão grava um treino com o nome e as séries feitas, mesmo com duas tentativas simultâneas. A atividade avulsa é independente. A exclusão da conta também remove fichas e sessões.
 - Os desenhos locais ajudam a reconhecer o movimento. Os links externos abrem o YouTube por escolha do usuário. Os vídeos podem mudar ou sair do ar e a técnica não foi revisada por profissional.
 
-O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens e a licença CC0. Há 288 links de busca no YouTube. A tabela abaixo registra os 16 links diretos originais.
+O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens e a licença CC0. Há vídeo direto em 273 exercícios e busca no YouTube nos outros 31. A tabela abaixo registra os 16 links diretos originais. Os 257 vídeos acrescentados em 18/12/2026 estão em [videos-verificados.txt](videos-verificados.txt), com título e canal. Cada um foi conferido pelo oEmbed do YouTube (existe e permite incorporação) e pelo título, mas nenhum foi revisado por profissional.
 
 | Movimento e vídeo | Grupo | Equipamento |
 |---|---|---|

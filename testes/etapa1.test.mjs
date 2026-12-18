@@ -340,7 +340,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     const ler = () => chamar('GET', '/fichas')
     const catalogo = (await ler()).exercicios
     assert.equal(new Set(catalogo.map(e => e.codigo)).size, 304)
-    assert.equal(catalogo.filter(e => e.video).length, 16)
+    assert.equal(catalogo.filter(e => e.video).length, 273)
     assert.ok(catalogo.every(e => e.video === null || /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
     for (const ex of catalogo) {
       assert.match(ex.codigo, /^[a-z0-9-]+$/)

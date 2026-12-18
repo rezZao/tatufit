@@ -1,6 +1,6 @@
 # Retomar o TatuFit em outro chat
 
-**Atualizado em 17/12/2026. O banco passou a ser o MongoDB Atlas, já testado no cluster de Lucas. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl, que já está gravada no usuário do Windows deste computador. O Node.js 26 foi instalado.**
+**Atualizado em 18/12/2026. O banco passou a ser o MongoDB Atlas, já testado no cluster de Lucas. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl, que já está gravada no usuário do Windows deste computador. O Node.js 26 foi instalado.**
 
 **Ponto de retomada:**
 1. ~~Atlas M0, usuário, IP liberado, `Mongo__ConexaoUrl` e Node.js~~ — feito por Lucas.
@@ -11,6 +11,7 @@
 5. **Registro de refeição com IA** — a IA estima alimentos fora do catálogo e uma nova descrição acrescenta itens ([REGRAS](docs/REGRAS.md#refeições-alimentos-e-ia)). Commit local, não enviado ao GitHub. Falta testar a GroqCloud real e os botões "Conferir valores" e "Escolher da base" no navegador.
 5. **Bike indoor (spinning)** — atividade nova com METs do Compêndio 2024 ([REGRAS](docs/REGRAS.md#energia-dos-alimentos-e-treinos)); enviado ao GitHub com autorização de Lucas (commit `ac85046`). O `bin\Debug` ainda tem a API anterior (o build foi feito em pasta temporária): com o TatuFit fechado, rodar `dotnet build` antes de abrir o `Iniciar-TatuFit.cmd`, que não compila.
 6. **Quiz de metas e celular** — feito em 17/12/2026, com uma segunda rodada de limpeza visual no celular (cartão de calorias, refeições, atividades e formulário de Metas). Enviado ao GitHub com autorização de Lucas (até o commit `585cd20`); a Vercel publicou as páginas novas em `tatufit.vercel.app`. Decisões e fórmulas em [REGRAS → Quiz de metas](docs/REGRAS.md#quiz-de-metas); validação em [VALIDACAO → Quiz de metas e celular](docs/VALIDACAO.md#quiz-de-metas-e-celular). **Pendente com Lucas:** confirmar a proteína por kg (1,6 para perder ou ganhar, 1,2 para manter), escolhida pelo agente.
+7. **Vídeos dos exercícios** — 273 dos 304 exercícios com vídeo específico, feito em 18/12/2026 ([detalhes](#vídeos-dos-exercícios)). Commit local, não enviado ao GitHub.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
@@ -35,7 +36,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 - Marca TatuFit escolhida por Lucas. Entrada ilustrada, painel em duas colunas no desktop, menu inferior no celular e atalho de conta no avatar. A raiz e a solução mantêm o nome técnico DoceControle. A versão anterior pode ser consultada no commit `36b1c6f`.
 - Build do backend e do frontend, testes locais com IA simulada e verificação no navegador. Consulte [VALIDACAO.md](docs/VALIDACAO.md) para saber o que foi testado e quais lacunas permanecem.
 
-- Em Treinos, fichas reutilizáveis com [304 movimentos e 608 imagens](docs/EXERCICIOS.md), 16 links diretos e 288 buscas no YouTube, séries, repetições, carga e retomada. Finalizar gera um registro de musculação. Avisos sem faixa lateral.
+- Em Treinos, fichas reutilizáveis com [304 movimentos e 608 imagens](docs/EXERCICIOS.md), 273 vídeos diretos e 31 buscas no YouTube, séries, repetições, carga e retomada. Finalizar gera um registro de musculação. Avisos sem faixa lateral.
 - IA via GroqCloud. Consulte o [guia de ativação](README.md#ativar-a-groqcloud). O consentimento específico é obrigatório. O navegador converte até três páginas do PDF antes do envio. Os testes automatizados usam respostas simuladas. Veja o registro de validação para os limites da conferência.
 
 ## Decisões de Lucas
@@ -89,3 +90,10 @@ MongoDB validado. Primeiro o repositório privado no GitHub; o Render e a Vercel
 - Atualizar este arquivo, o [histórico](docs/HISTORICO.md) e o [roteiro de validação](docs/VALIDACAO.md). Manter [README](README.md), [mapa técnico](REFERENCIA.md), [API](docs/API.md) e [regras](docs/REGRAS.md) alinhados ao código.
 
 O histórico do Git recupera as mudanças do código. Estes documentos preservam o motivo das decisões, inclusive quando a conversa anterior não estiver disponível.
+
+## Vídeos dos exercícios
+
+- Em 18/12/2026, a pedido de Lucas ("tentar anexar o maximo possível de vídeos aos exercicios"), 273 dos 304 exercícios passaram a ter vídeo específico (antes eram 16). Os IDs estão em `backend/DoceControle.Api/Dominio/CatalogoExercicios.cs`; `testes/etapa1.test.mjs` espera 273.
+- Cada ID novo foi conferido pelo oEmbed do YouTube (existe e aceita incorporação) e pelo título. A lista com título e canal, inclusive os IDs recusados, está em [docs/videos-verificados.txt](docs/videos-verificados.txt). Nenhum vídeo foi revisado por um profissional.
+- Os 31 sem vídeo ficaram com a busca no YouTube porque não apareceu um vídeo em português do mesmo movimento que aceitasse incorporação: subida no banco com barra, terra com elástico, avanço com kettlebell, agachamento landmine, elevação de tibial (máquina e parede), supino no chão (barra e halteres), supino com halteres unidos, flexão com palmas, flexão com amplitude extra, remada deitada no banco, remada invertida com pés elevados, anjo invertido, rotação interna com elástico, abertura com elástico, desenvolvimento com kettlebell, elevação em T e em W de bruços, deslizamento na parede, rosca em suspensão, flexão esfinge, ponte com barra, ponte com marcha, pull-through na polia, terra sumô com kettlebell, prancha com salto, torção de toalha, salto agrupado, arremesso de bola ao chão e push press com barra.
+- Para trocar ou acrescentar um vídeo: buscar no YouTube, conferir `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=ID&format=json` (200 = pode incorporar), pôr o ID como último argumento do exercício no catálogo e ajustar a contagem no teste e nos documentos.

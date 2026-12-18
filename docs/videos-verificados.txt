@@ -1,0 +1,273 @@
+OK|leg-press-45|YmKd0StxtXQ|Leg press 45 - exemplo de execução correta ## Hipertrofia
+OK|cadeira-flexora|rdZS_kgnjZs|Como executar corretamente o exercício Cadeira Flexora - Clube.Fitness ## Clube Fitness App
+OK|mesa-flexora|bWOSPZfMAZg|Como executar corretamente o exercício Mesa Flexora - Clube.Fitness ## Clube Fitness App
+OK|cadeira-adutora|goQVyEGMYMM|Cadeira Adutora - Como fazer e postura correta ## Treino Mestre
+OK|cadeira-abdutora|50qHGus1TZk|Cadeira Abdutora: Como fazer e Postura correta ## Treino Mestre
+OK|agachamento-no-smith|2XaW-WQ2LBY|Agachamento no smith: como fazer [certo!] e benefícios 🏋🏻‍♂️ ## FISIculturismo.com.br
+OK|agachamento-com-barra|rM6SDUdl9fs|Agachamento livre com barra - Como fazer corretamente ## Treino Mestre
+OK|agachamento-frontal-com-barra|wp0jMHgKGi8|Agachamento com a Barra pela Frente ## FISIculturismo.com.br
+OK|agachamento-hack|iLaqqfpOneI|Agachamento Hack - Faça Corretamente ## Bio 2 Fitness
+OK|agachamento-bulgaro-com-halteres|3FGNTVg4rbg|Como fazer Agachamento Búlgaro com Halter (Execução Correta) ## Renan Koiti - Personal Curitiba & Consultoria On
+OK|agachamento-goblet|DF9sXArkDUw|Agachamento taça (goblet): Como fazer, Dicas e Cuidados ## Treino Mestre
+FAIL403|agachamento-goblet-com-kettlebell|ittw63YCpVk
+OK|levantamento-terra-romeno|jSomWOwLiGE|LEVANTAMENTO TERRA ROMENO - COMO FAZER? ## Miqueias Alves Personal
+OK|levantamento-terra|2ulHg43tWAg|COMO FAZER LEVANTAMENTO TERRA COM BARRA CORRETAMENTE ## Ademar Rodrigues Personal
+OK|levantamento-terra-com-barra-hexagonal|W1kiVp1Ys-k|Levantamento Terra Barra Hexagonal ## Renato Massaferri
+OK|terra-sumo-com-barra|5icT_IWY130|Terra Sumô com Barra | Treino de Quadríceps e Glúteos ## XSTEAM
+OK|stiff-com-halteres|IWvqmrT2lTA|140. STIFF COM HALTERES - Treino Correto ## Treino Correto
+OK|stiff-unilateral-com-halter|LgXVDyjjlyg|COMO FAZER STIFF UNILATERAL COM HALTERES CORRETAMENTE ## Ademar Rodrigues Personal
+OK|leg-press-unilateral|Btd9PqqlsxQ|Leg Press 45° unilateral ## Dill Diniz Personal
+OK|leg-press-horizontal|8NvjcuRf2SI|COMO FAZR LEG PRESS HORIZONTAL CORRETAMENTE ## Ademar Rodrigues Personal
+OK|leg-press-sentado|8NvjcuRf2SI|COMO FAZR LEG PRESS HORIZONTAL CORRETAMENTE ## Ademar Rodrigues Personal
+OK|flexora-em-pe|DkZvVE9sNtc|Flexora em Pé Unilateral Máquina - Série Execução Perfeita ## Dan Champions
+OK|agachamento-pendulo|Y5ZKIgXk1r4|AGACHAMENTO PÊNDULO: Como fazer do jeito CERTO para crescer e definir o quadríceps 🔥 ## Adrian Lubenow Personal
+OK|agachamento-com-cinto|CplGN5KzQK8|Demonstração do Agachamento na Belt Squat | Execução Correta e Dicas para Pernas e Glúteos ## MuscleboxGym
+OK|agachamento-com-halteres|q3kmkuhUrQg|Como Fazer - Agachamento com Halteres na Lateral do Corpo ## Training for Health
+OK|agachamento-zercher|Ykof0nh2EiI|Agachamento Zercher ## Clair José MOV.
+OK|avanco-com-halteres|mKRq_p3hQr4|Afundo com halter (agachamento unilateral): como fazer [certo!] e benefícios 🏋🏻‍♂️ ## FISIculturismo.com.br
+OK|agachamento-em-v|vv8RSLtDvQo|AGACHAMENTO NA MÁQUINA V-SQUAT (V-SQUAT MACHINE) ## Gustavo de Matos
+OK|agachamento-no-banco|bDZlhT3OCkc|Senta e Levanta (Agachamento banco) ## Bruna Berto
+OK|agachamento-pistol|m72fZPCCTT4|COMO FAZER AGACHAMENTO PISTOL PASSO A PASSO ## Ademar Rodrigues Personal
+OK|agachamento-sissy|RIxWAAufnes|Como fazer agachamento sissy ## 30 todo dia
+OK|agachamento-cossaco|hQ-AqY_BEmk|Como fazer o agachamento lateral COSSACK | Aprenda em 2 minutos ## Emy Oliveira 
+OK|agachamento-com-salto|5HqB1xSgmpQ|Agachamento com Salto: Como executar o movimento corretamente? Veja dicas e adaptações ## Cortex Movement
+OK|avanco-lateral|DSnP02QQjUo|Afundo Lateral ou Avanço Lateral ## Projeto_40emforma
+OK|avanco-com-barra|fxOOg7L-MYg|Avanço com barra: Como fazer corretamente ## Treino Mestre
+OK|afundo-reverso-com-barra|UwugrgY0zJM|Afundo Reverso com Barra nas Costas (Barbell Back Rack Reverse Lunge) - Execução ## Treinador Paulinho Gomes
+OK|agachamento-dividido-com-barra|ECh9lxZAt2E|Afundo Livre com Barra ## FISIculturismo.com.br
+OK|afundo-no-smith|gEwQ2ncRen4|Afundo na Barra Guiada ## Emagrecer Com Saúde Global
+OK|afundo-reverso-com-halteres|qt4zBsK8z7U|Como fazer afundo com halteres ## Lisi Goulart
+OK|afundo-com-salto|9aXpf7uKQyE|Como Fazer Afundo alternado com salto corretamente ## Renato Silvano
+OK|subida-na-caixa-com-halteres|OXvpztvY2Sc|Subida no Banco com Halter ## Emagrecer Com Saúde Global
+OK|subida-na-caixa|BGtG8a-wAsc|Subida no banco: para que serve, como fazer e músculos solicitados ## Treino Mestre
+OK|subida-lateral-no-banco|Om7LOXLWuHA|Subir e descer step / degrau / caixa lateral ## Renê Segabinazzi Nöller
+OK|descida-do-degrau|vyeNJJZJqIo|STEP DOWN ## mobilita fisioterapia
+OK|levantamento-terra-com-halteres|orEEpxzVUuI|COMO FAZER LEVANTAMENTO TERRA COM HALTERES ## Ademar Rodrigues Personal
+OK|stiff-no-smith|VeckpvHeX_8|COMO FAZER STIFF NO SMITH CORRETAMENTE ## Ademar Rodrigues Personal
+OK|bom-dia-com-barra|q4GZN3scJxE|Exercício Good Morning: Execução, Dicas e Cuidados ## Treino Mestre
+OK|bom-dia-sem-carga|9Gzmh4iHfLw|196. BOM DIA (com peso corporal) - Treino Correto ## Treino Correto
+OK|flexao-nordica|BXzNYCU5gvw|EXERCÍCIO FLEXOR NÓRDICO - como executar corretamente ## Junior Santé
+OK|flexao-de-joelho-na-bola-suica|enrG6xvk_F4|FLEXÃO DE JOELHOS NA BOLA SUÍÇA ## Pé Urbano
+OK|flexao-de-joelhos-na-bola-suica|enrG6xvk_F4|FLEXÃO DE JOELHOS NA BOLA SUÍÇA ## Pé Urbano
+OK|flexao-de-joelho-deslizante|MXsosIhI-VI|#Isquiotibiais Flexão de joelhos no slide - Personal 4U Studio Tatuapé ## Personal Trainer For You
+OK|flexao-de-joelho-em-pe|_S_BTNjE6Dw|Como fazer a Flexão de joelho em Pé ## João Martins Personal Trainer
+OK|flexao-de-joelho-com-elastico|HsyTE_gHpE0|Flexão de joelho em pé com elástico ## adrianarrosa
+OK|extensao-de-joelho-com-elastico|zmbp_cekN4c|Extensão de joelho unilateral com elástico ## adrianarrosa
+OK|agachamento-com-elastico|cR9fZk8JaKY|Agachamento com Faixa Elástica ## Four Fit Academia
+FAIL403|avanco-com-kettlebell|UxSxPpflrEs
+OK|terra-com-kettlebell|9uJwK966XLA|Levantamento terra com kettlebell ## Start bvg
+OK|stiff-com-kettlebell|kBah9-n7A3w|Demonstração do movimento: Levantamento terra romeno com kettlebell | Peso morto romeno ## Your House Fitness
+FAIL404|agachamento-landmine|BMEHzuTKihk
+OK|agachamento-com-bola-na-parede|jLNPXB8tN0k|Bola Suíça - Agachamento na parede ## Projeto inFluir
+OK|agachamento-em-suspensao|_O0aAwnWSFo|Agachamento no TRX ## Go Run
+OK|flexao-de-joelhos-em-suspensao|OCwrDr_qfcI|Flexão de Joelhos no TRX ## Go Run
+OK|panturrilha-no-leg-press|bN0iMTWCe_w|Panturrilhas no leg press / gêmeos leg press - como fazer ## Gustavo Sá personal trainer
+OK|panturrilha-sentada-na-maquina|Bx6elAOgxMI|Panturrilha na Máquina (Sentada) ## MyTrainingPRO
+OK|panturrilha-em-pe-na-maquina|opT3f__p12U|Panturrilha em Pé na Máquina ## Diego Chaves Personal
+OK|panturrilha-no-smith|ybjCv9Zek6I|COMO FAZER PANTURRILHA EM PÉ NO SMITH CORRETAMENTE ## Ademar Rodrigues Personal
+OK|panturrilha-com-halter|aq98qV4E-WY|Panturrilhas em pé com halteres ## Lauret Training
+OK|panturrilha-unilateral|tyk_RjXoYZs|183. PANTURRILHA EM PÉ UNILATERAL - Treino Correto ## Treino Correto
+OK|panturrilha-sentada-com-halteres|EwO5YRwvv1c|Panturrilhas sentado com halteres ## Lauret Training
+OK|supino-reto-com-barra|vIGvt-vgrvY|SUPINO RETO COM BARRA - APRENDA COMO FAZR CORRETAMENTE ## Miqueias Alves Personal
+OK|supino-inclinado-com-barra|7lm16JD0S08|SUPINO INCLINADO COM BARRA. Série Execução Perfeita ## Dan Champions
+OK|supino-inclinado-com-halteres|G-i3jMIbDmo|Supino inclinado com halteres: Execução correta e músculos solicitados ## Treino Mestre
+OK|supino-na-maquina|rfbmQ1os7E8|SUPINO MÁQUINA SENTADO - COMO FAZER ## André Riggio
+OK|crucifixo-na-maquina|zEcIgGm7fxU|Como executar Crucifixo Máquina / Voador / Peck-Deck ## Pedro Rubini
+OK|crucifixo-reto-com-halteres|DqL31nkLyRQ|Crucifixo Reto com Halteres - Série Execução Perfeita ## Dan Champions
+OK|crucifixo-inclinado-com-halteres|oQARSPqhvs8|CRUCIFIXO INCLINADO COM HALTERES - APRENDA COMO FAZER CORRETAMENTE ## Miqueias Alves Personal
+OK|supino-declinado-com-barra|bN2Bm8eIpOg|COMO FAZER SUPINO DECLINADO COM BARRA CORRETAMENTE ## Ademar Rodrigues Personal
+OK|crossover-na-polia|98eezCnY4CA|CROSSOVER NA POLIA, COMO FAZER E EXEMPLO PRÁTICO ## Kiki Gym
+OK|crucifixo-na-polia-alta|Ixx_nBb1yqo|Como fazer o crossover na polia alta ## Thiago Gallina | Treinador
+OK|crucifixo-na-polia-baixa|QUcXXwxa6hE|CRUCIFIXO NA POLIA BAIXA (SUPERIOR DO PEITO) - APRENDA COMO FAZER ## Miqueias Alves Personal
+OK|supino-declinado-com-halteres|5oUAqXhViSg|Supino Declinado com Halteres - Exercício para Peito ## MyTrainingPRO
+OK|supino-inclinado-na-maquina|Q9wHSxunDlU|Como executar corretamente o exercício Supino Inclinado Articulado - Clube.Fitness ## Clube Fitness App
+OK|supino-reto-no-smith|I9dUhe2W0YQ|Como Fazer Supino reto no smith corretamente ## Renato Silvano
+OK|supino-inclinado-no-smith|HdI6iAqZC1I|COMO FAZER SUPINO INCLINADO NO SMITH CORRETAMENTE ## Ademar Rodrigues Personal
+OK|supino-em-pe-na-polia|GrSsIzmkYwM|Supino reto em pé no cross over ## Fitness Magazine Brasil
+OK|supino-com-elastico|CN0Sk3oiE8Y|Supino Reto com Faixa Elástica ## Personal Deborah Worn
+OK|supino-em-suspensao|SIFXWDk8xbw|Flexão de Braço no TRX- Personal Trainer Ricardo Wesley ## Ricardo Wesley
+OK|flexao-aberta|WQRFUvDyc-E|Flexão de Braços Aberta: Como Fazer Corretamente | Peito e Ombros Fortes #FlexaoDeBracos ## Anna Koffke Personal Online
+OK|flexao-com-joelhos-apoiados|h5ClL5IYzog|Flexão de Braços com apoio dos joelhos ## Treino em Foco
+OK|flexao-com-pes-elevados|62pjX7RrMp4|Flexão de braços declinada ## Vamos Pro Corre!
+OK|flexao-com-maos-elevadas|COpDKiH4byU|FLEXÃO DE BRAÇOS INCLINADA - COMO FAZER ## Miqueias Alves Personal
+OK|flexao-na-parede|yGnA1YLq-PY|Flexão de braços (apoio) na parede ## adrianarrosa
+OK|flexao-arqueiro|6lc7bntadS8|Como treina FLEXÃO ARQUEIRO ## Douglas FwM
+FAIL404|flexao-com-palmas|FXVJohOTU0M
+OK|remada-baixa-na-polia|NCt6TAK-rMU|Remada sentada na polia ## adrianarrosa
+OK|remada-curvada-com-barra|s4jeKLRghTM|REMADA CURVADA COM BARRA - APRENDA COMO FAZER CORRETAMENTE ## Miqueias Alves Personal
+OK|barra-fixa-pronada|_wH1BwSL_qg|COMO FAZER BARRA FIXA PEGADA PRONADA CORRETAMENTE ## Ademar Rodrigues Personal
+OK|barra-fixa-supinada|oNSMi4d6O0M|COMO FAZER BARRA FIXA PEGADA SUPINADA CORRETAMENTE ## Ademar Rodrigues Personal
+OK|puxada-fechada|uAnrJBnxrZ0|Puxada alta com triângulo - Execução, postura e dica ## Treino Mestre
+FAIL403|puxada-supinada|NxFvmmNBNtI
+OK|pulldown-com-bracos-estendidos|3uIW1Wmc2_I|Pulldown com braços estendidos ## Lauret Training
+OK|remada-na-maquina|WerTQoDj-_g|Remada Sentado Maquina ## Gym Academia
+OK|remada-cavalinho|hr5ma7i2ggE|Remada Cavalinho: Como fazer, músculos e técnica drop-set ## Treino Mestre
+OK|remada-cavalinho-com-apoio|1irSxCGkkpY|REMADA CAVALINHO MAQUINA ## Jack Wakanda
+OK|remada-com-halteres-no-banco-inclinado|B0XfdJh_kJg|(Costas|Back) Remada com halteres no banco inclinado | Incline bench dumbbell row ## Tiago Abreu Personal Trainer
+OK|remada-unilateral-na-polia|J4a5-GBIp2s|Remada unilateral na polia ## Fitness Magazine Brasil
+FAIL403|remada-curvada-supinada|e0YLFQH47DA
+OK|remada-pendlay|NXuQZln3xGg|REMADA PENDLAY ## Treinador Matheus Peppes
+OK|remada-curvada-no-smith|YBbuote_idg|Remada Curvada no Smith - Exercício para Costas ## MyTrainingPRO
+OK|remada-meadows|dvsreO9mY7g|REMADA MEADOWS ## PH personal 
+OK|remada-renegada|njelWrWK0fE|Remada Renegada (Renegade Row) - Um Exercício que combina Força, Estabilidade e Mobilidade . ## Leandro Pires - Treino Novo
+OK|remada-alta-na-maquina|SkabrgnpFhg|Remada Alta Articulada / High Row ## COLISEU
+OK|remada-com-kettlebell|13_91DLLG_4|Remada unilateral Ketlebell - Canal Combate ## DNA Plus
+OK|remada-invertida|Dn4LAgKA360|Remada invertida na barra ## Clair José MOV.
+OK|remada-em-suspensao|qkNrNI2Z5l0|Remada TRX ## Carlos Klein
+OK|remada-com-elastico|j9KCjIBCG8k|Como fazer Remada Elástico - Treino Costas ## João Martins Personal Trainer
+OK|puxada-com-elastico|ukpCKw9M_nM|PUXADA ALTA COM ELÁSTICO ## Canal Wesley Oliveira
+OK|remada-com-mochila|mrYBMjhm2hw|Remada com mochila ## Fábrica de Musas Oficial
+OK|barra-fixa-aberta|erUq-CdlZ1k|Barra fixa pegada pronada aberta ## Danilo Amorim
+OK|barra-fixa-assistida|yoGQNEHGlak|Como executar corretamente o exercício Barra Fixa no Graviton - Clube.Fitness ## Clube Fitness App
+OK|barra-fixa-neutra|pmDEhjDUQeA|BARRA FIXA NEUTRA - O JEITO CERTO DE FAZER ## Miqueias Alves Personal
+OK|barra-fixa-negativa|lARgL_Sh-p0|Barra Fixa Excêntrica/Negativa😯 ## BR ESPECIALISTA EM TAF
+OK|retracao-escapular-na-barra|wPs_CFOi9x8|MOBILIDADE ESCAPULAR NA BARRA FIXA ## Bira Personal Trainer
+OK|pullover-com-halter|TVUYI8UhahE|Como fazer o Pullover com Halter no banco ## enfit Musculação 
+OK|pullover-com-barra|UgueGt0C5Q4|Como Fazer Pullover com Barra Reta Corretamente | Leandro Twin Ensina ## BlueFit
+OK|pullover-na-maquina|CF8Gr5FBOmw|Fast Fit - Pullover máquina ## Panobianco Academia
+OK|extensao-lombar|hfFVbXJ5UvQ|Como Fazer EXTENSÃO LOMBAR NO BANCO ROMANO | Passo a Passo na Academia ## Level 7 - Consciência em expansão
+OK|superman|_kY519rZBR4|Extensão Lombar no solo (Superman) - Nível I ## EsKüadra Ride and Run
+OK|puxada-deitada-de-brucos|8iagsLzGAS0|Puxada de braços deitado ## Erick Magno
+OK|terra-parcial-no-suporte|y4n5VJxhBSk|Como fazer meio LEVANTAMENTO TERRA hipertrofia muscular dorsais ## Danilo Cassiano
+OK|desenvolvimento-militar|ZD3-TjUdiUo|DESENVOLVIMENTO MILITAR DE OMBROS COM BARRA RETA - COMO FAZER CERTO❓🤔 ## Personal Trainer Fabio Lima
+OK|desenvolvimento-arnold|k-K13eB3Tgk|DESENVOLVIMENTO ARNOLD - como executar corretamente ## Junior Santé
+OK|elevacao-lateral-na-polia|CCekl3JkW3w|Elevação lateral na polia ## FISIculturismo.com.br
+OK|elevacao-lateral-na-maquina|8GvYpmAL4zA|Elevação lateral na máquina ## Douglas MB Personal
+OK|elevacao-frontal-com-halteres|P1anIibyPIU|Como executar o exercício Elevação Frontal com Halteres corretamente ## Diego Cavalli
+OK|elevacao-frontal-com-anilha|oNqxsWGvZBM|COMO FAZER ELEVAÇÃO FRONTAL COM ANILHA? ## Ademar Rodrigues Personal
+OK|crucifixo-inverso-com-halteres|TBzGJrTjFA0|Crucifixo Inverso com Halter Sentado como fazer corretamente ## João Martins Personal Trainer
+OK|remada-alta-com-halteres|NFAEgfUIMFY|Remada Alta com Halteres (Ombros) ## MyTrainingPRO
+OK|elevacao-frontal-na-polia|PEaXaQpmEpE|Como fazer a elevação frontal na polia ## Thiago Gallina | Treinador
+OK|crucifixo-inverso-na-maquina|EWwR2Z-yHjQ|Como fazer crucifixo inverso na maquina, o guia definitivo ## Academia Sport Extrema
+OK|face-pull|z4cDN2oTVxQ|FACEPULL (PUXADA NA CARA) - 3 DICAS PARA FAZER CERTO ## Fit Nerdz
+OK|desenvolvimento-na-maquina|Q7K6DI9R-A8|Desenvolvimento na máquina: como fazer [certo!] e benefícios 🏋🏼‍♀️ ## FISIculturismo.com.br
+OK|desenvolvimento-no-smith|kjVYH4k5wDU|DESENVOLVIMENTO FRONTAL SMITH - EXERCÍCIO PARA OMBROS - COMO FAZER❓🤔 ## Personal Trainer Fabio Lima
+OK|desenvolvimento-unilateral|vJH7eE9Oam8|Press Unilateral com Halter ## Treinador Raul Würdig
+OK|elevacao-no-plano-escapular|KvD_zVZclu4|elevação lateral no plano escapular | quais as vantagens ## Personal Acima da Média
+OK|remada-alta-com-barra|0FOiIyUFDPE|REMADA ALTA EM PÉ COM BARRA - COMO FAZER CORRETAMENTE ## Miqueias Alves Personal
+OK|remada-alta-na-polia|LVQq6ZnM97U|REMADA ALTA POLIA - O JEITO CERTO DE FAZER ## Miqueias Alves Personal
+OK|encolhimento-com-barra|2zAQKCMeCB4|Encolhimento de Ombros pela Frente com Barra - Exercício para Trapézio ## MyTrainingPRO
+OK|encolhimento-com-halteres|cZLgyI2OKcs|Encolhimento de Ombros com Halteres - Exercício para Trapézio ## MyTrainingPRO
+OK|encolhimento-no-smith|9Ha3ygMjzgQ|Encolhimento de Ombros pela Frente no Smith (Trapézio) ## MyTrainingPRO
+OK|encolhimento-na-polia|mkEH5jD_j08|ENCOLHIMENTO DE OMBROS NA POLIA - O JEITO CERTO DE FAZER ## Miqueias Alves Personal
+OK|rotacao-externa-na-polia|FnrGqZSJtFg|852. ROTAÇÃO EXTERNA DE OMBRO NA POLIA - Treino Correto ## Treino Correto
+OK|rotacao-interna-na-polia|Tt3dOdEj8t0|851. ROTAÇÃO INTERNA DE OMBRO NA POLIA - Treino Correto ## Treino Correto
+OK|elevacao-em-y-na-polia|j91EzwWta34|Elevação Y Polia Média - Rodrigo Nobre Personal ## Rodrigo Nobre Personal
+OK|rotacao-externa-com-elastico|a0Ogao5jIsA|EXERCÍCIO PARA FORTALECER O OMBRO - ROTAÇÃO EXTERNA COM ELÁSTICO ## Miqueias Alves Personal
+FAIL403|elevacao-lateral-com-elastico|z3DO5Ucxou4
+OK|desenvolvimento-com-elastico|6UIUcMPgom8|DESENVOLVIMENTO SENTADO COM ELÁSTICO ## Canal Wesley Oliveira
+OK|desenvolvimento-landmine|Y_dwQt-mCvw|Desenvolvimento no Land mine ## Alive Studios
+FAIL403|desenvolvimento-com-kettlebell|EWClkjcuj0o
+OK|flexao-pike|-YlGlmGKggQ|Como Fazer o Pike Push Up Corretamente | Técnica e Execução ## BASE12 On Demand
+OK|elevacao-em-y-de-brucos|5ycEnd5GlTU|Elevação Y com halteres no banco ## Romero Bueno
+OK|rosca-direta-com-barra|Et1wgGMGW8w|ROSCA DIRETA COM BARRA - COMO FAZER CORRETAMENTE ## Miqueias Alves Personal
+OK|rosca-direta-com-barra-w|0R7V2FXfFyQ|Rosca direta barra W – execução correta – Via Brasil Club ## Via Brasil Club
+OK|rosca-alternada|pdzDa9CwJ2Y|Rosca alternada com halteres - prof. Matheus Gomes ## Prof. Matheus Gomes
+OK|rosca-scott-com-barra-w|Kh4G5N48EO8|Rosca Scott com Barra W - Exercício para Bíceps ## MyTrainingPRO
+OK|rosca-scott-com-halter|IFZ9be8iUVg|ROSCA SCOTT UNILATERAL COM HALTERES - Como fazer ## Miqueias Alves Personal
+OK|rosca-scott-na-maquina|dVKX-gyJYSI|#Biceps Rosca scott  maquina - Personal Trainer Luiz Gatti ## Personal Trainer For You
+OK|rosca-concentrada|NftBaXxrLJ4|ROSCA CONCENTRADA - COMO FAZER? ## Miqueias Alves Personal
+OK|rosca-inclinada-com-halteres|KH_bjsWEVI8|EXERCÍCIO ROSCA BANCO INCLINADO - como executar corretamente ## Junior Santé
+OK|rosca-sentado-com-halteres|ghl0bfn-hA0|Rosca Direta c/ Halteres (Sentado) - Exercício para Bíceps ## MyTrainingPRO
+FAIL401|rosca-na-polia|S0FvPUzOceY
+OK|rosca-unilateral-na-polia|prxOCSf5Xu4|Rosca unilateral na polia ## Fitness Magazine Brasil
+OK|rosca-aranha|oPFPjcD71Ic|Rosca Spider com Halter ## Brenner Penido - Consultoria On-line
+OK|rosca-martelo-na-corda|RI9FftkN2_s|ROSCA MARTELO COM CORDA - COMO FAZER ## Miqueias Alves Personal
+OK|rosca-martelo-cruzada|jgqnyo-TopU|Rosca martelo cruzado ## Bliss Academia
+OK|rosca-zottman|x8eZaW-bZOE|[Bíceps] ROSCA ZOTTMAN ## Treinador Diego Marcanti
+OK|rosca-com-elastico|pwv9fFtmC_0|Como fazer exercício Rosca com Elástico ## João Martins Personal Trainer
+OK|rosca-com-mochila|LF3xohftl9k|Como Fazer Rosca Direta em Casa (Usando Mochila, Livros e Cabo de Vassoura) ## Jauan Treinos
+OK|triceps-testa-com-barra-w|bJ-bYXxxAbc|COMO FAZER TRICEPS TESTA COM BARRA W CORRETAMENTE ## Ademar Rodrigues Personal
+OK|triceps-testa-com-halteres|VakpIeaaeXA|Como fazer o  Tríceps Testa com Halteres (Aprenda em 1 Minuto) ## Laércio Refundini - Aulas
+OK|triceps-frances-com-halter|gB-QMYMlHLs|Tríceps Francês com Halter Bilateral ## FISIculturismo.com.br
+OK|triceps-frances-na-polia|PlQOxSm_ZWI|TRÍCEPS FRANCÊS CORDA - COMO FAZER CORRRETAMENTE ## Miqueias Alves Personal
+OK|triceps-coice-com-halter|XgxEBptlIAk|COMO FAZER TRICEPS COICE COM HALTER CORRETAMENTE ## Ademar Rodrigues Personal
+OK|triceps-coice-na-polia|ph5aQsr2FvY|Tríceps Coice na Polia Baixa ## Projeto_40emforma
+OK|extensao-de-triceps-na-maquina|u8n4N1YM0kM|#Triceps testa na maquina - Personal trainer Luiz Gatti ## Personal Trainer For You
+OK|supino-fechado-com-barra|sYaoxGgOdCU|Fast Fit - Supino Fechado com Barra ## Panobianco Academia
+OK|mergulho-nas-paralelas|OPyI6B68tHw|MERGULHO NAS PARALELAS ## Clínica WA Saúde Integrada Waltão Abreu
+OK|paralelas-assistidas|bIw5NQCnKtQ|TRÍCEPS PARALELA NO GRAVITON - FAÇA ASSIM! ## Miqueias Alves Personal
+OK|mergulho-na-maquina|R3Z1oduvWYM|Tríceps Mergulho máquina ## Marcelo Eduardo Personal
+OK|triceps-no-banco|qAKB1H2kz2g|Tríceps banco ou Tríceps Mergulho - Como fazer! ## Fit Challenge
+OK|flexao-diamante|sFsQJ5AH-zk|FLEXÃO DIAMANTE- FLEXÃO DE BRAÇO FECHADA - EXERCÍCIO DE TRÍCEPS ## Personal Trainer Fabio Lima
+FAIL403|triceps-com-elastico|QUyPcOar7jc
+OK|triceps-em-suspensao|k5p34kF4viE|EXERCÍCIO: TRÍCEPS NO TRX ## Jackie • Engordei 14 kg com um Italiano
+OK|elevacao-pelvica-com-barra|vvIc6wdDyTc|Como fazer Elevação Pélvica no Banco com a Barra ## SAÚDE É TREINO com Renato Reche
+OK|elevacao-pelvica-na-maquina|OCMjir2i6uU|Hip Thrust (Elevação Pélvica Máquina) ## Total Health
+OK|elevacao-pelvica-no-smith|Ag4-jTlLYqM|GLÚTEO REDONDO - Aprenda a técnica da Elevação pélvica no Smith ## ANA SENSOLO
+OK|elevacao-pelvica-com-halter|ECbv51lHtq4|Elevação pélvica com halter ## Lauret Training
+OK|elevacao-pelvica-sem-carga|vwanBIouLv8|Elevação pélvica com apoio das costas no banco - prof. Matheus Gomes ## Prof. Matheus Gomes
+OK|abducao-de-quadril-na-polia|4MbY6NmLP_c|COMO FAZER A ABDUÇÃO DE QUADRIL NA POLIA ## Angela Borges
+OK|coice-na-polia|KoGf9T179Vg|COMO FAZER COICE NA POLIA ATIVAR O GLÚTEO MÁXIMO passo a passo Execução Correta, Dicas🏋🏽‍♀️ ## Vanessa Santiago | Treinadora
+OK|coice-na-maquina|lJqJvUXuVyc|Glúteo coice na máquina (extensão do quadril) ## FISIculturismo.com.br
+OK|coice-em-quatro-apoios|J_lccrQ6-7Y|Como fazer o glúteo 4 apoios | Passo a passo para um BUMBUM PERFEITO ## Dieta Barata
+OK|abducao-em-quatro-apoios|rqIquic9Em0|Elevação lateral da perna em quatro apoios (hidrante ou cachorrinho) - Neovita Fisioterapia ## Profa. MSc. Claudia Moya
+FAIL403|abducao-deitada|QHgnFP3pgNA
+OK|abducao-em-pe|9-XUx041ioE|Abdução de quadril em pé ## Meu Personal Online
+OK|concha|xweY9eOAlC8|Conchinha (abdução de quadril em decúbito lateral) - explicando o exercício ## Gustavo Sá personal trainer
+OK|ponte-unilateral|UWHkvfGeHU8|Elevação pélvica unilateral solo ## Clair José MOV.
+OK|ponte-com-miniband|d8z6-lQS7rA|ELEVAÇÃO PÉLVICA COM MINI BAND | EXERCÍCIOS COM ELÁSTICO | FAIXA ELÁSTICA | TREINO EM CASA | JFIT ## Treino JFIT
+OK|caminhada-lateral-com-miniband|jXsjvMNdqsg|Passada lateral com mini band (nos pés) ## Luiz Doretto Personal Trainer
+OK|coice-com-elastico|oUL96mBkyDc|Gluteo 4 apoios com elastico ## Wilnara Personal Trainer
+OK|afundo-cruzado|I2Y1haTqM8k|Afundo Cruzado - Fê Queiroz ## Fernanda Queiroz Oficial
+OK|elevacao-de-joelhos-na-barra|crMmq9UwiHo|Elevação de Joelhos na Barra Fixa ## Four Fit Academia
+OK|extensao-de-quadril-no-banco|Clm_6LHgMxY|Ponte inversa/Invertida - Como fazer! ## Fit Challenge
+OK|abdominal-curto|KiKZsrjYuU4|COMO EXECUTAR ABDOMINAL CURTO NO SOLO? NÃO ERRE MAIS. #academia #musculação #treino ## Personal Gustavo Teixeira
+OK|abdominal-com-roda|vRi105QOGKU|ABDOMINAL RODINHA - 3 DICAS PARA FAZER CERTO ## Fit Nerdz
+OK|abdominal-na-polia|Yddemo_KcUo|ABDOMINAL SUPRA NA POLIA ALTA - COMO FAZER ## Miqueias Alves Personal
+OK|abdominal-na-maquina|_g6RCj4cq4I|Abdominal Sentado na Máquina ## MyTrainingPRO
+OK|abdominal-reverso|lncZxHLN88M|Abdominal reverso ## Lauret Training
+OK|abdominal-obliquo|AK8ZavT9XI0|ABDOMINAL OBLÍQUO NO SOLO CRUZADO - COMO FAZER ## Miqueias Alves Personal
+OK|elevacao-de-pernas-deitado|lsfYFbfE45o|Abdominal Infra com Elevação de Pernas ## Four Fit Academia
+OK|elevacao-de-pernas-na-barra|d9kN1MePflw|Elevação de Perna na Barra Fixa ## Four Fit Academia
+OK|elevacao-de-joelhos-nas-paralelas|9q3fsgnv00Q|Abdominal infra nas paralelas ## Personal Trainer For You
+FAIL403|giro-russo|M4wcphmurcg
+OK|perdigueiro|5qilsXG8ufc|Perdigueiro - Bird Dog ## Estela Altoé – Personal Brasileira na Holanda
+OK|abdominal-completo|NKb7inQj3m0|EXERCÍCIO ABDOMINAL SIT UP - como executar corretamente ## Junior Santé
+OK|abdominal-curto-declinado|r63oXA0iIMc|CRUNCH NO BANCO DECLINADO ABDÔMEN - COMO FAZER EXECUÇÃO DO EXERCÍCIO ## MF Consultoria - Execução de Exercícios
+OK|abdominal-completo-declinado|TnSKXn1MmHE|Abdominal Banco Declinado como fazer corretamente ## João Martins Personal Trainer
+OK|abdominal-sentado-no-banco|u0Gn925KZ24|Abdominal infra sentado no banco reto ## Start bvg
+OK|chute-alternado|FqsEXJ_7V2k|Abdominal tesoura e Flutter Kicks - Edson Frazão Personal - CORE ## Edson Frazão Personal
+OK|toque-nos-calcanhares|d7QL4P3cVAo|ABDOMINAL TOCANDO NO CALCANHAR - aprenda como fazer ## Miqueias Alves Personal
+OK|ponte-borboleta|wdTu9BQsCxY|Ponte com pés unidos ## P4P Brasil
+OK|abdominal-tocando-os-pes|jmCapj5TaAc|ABDOMINAL SUPRA PÉ ALTO TOCANDO O PÉ COM BRAÇOS ACIMA DA CABEÇA ## Academia Physical Shape
+OK|abdominal-em-v|UzVne18hplg|Abdominal Canivete V-Up ## Zara Academia
+OK|escalador|mNBpw-w_wBM|Escalador - Mountain climber ## Sou Marcos
+FAIL403|prancha-com-toque-no-ombro|BzKKg_vrwrA
+FAIL403|prancha-com-salto|k5T9_Ji13pg
+OK|prancha-dinamica|wGiNsC_fnQM|242. PRANCHA "SOBE E DESCE" - Treino Correto ## Treino Correto
+OK|prancha-lateral-com-elevacao-de-quadril|4xcNN2YCIKc|248. Prancha Lateral Dinâmica (sobe e desce) - Treino Correto ## Treino Correto
+OK|prancha-lateral-com-elevacao-de-perna|deG82TspCeI|Prancha lateral com elevação da perna: como executar correctamente o exercício ## Fiquemforma
+OK|lenhador-na-polia|qzQtXT4L_so|Abdominal Lenhador Polia Alta ## Brenner Penido - Consultoria On-line
+OK|rotacao-de-tronco-na-polia|pNZgsORfONw|Abdominal rotação de tronco na polia (obliquo) ## Lukas Rodrigues Treinador
+OK|pallof-press-na-polia|91zJZhRx2u0|Exercício: Pallof Press ## Wallace Leite Personal
+OK|pallof-press-com-elastico|Bfz8vtmpCeQ|PALLOF PRESS COM ELÁSTICO ## Pocket Private Fitness
+OK|abdominal-na-bola-suica|JhbMxsVpogs|Abdominal reto na bola suíça ## Fitness Magazine Brasil
+OK|extensao-com-bola-suica|NkkXosnyFno|#Lombar Extensão Lombar com bola - Personal 4U Studio Tatuapé ## Personal Trainer For You
+FAIL403|limpador-de-para-brisa|AbENMs0TKik
+OK|flexao-de-punho-com-barra|HH7RrtPCds8|COMO FAZER FLEXÃO DE PUNHO COM BARRA CORRETAMENTE ## Ademar Rodrigues Personal
+OK|inseto-morto|cejjzAHd4B8|Inseto morto - Dead bug ## Ecotrainer
+OK|rosca-inversa-com-barra-w|BWo64PDpilg|ROSCA INVERTIDA COM BARRA W - COMO FAZER? ## Miqueias Alves Personal
+OK|extensao-de-punho-com-barra|zmoy7s5CAsU|Rosca punho inversa #academia #personaltrainer #motivation #aesthetic #dieta #anatomy ## quefit
+OK|flexao-de-punho-com-halteres|DhnBo9MGArQ|COMO FAZER FLEXÃO DE PUNHO COM HALTERES CORRETAMENTE ## Ademar Rodrigues Personal
+OK|extensao-de-punho-com-halteres|K7ghYI10T2c|ROSCA PUNHO PRONADA COM HALTER - antebraço com halteres ## Italo 
+OK|polichinelo|l-60Ky-FJf4|POLICHINELO como fazer corretamente | Básico, Avançado e Sem Impacto | Lari Chagas ## Lari Chagas
+OK|balanco-com-kettlebell|Vo4fSpUjiYw|Como fazer o Swing com Kettlebell? Passo a passo. ## Estela Altoé – Personal Brasileira na Holanda
+OK|corrida-com-joelhos-altos|u28Jv3Y4BtE|Corrida no Lugar com Joelhos Elevados: Como Fazer Corretamente (Exercício para as pernas) ## Educação Física Oficial
+OK|agachamento-com-desenvolvimento|_s9S_5uXvRg|Agachamento com desenvolvimento - Canal Combate ## DNA Plus
+FAIL403|flexao-com-palmas|0JVN67sqjik
+OK|puxada-supinada|mgN5GDpTLfw|Puxada Alta Pegada Supinada ## Musculação em 1 minuto
+OK|thruster-com-barra|_GTImOE6k8c|Treino Técnico de Thruster - prof Thiago Martinez ## dadvastudio
+OK|salto-horizontal|2CpNORdq52U|Exercícios do TAF - Como fazer Impulsão Horizontal - Treino Correto #49 ## Treino Correto
+OK|salto-do-patinador|4bkS2J84qMA|Exercício para pernas: skater jumps laterais ## Vida Ativa
+OK|salto-na-caixa|vyJb5WDTLG8|Aprenda o Salto na caixa 📦 “Box jump” ## Fernando Bezerra
+OK|push-press-com-halteres|7-dbAcdpDfI|Push Press Unilateral com Halter ## Treinador Raul Würdig
+OK|agachamento-goblet-com-kettlebell|DF9sXArkDUw|Agachamento taça (goblet): Como fazer, Dicas e Cuidados ## Treino Mestre
+OK|giro-russo|Ol15rXbailM|Abdominal Giro Russo ## Four Fit Academia
+OK|prancha-com-toque-no-ombro|-s6khS5rnXk|PRANCHA ALTA COM TOQUE NO OMBRO ## Rafael Mariucci
+OK|limpador-de-para-brisa|3YLg9OUTzxg|Limpador de para-brisa ## adrianarrosa
+OK|remada-curvada-supinada|0BfB6WHRks8|REMADA CURVADA SUPINADA - APRENDA COMO FAZER CORRETAMENTE ## Miqueias Alves Personal
+OK|elevacao-lateral-com-elastico|2OhRe-RHrYo|Como executar a elevação lateral utilizando o elástico? ## VOLL TV
+OK|rosca-na-polia|rk1u_EnyxGQ|Rosca Direta na Polia baixa ## Batalha Training
+OK|triceps-com-elastico|PXc1pEy4cLQ|EXERCÍCIOS COM ELÁSTICO Tríceps Extensão de Cotovelo ## Marcos Feitosa (Coach Feitosa)
+OK|abducao-deitada|hFm1YN0MMoM|ABDUÇÃO DO QUADRIL LATERAL - DEITADO- ## Personal Thais Oliveira

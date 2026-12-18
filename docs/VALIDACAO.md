@@ -118,9 +118,13 @@ Em 17/12/2026: `npm --prefix frontend run build` e `dotnet build` sem erros nem 
 
 Em 17/12/2026: builds sem erros; `etapa1` 10 de 10 (o simulador devolve um alimento da base, um novo, um com nome repetido e um com valores impossíveis; o teste confere a proposta, o acréscimo à sugestão pendente e a gravação), quiz-metas 6 de 6 e C# 11 + 30. Conferência a 375 px com IA simulada: Enter envia, o campo vira "Faltou algum alimento?", o acréscimo mantém os itens, os totais batem e a gravação criou os dois alimentos novos (origem IA). Não testado: a chamada real à GroqCloud com o esquema novo, os botões "Conferir valores" e "Escolher da base" no navegador, e celular real.
 
+## Vídeos dos exercícios
+
+Em 18/12/2026: os 257 IDs novos foram conferidos um a um pelo oEmbed do YouTube (resposta 200 = o vídeo existe e aceita incorporação); os que responderam 401, 403 ou 404 ficaram de fora ou foram trocados por outro vídeo que passou. O resultado, com título e canal, está em [videos-verificados.txt](videos-verificados.txt), e os títulos foram lidos para confirmar que correspondem ao exercício. Builds sem erros nem avisos (o backend numa pasta temporária, porque o TatuFit aberto prendia `bin\Debug`); `etapa1` 10 de 10, que confere 273 exercícios com vídeo e o formato de 11 caracteres de cada ID; quiz-metas 6 de 6; C# 11 + 30 no Atlas. Não testado: abrir cada vídeo no navegador ou no celular e a revisão da técnica por um profissional.
+
 ## O que falta validar
 
-- Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.
+- Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 273 vídeos em dispositivos reais. Os desenhos são indicativos.
 - A simulação testa o contrato e a revisão. Não comprova a qualidade da extração de fotos ou PDFs reais pelo modelo externo.
 - Não foram testados nesta etapa o pagamento externo, a impressão física, o leitor com fotos reais, o executável Windows e a publicação Render/Vercel. O pagamento atual é apenas simulado.
 - O DataProtection pode emitir aviso de chaves XML sem criptografia em repouso. As chaves agora ficam na coleção `chavesSessao`, protegidas pelo acesso ao Atlas. Avaliar proteção adicional antes de abrir o site a mais pessoas.

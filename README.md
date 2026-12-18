@@ -46,7 +46,7 @@ O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitu
 
 ## Montar um treino
 
-1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. A biblioteca reúne [304 movimentos](docs/EXERCICIOS.md). Busque por nome e combine os filtros de grupo muscular e equipamento. Cada página exibe até 12 opções. Toque no desenho para comparar duas posições. **Ver vídeo** abre um vídeo específico nos 16 exercícios originais. **Buscar vídeo** abre a pesquisa do YouTube nos outros 288.
+1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. A biblioteca reúne [304 movimentos](docs/EXERCICIOS.md). Busque por nome e combine os filtros de grupo muscular e equipamento. Cada página exibe até 12 opções. Toque no desenho para comparar duas posições. **Ver vídeo** abre um vídeo específico em 273 exercícios. **Buscar vídeo** abre a pesquisa do YouTube nos outros 31.
 2. Adicione os exercícios, organize a ordem, ajuste séries, repetições e carga opcional em kg. Dê um nome e clique em **Salvar ficha**.
 3. Clique em **Iniciar treino**. Ajuste os valores realizados e marque cada série. Para sair e voltar, use **Continuar depois** e **Retomar**. Só as séries marcadas ficam salvas.
 4. Em **Finalizar treino**, confira a duração, que inclui o tempo fora da tela. Ajuste se necessário. Escolha a estimativa ou informe o gasto ativo do relógio. Clique em **Concluir e registrar** e confira o **Diário**. A sessão entra no cálculo do dia uma vez. Evite registrar a mesma atividade manualmente.

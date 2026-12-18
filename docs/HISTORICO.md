@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Vídeos dos exercícios (Claude Code)
+
+Lucas pediu para anexar o máximo possível de vídeos aos exercícios. Os exercícios com vídeo específico passaram de 16 para 273 dos 304; os outros 31 continuam com a busca no YouTube porque não apareceu um vídeo em português do mesmo movimento que aceitasse incorporação. A busca foi feita exercício por exercício no YouTube, preferindo vídeos em português que mostram exatamente o movimento; cada ID foi conferido pelo oEmbed e pelo título ([lista](videos-verificados.txt)). O agachamento goblet com kettlebell usa o mesmo vídeo do goblet com halter, e o push press com halteres usa a versão unilateral. Nenhum vídeo foi revisado por profissional. Nenhuma RN numerada mudou.
+
 ## 17/12/2026 · Registro de refeição com IA mais rápido (Claude Code)
 
 Lucas pediu para melhorar a inserção com IA, sem importar bases públicas. A IA agora estima, na mesma chamada, os alimentos que não estão no catálogo; eles aparecem como "Novo · estimado pela IA" e só viram alimentos do usuário ao gravar. Enter envia a descrição, o campo esvazia e passa a perguntar "Faltou algum alimento?", acrescentando itens sem apagar os anteriores (também por foto). A regra de IA mudou: antes ela não estimava nutrientes na refeição. A chamada real à GroqCloud com o esquema novo não foi testada.
