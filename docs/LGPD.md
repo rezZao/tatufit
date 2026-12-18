@@ -85,13 +85,13 @@ Acrescentadas em 18/12/2026 (commits `b443b5c` e `07ba057`), sem mudar regras de
 
 Acrescentadas em 18/12/2026, por decisão de Lucas (commit `6f0166f`):
 
-- **Sair em todos os aparelhos**: o cookie leva a versão da sessão da conta. Sair ou trocar a senha aumenta a versão no banco, e os cookies anteriores recebem 401 no pedido seguinte. A versão fica em memória por até 2 minutos em cada servidor, mas o servidor que atendeu a mudança a aplica na hora. O Render gratuito roda um servidor só.
+- **Sair em todos os aparelhos**: o cookie leva a versão da sessão da conta. Sair ou trocar a senha aumenta a versão no banco, e os cookies anteriores recebem 401 no pedido seguinte. A versão fica em memória por até 2 minutos em cada servidor, mas o servidor que atendeu a mudança a aplica na hora. A API roda num servidor só no Render.
 - **Senha**: senhas novas precisam ter pelo menos 12 caracteres. Trocar e-mail ou senha exige a senha atual, que conta para o bloqueio por e-mail. Assim, uma sessão esquecida aberta não basta para tomar a conta.
 
 ### Riscos conhecidos e não resolvidos
 
 - O **repositório do GitHub está público** e o histórico tem o e-mail pessoal de Lucas como autor. Não há segredos nem dados de saúde nele (conferido em 17/12/2026). Em 18/12/2026, Lucas concordou em voltar o repositório a privado, mas a mudança ainda não foi feita. O mesmo e-mail passou a ser o contato público da política, então reescrever o histórico para escondê-lo perdeu o sentido.
-- O Render gratuito exige liberar `0.0.0.0/0` no Atlas. A proteção do banco depende só do usuário e da senha da conexão. Use uma senha longa e um usuário do banco com acesso apenas ao banco `tatufit`.
+- O Render não tem IP fixo só para o serviço, então o Atlas libera `0.0.0.0/0`. A proteção do banco depende só do usuário e da senha da conexão. Use uma senha longa e um usuário do banco com acesso apenas ao banco `tatufit`.
 - A API confia em qualquer `X-Forwarded-For`. Quem chamar o Render direto pode trocar o endereço informado e escapar do limite por IP. O bloqueio por e-mail não depende do endereço e continua valendo.
 - Um cookie copiado vale até a pessoa sair ou trocar a senha, ou por 60 min sem uso. Com mais de um servidor da API, a saída pode levar até 2 min para valer nos demais.
 - As chaves do cookie ficam sem criptografia adicional na coleção `chavesSessao`. Quem lê o banco já tem os dados. O ganho seria pequeno.

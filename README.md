@@ -125,7 +125,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 
 ## Publicação e Windows
 
-A API usa `Dockerfile` e `render.yaml`. No Render, configure o serviço a partir do repositório e informe `Mongo__ConexaoUrl` e, se quiser IA, `GROQ_API_KEY` no painel do serviço. A verificação de disponibilidade usa `/saude`. Dados e chaves de login ficam no MongoDB, então o serviço não precisa de disco persistente. O Render gratuito não tem IP fixo: no Atlas, a liberação em **Network Access** precisa aceitar `0.0.0.0/0`, e a proteção passa a depender do usuário e da senha do banco.
+A API usa `Dockerfile` e `render.yaml`. No Render, configure o serviço a partir do repositório e informe `Mongo__ConexaoUrl` e, se quiser IA, `GROQ_API_KEY` no painel do serviço. A verificação de disponibilidade usa `/saude`. Dados e chaves de login ficam no MongoDB, então o serviço não precisa de disco persistente. O serviço usa o plano pago `0.5c-512mb` (cerca de US$ 7/mês), definido no `render.yaml`, que não dorme sem uso. Com `plan: free`, o Blueprint do Render devolve a API ao plano gratuito. O Render não tem IP fixo só para o serviço: no Atlas, a liberação em **Network Access** precisa aceitar `0.0.0.0/0`, e a proteção passa a depender do usuário e da senha do banco.
 
 Na Vercel, use `frontend` como diretório raiz. Confira o destino de `/api` em `frontend/vercel.json` antes de publicar. O arquivo direciona a API ao Render e as rotas da interface ao `index.html`. Publique as versões compatíveis de API e site juntas. Use HTTPS fora do ambiente de desenvolvimento.
 

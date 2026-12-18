@@ -1,9 +1,11 @@
-# API do TatuFit no Render (plano gratuito). O site fica na Vercel e repassa /api para cá (frontend/vercel.json).
+# API do TatuFit no Render. O site fica na Vercel e repassa /api para cá (frontend/vercel.json).
 services:
   - type: web
     name: docecontrole-api
     runtime: docker
-    plan: free
+    # Plano pago (0,5 CPU, 512 MB, cerca de US$ 7/mês), decidido por Lucas em 18/12/2026: não dorme sem uso.
+    # O Blueprint aplica este campo; "free" devolveria a API ao plano gratuito.
+    plan: 0.5c-512mb
     dockerfilePath: ./Dockerfile
     healthCheckPath: /saude
     envVars:
