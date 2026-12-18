@@ -823,6 +823,21 @@ input[type='file'] {
   white-space: nowrap;
 }
 
+/* Alimento novo estimado pela IA: explicação e ações logo abaixo da quantidade. */
+.item-estimado {
+  margin-top: 0.45rem;
+}
+
+.item-estimado .texto-apoio {
+  margin: 0;
+}
+
+.item-estimado-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
 .item-pendente {
   background: var(--critico-fundo);
   border-radius: 10px;

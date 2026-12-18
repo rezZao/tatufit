@@ -20,9 +20,17 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
                 "properties": {
                   "descricao": { "type": "string" },
                   "alimentoBase": {{TextoOuNulo}},
-                  "quantidadeG": { "type": "number" }
+                  "quantidadeG": { "type": "number" },
+                  "nomeNovo": {{TextoOuNulo}},
+                  "categoria": {{TextoOuNulo}},
+                  "carboPor100g": {{NumeroOuNulo}},
+                  "proteinaPor100g": {{NumeroOuNulo}},
+                  "gorduraPor100g": {{NumeroOuNulo}},
+                  "porcaoPadraoG": {{NumeroOuNulo}},
+                  "porcaoDescricao": {{TextoOuNulo}}
                 },
-                "required": ["descricao", "alimentoBase", "quantidadeG"],
+                "required": ["descricao", "alimentoBase", "quantidadeG", "nomeNovo", "categoria", "carboPor100g",
+                  "proteinaPor100g", "gorduraPor100g", "porcaoPadraoG", "porcaoDescricao"],
                 "additionalProperties": false
               }
             }
@@ -120,7 +128,8 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
             },
             reasoning_effort = "none",
             temperature = 0,
-            max_completion_tokens = nome == "alimento" ? 512 : 1024,
+            // A refeição traz a estimativa dos alimentos fora do catálogo e precisa de mais espaço.
+            max_completion_tokens = nome switch { "alimento" => 512, "refeicao" => 2048, _ => 1024 },
             response_format = new
             {
                 type = "json_schema",
@@ -176,15 +185,23 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
             - descricao: o alimento como a pessoa descreveu ou como aparece na foto, em poucas palavras.
             - alimentoBase: o nome, copiado exatamente da lista abaixo, do alimento mais próximo. Use null quando
               nenhum item da lista corresponder de forma razoável; é melhor devolver null do que forçar um item
-              diferente, porque a pessoa poderá escolher ou criar o alimento depois.
+              diferente, porque nesse caso você estima um alimento novo.
             - quantidadeG: a quantidade consumida, em gramas. Converta medidas caseiras (fatia, colher, concha,
               copo, unidade) usando a porção de referência da lista quando houver. Sem quantidade informada,
               estime uma porção usual.
 
+            Quando alimentoBase tiver um nome da lista, use null em todos os campos abaixo: os nutrientes vêm da base.
+            Quando alimentoBase for null, estime um alimento novo com valores típicos POR 100 g do alimento como foi
+            consumido (cozido ou pronto para comer), a partir de composições de referência como a TACO:
+            - nomeNovo: nome curto e claro do alimento, em português do Brasil, com a marca só se ela aparecer na entrada.
+            - categoria: uma destas: Cereais e massas, Pães e biscoitos, Tubérculos e raízes, Leguminosas, Frutas,
+              Verduras e legumes, Carnes e ovos, Leites e derivados, Oleaginosas, Bebidas, Doces e açúcares, Outros.
+            - carboPor100g, proteinaPor100g e gorduraPor100g: carboidratos, proteínas e gorduras totais, em gramas por 100 g.
+            - porcaoPadraoG e porcaoDescricao: uma porção usual em gramas e sua medida caseira ("1 unidade", "1 fatia").
+
             Pratos compostos devem ser separados nos seus alimentos principais (por exemplo, "arroz com feijão"
-            vira dois itens). Não calcule carboidratos, calorias nem outro nutriente, e não dê orientação de saúde:
-            os nutrientes são calculados depois, a partir de uma base nutricional, e a pessoa confere cada item
-            antes de gravar. Se a entrada não tiver comida nem bebida, devolva a lista vazia.
+            vira dois itens). Não dê orientação de saúde nem diga se a refeição é adequada: a pessoa confere cada
+            item antes de gravar. Se a entrada não tiver comida nem bebida, devolva a lista vazia.
 
             Lista de alimentos da base (nome | porção de referência):
             """);

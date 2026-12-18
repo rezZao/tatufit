@@ -255,6 +255,8 @@ export interface ItemSugerido {
   carbo: number | null
   proteina: number | null
   gordura: number | null
+  /** Alimento fora do catálogo, com valores típicos estimados pela IA. */
+  proposta: PropostaAlimento | null
 }
 
 export interface Sugestao {
@@ -363,8 +365,10 @@ export const api = {
   atualizarRefeicao: (id: number, dados: RefeicaoEnvio) => chamar<RefeicaoGravada>('PUT', `/refeicoes/${id}`, dados),
   excluirRefeicao: (id: number) => chamar<void>('DELETE', `/refeicoes/${id}`),
 
-  sugerirPorTexto: (descricao: string) => chamar<Sugestao>('POST', '/ia/sugestoes/texto', { descricao }),
-  sugerirPorFoto: (imagemBase64: string) => chamar<Sugestao>('POST', '/ia/sugestoes/foto', { imagemBase64 }),
+  sugerirPorTexto: (descricao: string, acrescentar: number | null = null) =>
+    chamar<Sugestao>('POST', '/ia/sugestoes/texto', { descricao, acrescentar }),
+  sugerirPorFoto: (imagemBase64: string, acrescentar: number | null = null) =>
+    chamar<Sugestao>('POST', '/ia/sugestoes/foto', { imagemBase64, acrescentar }),
   descartarSugestao: (id: number) => chamar<void>('DELETE', `/ia/sugestoes/${id}`),
   estimarAlimentoPorTexto: (descricao: string) =>
     chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/texto', { descricao }),

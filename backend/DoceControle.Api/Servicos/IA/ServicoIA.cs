@@ -2,7 +2,11 @@ using DoceControle.Api.Dominio;
 
 namespace DoceControle.Api.Servicos.IA;
 
-public record ItemIdentificado(string Descricao, string? AlimentoBase, double QuantidadeG);
+// Sem alimentoBase, a IA estima um alimento novo com valores típicos por 100 g; a pessoa confere antes de gravar.
+public record ItemIdentificado(
+    string Descricao, string? AlimentoBase, double QuantidadeG,
+    string? NomeNovo = null, string? Categoria = null, double? CarboPor100g = null, double? ProteinaPor100g = null,
+    double? GorduraPor100g = null, double? PorcaoPadraoG = null, string? PorcaoDescricao = null);
 
 public record ResultadoIA(List<ItemIdentificado> Itens);
 

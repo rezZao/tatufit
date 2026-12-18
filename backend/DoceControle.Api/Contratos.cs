@@ -83,10 +83,11 @@ public record RelatorioDto(
     string AvisoOrientacao);
 
 // IA
-public record SugestaoTextoReq(string? Descricao);
-public record SugestaoFotoReq(string? ImagemBase64);
+public record SugestaoTextoReq(string? Descricao, int? Acrescentar = null);
+public record SugestaoFotoReq(string? ImagemBase64, int? Acrescentar = null);
 public record ItemSugeridoDto(
-    string Descricao, double QuantidadeG, AlimentoDto? Alimento, double? Carbo, double? Proteina, double? Gordura);
+    string Descricao, double QuantidadeG, AlimentoDto? Alimento, double? Carbo, double? Proteina, double? Gordura,
+    PropostaAlimentoDto? Proposta = null);
 public record SugestaoDto(int Id, EntradaIA Entrada, List<ItemSugeridoDto> Itens, int? UsosRestantes);
 public record AlimentoEstimadoDto(PropostaAlimentoDto Proposta, int? UsosRestantes);
 

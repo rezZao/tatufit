@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 17/12/2026 · Registro de refeição com IA mais rápido (Claude Code)
+
+Lucas pediu para melhorar a inserção com IA, sem importar bases públicas. A IA agora estima, na mesma chamada, os alimentos que não estão no catálogo; eles aparecem como "Novo · estimado pela IA" e só viram alimentos do usuário ao gravar. Enter envia a descrição, o campo esvazia e passa a perguntar "Faltou algum alimento?", acrescentando itens sem apagar os anteriores (também por foto). A regra de IA mudou: antes ela não estimava nutrientes na refeição. A chamada real à GroqCloud com o esquema novo não foi testada.
+
 ## 17/12/2026 · Bike indoor (spinning) (Claude Code)
 
 Lucas pediu a aula de bike indoor/spinning entre as atividades. Entrou "Bike indoor (spinning)" com METs da página de ciclismo do Compêndio de 2024: Leve 5 (01216, estacionária a 60 W), Moderada 6,8 (01200, estacionária em geral) e Intensa 9 (01270, aula de spinning/RPM). A escolha de Leve e Moderada foi do agente, seguindo o padrão das outras atividades; a aula de spinning tem código próprio. O cálculo continua `(MET − 1) × peso × minutos / 60`. Nenhuma RN numerada mudou.

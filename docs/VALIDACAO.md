@@ -114,6 +114,10 @@ Não testado: celulares reais (só emulação de largura no navegador), teclado 
 
 Em 17/12/2026: `npm --prefix frontend run build` e `dotnet build` sem erros nem avisos. Como o TatuFit aberto por Lucas prendia `bin\Debug`, o build foi feito numa pasta temporária e os testes rodaram contra essa API nova: `etapa1` 10 de 10 (uma cópia temporária do teste apontou para a DLL nova; o teste confere os METs 5, 6,8 e 9) e C# 11 + 30 no Atlas. Não houve conferência visual do formulário com a nova opção.
 
+## Registro de refeição com IA
+
+Em 17/12/2026: builds sem erros; `etapa1` 10 de 10 (o simulador devolve um alimento da base, um novo, um com nome repetido e um com valores impossíveis; o teste confere a proposta, o acréscimo à sugestão pendente e a gravação), quiz-metas 6 de 6 e C# 11 + 30. Conferência a 375 px com IA simulada: Enter envia, o campo vira "Faltou algum alimento?", o acréscimo mantém os itens, os totais batem e a gravação criou os dois alimentos novos (origem IA). Não testado: a chamada real à GroqCloud com o esquema novo, os botões "Conferir valores" e "Escolher da base" no navegador, e celular real.
+
 ## O que falta validar
 
 - Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.

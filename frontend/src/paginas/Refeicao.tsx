@@ -26,6 +26,8 @@ interface ItemEdicao {
   descricao: string | null
   quantidade: string
   daIA: boolean
+  /** Alimento novo estimado pela IA: só vira alimento seu quando a refeição é gravada. */
+  proposta?: PropostaAlimento | null
 }
 
 type Modo = 'texto' | 'foto' | 'manual'
@@ -37,6 +39,27 @@ const semAcento = (texto: string) =>
     .replace(/[̀-ͯ]/g, '')
 
 let proximaChave = 1
+
+// Enquanto a refeição não é gravada, o alimento estimado fica provisório (id negativo).
+function alimentoProvisorio(p: PropostaAlimento, chave: number): Alimento {
+  const carbo = p.carboPor100g ?? 0
+  const proteina = p.proteinaPor100g ?? 0
+  const gordura = p.gorduraPor100g ?? 0
+  return {
+    id: -chave,
+    nome: p.nome,
+    categoria: p.categoria,
+    carboPor100g: carbo,
+    proteinaPor100g: proteina,
+    gorduraPor100g: gordura,
+    porcaoPadraoG: p.porcaoPadraoG,
+    porcaoDescricao: p.porcaoDescricao,
+    origem: 'IA',
+    codigoBarras: null,
+    caloriasPor100g: p.caloriasPor100g ?? 4 * (carbo + proteina) + 9 * gordura,
+    proprio: true,
+  }
+}
 
 function BuscaAlimento({
   base,
@@ -130,6 +153,7 @@ export function Refeicao() {
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, setGravando] = useState(false)
   const [carboOriginal, setCarboOriginal] = useState<{ refeicao: string; carbo: number } | null>(null)
+  const [trocando, setTrocando] = useState<number | null>(null)
   const campoFoto = useRef<HTMLInputElement>(null)
 
   const dia = quando.slice(0, 10)
@@ -214,7 +238,8 @@ export function Refeicao() {
     const chave = criando?.chave ?? null
     if (chave !== null) {
       const atual = itens.find((i) => i.chave === chave)
-      mudarItem(chave, { alimento, quantidade: atual?.quantidade || String(alimento.porcaoPadraoG) })
+      mudarItem(chave, { alimento, proposta: null, quantidade: atual?.quantidade || String(alimento.porcaoPadraoG) })
+      setTrocando(null)
     } else {
       adicionar(alimento)
     }
@@ -230,23 +255,33 @@ export function Refeicao() {
     mudarItem(item.chave, { quantidade: String(Math.round(nova * 10) / 10) })
   }
 
-  function receberSugestao(nova: Sugestao) {
+  // Com uma sugestão pendente, uma nova descrição ou foto acrescenta itens à lista em vez de substituí-la.
+  const acrescentando = sugestao !== null && itens.some((i) => i.daIA)
+
+  function receberSugestao(nova: Sugestao, acrescentar: boolean) {
     setSugestao(nova)
-    setItens((lista) => [
-      ...lista.filter((i) => !i.daIA),
-      ...nova.itens.map((i) => ({
-        chave: proximaChave++,
-        alimento: i.alimento,
+    const novos: ItemEdicao[] = nova.itens.map((i) => {
+      const chave = proximaChave++
+      const alimento = i.alimento ?? (i.proposta ? alimentoProvisorio(i.proposta, chave) : null)
+      return {
+        chave,
+        alimento,
+        proposta: i.alimento ? null : i.proposta,
         descricao: i.descricao,
-        quantidade: i.quantidadeG > 0 ? String(i.quantidadeG) : '',
+        quantidade: i.quantidadeG > 0 ? String(i.quantidadeG) : alimento ? String(alimento.porcaoPadraoG) : '',
         daIA: true,
-      })),
-    ])
+      }
+    })
+    setItens((lista) => [...(acrescentar ? lista : lista.filter((i) => !i.daIA)), ...novos])
     setAvisoIA(
       nova.itens.length === 0
         ? 'Nenhum alimento foi identificado. Tente descrever de outro jeito ou escolha os alimentos manualmente.'
         : null,
     )
+    if (nova.itens.length > 0) {
+      setDescricao('')
+      window.setTimeout(() => rolarPara(document.getElementById('titulo-itens'), 'center'), 80)
+    }
     void recarregarConta()
   }
 
@@ -257,11 +292,12 @@ export function Refeicao() {
 
   async function analisarTexto(evento: FormEvent) {
     evento.preventDefault()
-    if (descricao.trim().length < 2) return
+    if (analisando || descricao.trim().length < 2 || usosRestantes === 0) return
     setAnalisando(true)
     setAvisoIA(null)
     try {
-      receberSugestao(await api.sugerirPorTexto(descricao))
+      const acrescentar = acrescentando ? sugestao.id : null
+      receberSugestao(await api.sugerirPorTexto(descricao, acrescentar), acrescentar !== null)
     } catch (e) {
       tratarErroIA(e)
     } finally {
@@ -293,7 +329,8 @@ export function Refeicao() {
           if (!seguir) throw e
         }
       }
-      receberSugestao(await api.sugerirPorFoto(await prepararFoto(arquivo)))
+      const acrescentar = acrescentando ? sugestao.id : null
+      receberSugestao(await api.sugerirPorFoto(await prepararFoto(arquivo), acrescentar), acrescentar !== null)
     } catch (e) {
       tratarErroIA(e)
     } finally {
@@ -324,10 +361,18 @@ export function Refeicao() {
 
     setGravando(true)
     setErro(null)
+    let lista: ItemEdicao[]
+    try {
+      lista = await criarAlimentosNovos(itens)
+    } catch (e) {
+      setErro(mensagemDeErro(e))
+      setGravando(false)
+      return
+    }
     const envio = {
       dataHora: paraApi(quando),
       refeicao: refeicao.trim(),
-      itens: itens.map((i) => ({
+      itens: lista.map((i) => ({
         alimentoId: i.alimento!.id,
         quantidadeG: lerNumero(i.quantidade)!,
         daSugestao: i.daIA,
@@ -344,7 +389,51 @@ export function Refeicao() {
     }
   }
 
+  // Os alimentos novos estimados pela IA viram alimentos seus só agora, ao gravar a refeição.
+  async function criarAlimentosNovos(lista: ItemEdicao[]): Promise<ItemEdicao[]> {
+    if (!lista.some((i) => i.proposta)) return lista
+    const criados = new Map<string, Alimento>()
+    const resultado: ItemEdicao[] = []
+    for (const item of lista) {
+      const p = item.proposta
+      if (!p) {
+        resultado.push(item)
+        continue
+      }
+      const chave = semAcento(p.nome.trim())
+      let alimento = criados.get(chave)
+      if (!alimento) {
+        try {
+          alimento = await api.criarAlimento({
+            nome: p.nome,
+            categoria: p.categoria,
+            carboPor100g: p.carboPor100g ?? 0,
+            proteinaPor100g: p.proteinaPor100g ?? 0,
+            gorduraPor100g: p.gorduraPor100g ?? 0,
+            porcaoPadraoG: p.porcaoPadraoG,
+            porcaoDescricao: p.porcaoDescricao,
+            origem: 'IA',
+            codigoBarras: null,
+            caloriasPor100g: p.caloriasPor100g,
+          })
+        } catch (e) {
+          // Já existe um alimento com esse nome (por exemplo, de uma tentativa anterior): usa o existente.
+          if (!(e instanceof ErroApi && e.codigo === 'nome_em_uso')) throw e
+          alimento = (await api.alimentos(p.nome, 20)).find((a) => semAcento(a.nome.trim()) === chave)
+          if (!alimento) throw e
+        }
+        criados.set(chave, alimento)
+      }
+      resultado.push({ ...item, alimento, proposta: null })
+    }
+    const novos = [...criados.values()]
+    setExtras((atuais) => [...atuais, ...novos.filter((n) => !atuais.some((a) => a.id === n.id))])
+    setItens(resultado)
+    return resultado
+  }
+
   const usosRestantes = usosRestantesDaIA(conta.ia)
+  const quantosNovos = itens.filter((i) => i.proposta).length
 
   return (
     <>
@@ -421,18 +510,29 @@ export function Refeicao() {
           {modo === 'texto' && conta.ia.configurada && conta.ia.consentida && (
             <form onSubmit={analisarTexto} className="formulario">
               <label className="campo">
-                <span>O que você comeu?</span>
+                <span>{acrescentando ? 'Faltou algum alimento?' : 'O que você comeu?'}</span>
                 <textarea
                   rows={3}
                   maxLength={600}
-                  placeholder="Ex.: 2 fatias de pão integral, 1 ovo cozido e café com leite"
+                  placeholder={
+                    acrescentando
+                      ? 'Ex.: e um copo de suco de laranja'
+                      : 'Ex.: 2 fatias de pão integral, 1 ovo cozido e café com leite'
+                  }
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter envia; Shift + Enter quebra a linha.
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      e.currentTarget.form?.requestSubmit()
+                    }
+                  }}
                 />
               </label>
               <div className="acoes">
                 <button className="botao" disabled={analisando || descricao.trim().length < 2 || usosRestantes === 0}>
-                  {analisando ? 'Identificando…' : 'Identificar alimentos'}
+                  {analisando ? 'Identificando…' : acrescentando ? 'Acrescentar à lista' : 'Identificar alimentos'}
                 </button>
                 <span className="texto-apoio">
                   {textoUsosDaIA(conta.ia)}
@@ -490,6 +590,10 @@ export function Refeicao() {
             <div className="faixa-ia">
               <p>
                 <Selo tipo="ia">Estimativa da IA</Selo> Confira cada alimento e cada quantidade. Nada foi gravado ainda.
+                {quantosNovos > 0 &&
+                  (quantosNovos === 1
+                    ? ' 1 alimento novo entra nos seus alimentos ao gravar.'
+                    : ` ${quantosNovos} alimentos novos entram nos seus alimentos ao gravar.`)}
               </p>
               <button type="button" className="botao-texto" onClick={() => void descartarSugestao()}>
                 Descartar sugestão
@@ -507,7 +611,8 @@ export function Refeicao() {
                     <>
                       <div className="item-topo">
                         <span>
-                          <strong>{item.alimento.nome}</strong> {item.daIA && <Selo tipo="ia">IA</Selo>}
+                          <strong>{item.alimento.nome}</strong>{' '}
+                          {item.proposta ? <Selo tipo="ia">Novo · estimado pela IA</Selo> : item.daIA && <Selo tipo="ia">IA</Selo>}
                           <br />
                           <span className="texto-apoio">
                             {item.alimento.porcaoDescricao} = {gramas(item.alimento.porcaoPadraoG)}
@@ -542,6 +647,46 @@ export function Refeicao() {
                           {gramas(nutriente(lerNumero(item.quantidade) ?? 0, item.alimento.carboPor100g))} carbo
                         </span>
                       </div>
+                      {item.proposta && (
+                        <div className="item-estimado">
+                          <p className="texto-apoio">
+                            Não está no catálogo. Valores típicos por 100 g: {gramas(item.alimento.carboPor100g)} de carboidratos ·{' '}
+                            {gramas(item.alimento.proteinaPor100g)} de proteínas · {gramas(item.alimento.gorduraPor100g)} de gorduras.
+                            Ao gravar, ele entra nos seus alimentos.
+                          </p>
+                          <div className="item-estimado-acoes">
+                            <button
+                              type="button"
+                              className="botao-texto"
+                              onClick={() => abrirCriacao({ nome: item.proposta!.nome, chave: item.chave, proposta: item.proposta! })}
+                            >
+                              Conferir valores
+                            </button>
+                            <button
+                              type="button"
+                              className="botao-texto"
+                              aria-expanded={trocando === item.chave}
+                              onClick={() => setTrocando((atual) => (atual === item.chave ? null : item.chave))}
+                            >
+                              Escolher da base
+                            </button>
+                          </div>
+                          {trocando === item.chave && (
+                            <BuscaAlimento
+                              base={catalogo}
+                              rotulo="Escolha o alimento na base"
+                              inicial={item.descricao ?? ''}
+                              aoCriar={(nome) =>
+                                abrirCriacao({ nome: nome || item.proposta!.nome, chave: item.chave, proposta: item.proposta! })
+                              }
+                              aoEscolher={(alimento) => {
+                                mudarItem(item.chave, { alimento, proposta: null })
+                                setTrocando(null)
+                              }}
+                            />
+                          )}
+                        </div>
+                      )}
                     </>
                   ) : (
                     <>

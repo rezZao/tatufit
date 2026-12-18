@@ -20,7 +20,8 @@ export function NovoAlimento({
   aoCancelar: () => void
 }) {
   const conta = useContaAtiva()
-  const [modo, setModo] = useState<Modo>(propostaInicial ? 'codigo' : 'manual')
+  // Proposta da IA abre direto no formulário preenchido; a do código de barras, na aba do código.
+  const [modo, setModo] = useState<Modo>(propostaInicial && propostaInicial.origem !== 'IA' ? 'codigo' : 'manual')
   const [nome, setNome] = useState(nomeInicial)
   const [categoria, setCategoria] = useState('')
   const [carbo, setCarbo] = useState('')

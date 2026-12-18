@@ -75,8 +75,24 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     }
     pedidos.push(pedido)
     const campos = pedidos.at(-1).response_format.json_schema.schema.properties
+    // O teste de partida da GroqCloud espera só o arroz; as refeições do teste trazem também alimentos novos.
+    const partida = pedido.messages[1].content[0].text === '100 g de arroz branco cozido'
     const texto = JSON.stringify(campos.itens ? {
-      itens: [{ descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 }],
+      itens: [
+        { descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 },
+        {
+          descricao: 'Coxinha', alimentoBase: null, quantidadeG: 0, nomeNovo: 'Coxinha de frango', categoria: 'Outros',
+          carboPor100g: 32.6, proteinaPor100g: 9.6, gorduraPor100g: 13.4, porcaoPadraoG: 80, porcaoDescricao: '1 unidade média',
+        },
+        {
+          descricao: 'Arroz soltinho', alimentoBase: null, quantidadeG: 80, nomeNovo: 'arroz branco cozido', categoria: 'Outros',
+          carboPor100g: 28, proteinaPor100g: 2.5, gorduraPor100g: 0.2, porcaoPadraoG: 100, porcaoDescricao: '4 colheres',
+        },
+        {
+          descricao: 'Mistério', alimentoBase: null, quantidadeG: 50, nomeNovo: 'Mistério', categoria: 'Outros',
+          carboPor100g: 90, proteinaPor100g: 20, gorduraPor100g: 5, porcaoPadraoG: 50, porcaoDescricao: '1 porção',
+        },
+      ].slice(0, partida ? 1 : 4),
     } : campos.caloriasPor100g ? {
       nome: 'Teste', categoria: 'Outros', carboPor100g: 10, proteinaPor100g: 4, caloriasPor100g: 83,
       gorduraPor100g: 3, porcaoPadraoG: 80, porcaoDescricao: 'Uma unidade', observacao: null,
@@ -225,7 +241,25 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       const sugestao = await chamar('POST', '/ia/sugestoes/texto', texto)
       assert.equal(sugestao.itens[0].alimento.nome, 'Arroz branco cozido')
       assert.equal(sugestao.itens[0].quantidadeG, 100)
+      assert.equal(sugestao.itens[0].proposta, null)
       assert.equal(sugestao.usosRestantes, 1)
+      const esquema = pedidos.at(-1).response_format.json_schema.schema.properties.itens.items
+      assert.ok(['nomeNovo', 'carboPor100g', 'porcaoDescricao'].every(c => esquema.required.includes(c)))
+      assert.equal(pedidos.at(-1).max_completion_tokens, 2048)
+      // Fora do catálogo: a IA estima um alimento novo, que só é criado ao gravar.
+      const [, coxinha, soltinho, misterio] = sugestao.itens
+      assert.equal(coxinha.alimento, null)
+      assert.equal(coxinha.quantidadeG, 0)
+      assert.deepEqual(
+        [coxinha.proposta.nome, coxinha.proposta.origem, coxinha.proposta.carboPor100g, coxinha.proposta.gorduraPor100g, coxinha.proposta.porcaoPadraoG],
+        ['Coxinha de frango', 'IA', 32.6, 13.4, 80])
+      assert.equal((await chamar('GET', '/alimentos?busca=coxinha')).length, 0)
+      // Nome igual ao de um alimento existente: usa o existente.
+      assert.equal(soltinho.alimento.nome, 'Arroz branco cozido')
+      assert.equal(soltinho.proposta, null)
+      // Valores impossíveis (soma acima de 100 g) não viram proposta.
+      assert.equal(misterio.alimento, null)
+      assert.equal(misterio.proposta, null)
       await chamar('DELETE', '/ia/sugestoes/' + sugestao.id)
       const alimento = await chamar('POST', '/ia/alimentos/texto', { descricao: 'Teste' })
       assert.equal(alimento.proposta.caloriasPor100g, 83)
@@ -235,9 +269,25 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       const foto = { imagemBase64: Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64') }
       await chamar('POST', '/ia/sugestoes/foto', foto, 403)
       await chamar('POST', '/assinatura/assinar')
-      assert.equal((await chamar('POST', '/ia/sugestoes/foto', foto)).itens[0].quantidadeG, 100)
+      const primeira = await chamar('POST', '/ia/sugestoes/foto', foto)
+      assert.equal(primeira.itens[0].quantidadeG, 100)
+      // Uma descrição nova acrescenta à sugestão pendente, que passa a ser uma só com todos os itens.
+      const segunda = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'e uma coxinha', acrescentar: primeira.id })
+      assert.equal(segunda.itens.length, 4)
+      assert.notEqual(segunda.id, primeira.id)
+      const novo = await chamar('POST', '/alimentos', segunda.itens[1].proposta)
+      assert.equal(novo.origem, 'IA')
+      const refeicaoIA = (sugestaoId, quantidadeG) => ({
+        dataHora: '2025-01-02T16:00', refeicao: 'Lanche', sugestaoId, itens: [
+          { alimentoId: primeira.itens[0].alimento.id, quantidadeG: 100, daSugestao: true },
+          { alimentoId: novo.id, quantidadeG, daSugestao: true },
+        ],
+      })
+      await chamar('POST', '/refeicoes', refeicaoIA(primeira.id, 80), 400)
+      const gravada = await chamar('POST', '/refeicoes', refeicaoIA(segunda.id, 80))
+      assert.equal(gravada.registro.itens[1].carbo, 26.1)
       assert.equal((await chamar('POST', '/ia/alimentos/foto', foto)).proposta.nome, 'Teste')
-      assert.equal(pedidos.length, 6)
+      assert.equal(pedidos.length, 7)
     } finally {
       cookie = original
     }
