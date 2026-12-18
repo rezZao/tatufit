@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Planejamento de peso e distribuição personalizada
+
+O quiz diferencia cinco objetivos e considera a rotina de treino no cálculo de proteína. Inclui déficit gradual ou moderado, quantidade a perder, prazo opcional, explicação e ajuste em gramas ou porcentagens. O plano guarda apenas os dados de prazo confirmados além das metas existentes. Hoje e Metas exibem a data final. Planos antigos continuam válidos. Não houve migração em massa ou mudança em RN numerada. Consulte [regras](REGRAS.md#quiz-de-metas) e [testes](VALIDACAO.md).
+
 ## 18/12/2026 · Metas de nutrientes e fibras
 
 O quiz sugere gorduras e fibras, com revisão antes de salvar. O limite opcional de carboidratos considera a proteína e a gordura estimadas. Hoje e Alimentação mostram quatro círculos com detalhamento por alimento. O cadastro manual, código de barras, Groq, refeições, histórico, relatório e importação do SQLite passaram a aceitar fibras. A RN06 foi ampliada. Os planos antigos mantêm sua vigência. O catálogo de 91 alimentos foi atualizado e a segunda execução não alterou registros. Consulte [regras e fontes](REGRAS.md#quiz-de-metas) e [validação](VALIDACAO.md).

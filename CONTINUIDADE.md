@@ -1,8 +1,10 @@
 # Retomar o TatuFit em outro chat
 
-**Retomada de 18/12/2026** — Fibras e metas integradas localmente. A RN06 agora cobre as fibras e a ausência de dados. O Atlas recebeu as fibras do catálogo com cobertura integral dos itens existentes. Para planos antigos, refaça o quiz em Metas ou edite e salve os novos campos. O histórico mantém as metas vigentes de cada data. Consulte [regras do cálculo](docs/REGRAS.md#quiz-de-metas), [migração](REFERENCIA.md#atualização-das-fibras) e [testes](docs/VALIDACAO.md).
+**Retomada de 18/12/2026** — O quiz agora oferece cinco objetivos, perfil de treino, déficit gradual ou moderado, prazo opcional em semanas e quatro estratégias de distribuição. Só o plano confirmado e a meta de perda opcional chegam ao banco. A versão local foi compilada e testada. Nenhuma RN numerada mudou nesta etapa. Ver [cálculos e limitações](docs/REGRAS.md#quiz-de-metas), [contrato](docs/API.md#meta-de-peso) e [validação](docs/VALIDACAO.md). Revisar as estimativas com nutricionista antes de uso comercial. Claude também trabalha no repositório. Conferir o estado local e remoto antes de editar ou enviar os commits.
 
-**GitHub** — O conector confirmou acesso a `rezZao/tatufit` na branch `main`. Em 18/12 o repositório aparecia como público, apesar da opção inicial por privado. Há autoria com e-mail no histórico remoto. Não alterar a visibilidade, reescrever o histórico ou enviar commits sem pedido de Lucas. A entrega de fibras foi testada localmente.
+**Etapa anterior** — Fibras e metas integradas. A RN06 agora cobre as fibras e a ausência de dados. O Atlas recebeu as fibras do catálogo com cobertura integral dos itens existentes. Para planos antigos, refaça o quiz em Metas ou edite e salve os novos campos. O histórico mantém as metas vigentes de cada data. Consulte [regras do cálculo](docs/REGRAS.md#quiz-de-metas), [migração](REFERENCIA.md#atualização-das-fibras) e [testes](docs/VALIDACAO.md).
+
+**GitHub** — O conector confirmou acesso a `rezZao/tatufit` na branch `main`. Em 18/12 o repositório aparecia como público, apesar da opção inicial por privado. Há autoria com e-mail no histórico remoto. Não alterar a visibilidade, reescrever o histórico ou enviar commits sem pedido de Lucas. A entrega de fibras foi enviada até `3acd1b3`.
 
 **Atualizado em 18/12/2026. O banco passou a ser o MongoDB Atlas, já testado no cluster de Lucas. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl, que já está gravada no usuário do Windows deste computador. O Node.js 26 foi instalado.**
 
@@ -63,7 +65,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 
 ### 2 · Complemento de calorias
 
-A parte manual está disponível. A meta automática entrou como **quiz em Metas** (17/12/2026), com decisões de Lucas: Mifflin-St Jeor, fator de atividade da rotina sem treinos (os treinos continuam pela porcentagem, sem contar duas vezes), objetivo em percentual (−20%, 0, +10%), proteína por kg, gorduras e fibras diárias e carboidratos opcionais (cálculo a partir de 45% da base), respostas não guardadas e casos sensíveis com aviso. O quiz só preenche o formulário; a escolha manual e a vigência por dia continuam iguais.
+O quiz preenche o formulário em Metas. A entrada manual, o plano por data e a porcentagem dos treinos registrados continuam disponíveis. Os detalhes das sugestões estão em [REGRAS](docs/REGRAS.md#quiz-de-metas).
 
 ### 3 · Treinos implementados
 

@@ -1,5 +1,12 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Planejamento de peso
+
+- `npm --prefix frontend run build` e `dotnet build --no-restore -m:1` concluídos. O Windows inicialmente bloqueou a DLL do servidor aberto. Com o servidor fechado a pasta padrão foi recompilada sem erros ou avisos.
+- `node --test testes/quiz-metas.test.mjs` aprovou 14 testes. Incluem o recálculo das calorias pelo prazo, o teto de cada ritmo, a sugestão de semanas, metas inviáveis, ajuste por treino sem soma dupla de energia, estratégias, revisão em gramas e em porcentagem.
+- `node --test testes/etapa1.test.mjs` contabilizou 11 aprovações incluindo o agrupador. Validou inclusão, consulta no dia, vigência anterior, rejeição sem alterar o plano e remoção da meta. `dotnet run --no-build --project backend/DoceControle.Tests` aprovou 11 verificações puras e 36 de integração. Bancos descartáveis no Atlas, Groq e códigos de barras simulados.
+- No Chrome isolado, com a página de Metas e dados simulados, a rotina percorreu as nove perguntas, confirmou o bloqueio de um prazo excessivamente curto, reviu uma sugestão de prazo maior, conferiu a distribuição personalizada nos dois modos e verificou o envio só depois de salvar. Também conferiu a retirada da meta e o layout em contêineres de 370 e 820 px. O teste de tela e o de persistência foram separados. Não houve alteração de plano de uma conta real, teste em aparelho físico, publicação ou validação clínica.
+
 ## 18/12/2026 · Fibras, quiz e histórico
 
 - A compilação do frontend e a do .NET passaram. Uma instância antiga bloqueou a DLL durante a primeira tentativa. As suítes de integração usaram uma pasta de saída temporária, com `TATUFIT_DLL_TESTE` apontando para a API compilada. O build padrão também foi concluído.

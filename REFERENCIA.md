@@ -68,7 +68,7 @@ erDiagram
 | Entidade | Dados e relações relevantes |
 |---|---|
 | `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. |
-| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína, gorduras, fibras e modo de divisão. |
+| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína, gorduras, fibras, modo de divisão e `MetaPerdaPeso?` opcional embutida (quilos, semanas, início). |
 | `MetaDeRefeicao` | Nome, horário, ordem e valores por refeição, vinculados por `PlanoAlimentarId`. |
 | `RegistroRefeicao` | Usuário, data e hora local, nome da refeição e itens. Índice por usuário e data/hora. |
 | `ItemRefeicao` | Quantidade em gramas e referências ao registro, alimento e eventual sugestão. Os nutrientes são calculados com o alimento associado. |
@@ -94,6 +94,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 | Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
 | Treinos | `paginas/Treinos.tsx` registra e edita atividades. `componentes/Energia.tsx` exibe o mesmo cálculo em Hoje, Treinos e Alimentação. |
 | Alimentação | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
+| Planejamento de peso | `paginas/MetaPeso.tsx` calcula o fim a partir da data inicial e exibe o prazo em Metas e no dia consultado. `paginas/AjusteMacros.tsx` recalcula a distribuição durante a revisão do quiz. |
 | Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. `paginas/QuizMetas.tsx` faz as perguntas do quiz e `paginas/calculoMetas.ts` calcula a sugestão (funções puras, testadas em `testes/quiz-metas.test.mjs`). |
 | Registrar | `paginas/Refeicao.tsx`, `componentes/NovoAlimento.tsx` e `codigoDeBarras.ts` tratam busca, porções, edição, IA e códigos. |
 | Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos e ajusta a largura do desenho à do cartão. No celular, a tabela vira cartões por dia (`.tabela-cartoes`). |

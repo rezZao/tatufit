@@ -4,6 +4,18 @@ Os caminhos das tabelas recebem o prefixo `/api`. A exceção é `GET /saude`, p
 
 Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../frontend/src/api.ts) para os tipos completos. Os campos JSON usam camelCase. Os enums são strings. Datas têm formato `yyyy-MM-dd`, horários `HH:mm` e registros usam data e hora local do navegador sem conversão de fuso. Se uma data de consulta não puder ser lida, a API usa o dia do servidor.
 
+## Meta de peso
+
+`PUT /metas` aceita `metaPerda` no plano. O campo também aparece em `GET /metas` e nos planos incluídos em `GET /dia` e `GET /relatorio`. Exemplo de valor do campo em JSON.
+
+```json
+{ "quilos": 3.5, "semanas": 12, "inicio": "2026-12-18" }
+```
+
+- `quilos` é a quantidade a perder, de 0,1 a 100 kg, com até uma casa decimal. `semanas` é um inteiro de 1 a 104. O ritmo máximo aceito pela API é 0,9 kg por semana. `inicio` é uma data local entre 01/01/2000 e a data do plano. Dados fora desses limites retornam 400 antes da gravação.
+- O documento `planos` mantém a meta embutida. Registros anteriores sem o campo continuam válidos. O envio substitui o plano do dia. Envie a meta existente para conservar a data original ou `null` para retirá-la. Omitir o campo também grava a versão sem meta.
+- O servidor não recebe as medidas nem as respostas do quiz. As verificações que dependem dessas informações acontecem no navegador. A API também aceita metas manuais e não reproduz o cálculo do quiz.
+
 ## Metas em gramas e fibras
 
 - O plano recebe e devolve `metaGorduraDia` (limite de 1 a 500 g) e `metaFibraDia` (meta de 1 a 200 g). Ambos aceitam `null`. O quiz calcula os valores no navegador e só o plano revisado é enviado. A leitura de documentos transcreve apenas os valores presentes.
@@ -47,6 +59,7 @@ Corpo fictício para `PUT /api/metas` com divisão automática.
   "metaProteinaDia": null,
   "metaGorduraDia": 65,
   "metaFibraDia": 28,
+  "metaPerda": null,
   "divisaoPersonalizada": false,
   "refeicoes": [
     { "nome": "Café da manhã", "horario": "07:00", "limiteCarbo": null },
