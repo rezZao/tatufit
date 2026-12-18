@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Conferência das estratégias do quiz
+
+Codex implementou e Claude Code documentou. A pergunta de ritmo e prazo confere a quantidade antes da data e mostra se o prazo cabe no ritmo escolhido. Ela também avisa quando a opção Mais proteínas não cabe. A pergunta de distribuição mostra os gramas ou o motivo de cada opção e não avança com uma estratégia bloqueada se houver outra compatível. O resultado explica o bloqueio e oferece "Trocar estratégia" e "Rever ritmo e prazo". Os limites e as RNs numeradas não mudaram. Commits `40affa8` e `f889e06`. Consulte [regras](REGRAS.md#conferência-das-respostas) e [testes](VALIDACAO.md).
+
 ## 18/12/2026 · Data da meta de peso
 
 O quiz ganhou a opção **Definir meta de peso** e um calendário em **Data da meta**. A sugestão de prazo, o ritmo e o déficit inicial usam os dias exatos. Hoje e Metas mostram a data final. A API ainda lê os planos em semanas sem migração. Nenhuma RN numerada mudou.
