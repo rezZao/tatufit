@@ -7,7 +7,7 @@
 2. ~~Build e testes com o Atlas~~ — feito: Node 10/10, C# 11 + 30 de integração ([VALIDACAO](docs/VALIDACAO.md#mongodb-etapa-4)). Um ajuste de precisão no início da sessão de treino.
 3. ~~Importação dos dados reais~~ — feita em 17/12/2026 (1 conta, 91 alimentos, 1 plano, 1 refeição, 2 treinos, 1 ficha, 1 sugestão, 1 uso de IA, 1 chave de login). O `dieta.db` continua em `%LOCALAPPDATA%\DoceControle\dieta` como backup. Não rode a importação de novo: ela recusa um banco com contas.
    Lucas abriu o site com a própria conta e confirmou que os dados aparecem corretamente.
-4. **Próximo: publicação.** Lucas pediu que o primeiro passo seja **criar um repositório no GitHub**. Depois, API no Render e páginas na Vercel a partir desse repositório, com `0.0.0.0/0` no Network Access do Atlas.
+4. **Próximo: publicação.** Lucas pediu que o primeiro passo seja **criar um repositório no GitHub**, e escolheu repositório **privado**. Lucas cria o repositório vazio no github.com (o GitHub CLI não está instalado) e informa o endereço. O agente adiciona o `origin` e faz o primeiro push. Depois, API no Render e páginas na Vercel a partir desse repositório, com `0.0.0.0/0` no Network Access do Atlas.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
@@ -47,6 +47,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 | Proteína | A meta permanece sob controle do usuário. O treino não a altera. |
 | Banco | MongoDB Atlas gratuito (M0), decidido em 17/12/2026. Migrar todos os registros do SQLite atual e guardar o arquivo SQLite como backup. Conexão apenas por variável de ambiente. |
 | Publicação | API no Render e páginas na Vercel, depois da troca do banco. Lucas cria as contas e informa as chaves só nos painéis. |
+| Repositório | GitHub **privado**, criado antes do Render e da Vercel. Os commits levam o e-mail pessoal de Lucas como autor, por isso o repositório não deve virar público sem antes reescrever a autoria. O histórico foi conferido em 17/12/2026: sem segredos, bancos ou arquivos acima de 0,5 MB. |
 | Biblioteca e IA | Fichas com ilustrações e vídeos externos. Apenas GroqCloud na nuvem, sem modelo local ou provedor alternativo. Nenhuma chave pelo chat. |
 | Identidade | TatuFit, com tatu como símbolo. Produto de uso pessoal e entre amigos, com eventual comercialização futura. Código, rotas e textos em português, identificadores C# sem acento. |
 
@@ -74,7 +75,7 @@ Testes executados no Atlas real em 17/12/2026, todos aprovados. Dados reais impo
 
 ### 5 · Publicação
 
-Depois da validação do MongoDB. Render para a API (`render.yaml`, variáveis `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel) e Vercel para o frontend (`frontend` como raiz, conferir `frontend/vercel.json`). Lucas cria as contas. A chave da Groq no Render deixa a IA ligada para todos os usuários, respeitando consentimento e cota.
+MongoDB validado. Primeiro o repositório privado no GitHub; o Render e a Vercel se conectam a ele. Render para a API (`render.yaml`, variáveis `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel) e Vercel para o frontend (`frontend` como raiz, conferir `frontend/vercel.json`). Lucas cria as contas. A chave da Groq no Render deixa a IA ligada para todos os usuários, respeitando consentimento e cota.
 
 ## Fluxo combinado
 
