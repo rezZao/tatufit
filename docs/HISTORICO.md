@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 17/12/2026 · Bike indoor (spinning) (Claude Code)
+
+Lucas pediu a aula de bike indoor/spinning entre as atividades. Entrou "Bike indoor (spinning)" com METs da página de ciclismo do Compêndio de 2024: Leve 5 (01216, estacionária a 60 W), Moderada 6,8 (01200, estacionária em geral) e Intensa 9 (01270, aula de spinning/RPM). A escolha de Leve e Moderada foi do agente, seguindo o padrão das outras atividades; a aula de spinning tem código próprio. O cálculo continua `(MET − 1) × peso × minutos / 60`. Nenhuma RN numerada mudou.
+
 ## 17/12/2026 · Quiz de metas e ajustes para celular (Claude Code)
 
 Lucas pediu um quiz em Metas e aprovou quatro decisões: calcular calorias, proteína e carboidratos opcionais; ajustar o objetivo em percentual do gasto (−20%, 0, +10%); não guardar as respostas; e, em casos sensíveis, calcular com aviso. O quiz usa Mifflin-St Jeor com fator de atividade da rotina sem treinos e preenche o formulário para revisão. A proteína por kg (1,6 ou 1,2) foi escolhida pelo agente e está marcada para revisão em [REGRAS](REGRAS.md#quiz-de-metas).

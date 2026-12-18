@@ -49,6 +49,9 @@ Decisões de Lucas em 17/12/2026. O quiz só preenche o formulário de Metas, e 
 | [Caminhada](https://pacompendium.com/walking/) | 2,8 · 17152 | 3,8 · 17190 | 4,8 · 17200 |
 | [Corrida](https://pacompendium.com/running/) | 6,5 · 12028 | 8,5 · 12030 | 11 · 12070 |
 | [Ciclismo](https://pacompendium.com/bicycling/) | 4 · 01010 | 8 · 01030 | 10 · 01040 |
+| [Bike indoor (spinning)](https://pacompendium.com/bicycling/) | 5 · 01216 | 6,8 · 01200 | 9 · 01270 |
+
+Bike indoor, incluída a pedido de Lucas em 17/12/2026: Leve usa a bicicleta estacionária a 60 W (01216), Moderada a bicicleta estacionária em geral (01200) e Intensa a aula de spinning/RPM (01270), conferidos na página de ciclismo do Compêndio de 2024.
 | [Musculação](https://pacompendium.com/conditioning-exercise/) | 3 · 02056 | 3,5 · 02054 | 6 · 02050 |
 
 ## Fichas de musculação

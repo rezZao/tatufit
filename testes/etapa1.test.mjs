@@ -252,6 +252,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     await chamar('PUT', '/metas', plano)
     const tabela = await chamar('GET', '/treinos/atividades')
     assert.equal(tabela.Musculação.Intensa, 6)
+    assert.deepEqual(tabela['Bike indoor (spinning)'], { Leve: 5, Moderada: 6.8, Intensa: 9 })
     await chamar('POST', '/treinos', { ...entrada, minutos: 0 }, 400)
     await chamar('POST', '/treinos', { ...entrada, pesoKg: null }, 400)
     const t = await chamar('POST', '/treinos', entrada)

@@ -11,6 +11,7 @@ const ritmos: Record<string, string[]> = {
   Caminhada: ['3,5 km/h', '5 km/h', '6 km/h'],
   Corrida: ['6,5 km/h', '8 km/h', '11 km/h'],
   Ciclismo: ['Passeio abaixo de 16 km/h', '20 km/h', '24 km/h'],
+  'Bike indoor (spinning)': ['Pedalada leve, cerca de 60 W', 'Bicicleta ergométrica em ritmo geral', 'Aula de spinning ou RPM'],
   Musculação: ['Peso corporal', 'Séries com cargas variadas', 'Esforço vigoroso'],
 }
 const intensidades = ['Leve', 'Moderada', 'Intensa']

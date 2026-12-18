@@ -27,6 +27,7 @@ public static class Regras
             ["Caminhada"] = new() { ["Leve"] = 2.8, ["Moderada"] = 3.8, ["Intensa"] = 4.8 },
             ["Corrida"] = new() { ["Leve"] = 6.5, ["Moderada"] = 8.5, ["Intensa"] = 11.0 },
             ["Ciclismo"] = new() { ["Leve"] = 4.0, ["Moderada"] = 8.0, ["Intensa"] = 10.0 },
+            ["Bike indoor (spinning)"] = new() { ["Leve"] = 5.0, ["Moderada"] = 6.8, ["Intensa"] = 9.0 },
             ["Musculação"] = new() { ["Leve"] = 3.0, ["Moderada"] = 3.5, ["Intensa"] = 6.0 },
         };
 

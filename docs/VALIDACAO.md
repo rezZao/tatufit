@@ -110,6 +110,10 @@ Builds sem erros; quiz-metas 6/6, etapa1 10/10 e C# 11 + 30 depois dessas mudan�
 
 Não testado: celulares reais (só emulação de largura no navegador), teclado virtual sobre os campos do quiz e leitor de tela no quiz, no histórico em cartões e nas refeições de Metas sem rótulo visível.
 
+## Bike indoor (spinning)
+
+Em 17/12/2026: `npm --prefix frontend run build` e `dotnet build` sem erros nem avisos. Como o TatuFit aberto por Lucas prendia `bin\Debug`, o build foi feito numa pasta temporária e os testes rodaram contra essa API nova: `etapa1` 10 de 10 (uma cópia temporária do teste apontou para a DLL nova; o teste confere os METs 5, 6,8 e 9) e C# 11 + 30 no Atlas. Não houve conferência visual do formulário com a nova opção.
+
 ## O que falta validar
 
 - Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.
