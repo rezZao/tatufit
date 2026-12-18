@@ -232,7 +232,7 @@ export function Treinos() {
         <>
           {falha && <Aviso tipo="erro">{falha}</Aviso>}
           <div className="grade-dia">
-            <Energia dia={dia} />
+            <Energia dia={dia} compacto />
             <section className="cartao nutrientes">
               <h2><Icone nome="treino" /> Atividade do dia</h2>
               <p className="numero-medio">{minutos} min</p>

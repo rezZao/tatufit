@@ -3,10 +3,13 @@ import type { Dia } from '../api'
 import { fmt } from '../util'
 import { Anel, Icone } from './Base'
 
-export function Energia({ dia }: { dia: Dia }) {
+// compacto: nas telas Alimentação e Treinos o anel fica menor e ao lado das contas no celular,
+// para o conteúdo principal da página aparecer mais cedo.
+export function Energia({ dia, compacto = false }: { dia: Dia; compacto?: boolean }) {
   const base = dia.planoAlimentar?.metaCaloriasDia
   return (
-    <section className="cartao energia" aria-label="Balanço de calorias">
+    <section className={`cartao energia${compacto ? ' energia-compacta' : ''}`} aria-labelledby="titulo-energia">
+      <h2 id="titulo-energia" className="energia-titulo">Calorias do dia</h2>
       {dia.metaFinal !== null ? (
         <Anel rotulo="Calorias consumidas" valor={dia.caloriasConsumidas} limite={dia.metaFinal} />
       ) : (
@@ -16,7 +19,6 @@ export function Energia({ dia }: { dia: Dia }) {
         </div>
       )}
       <div className="energia-contas">
-        <h2>Calorias do dia</h2>
         {dia.metaFinal !== null && base != null ? (
           <dl>
             <div><dt>Meta base</dt><dd>{fmt(base)} kcal</dd></div>

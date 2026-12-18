@@ -844,6 +844,43 @@ input[type='file'] {
   margin-bottom: 0;
 }
 
+.campo .opcional {
+  color: var(--mudo);
+  font-weight: 400;
+  font-size: 0.88rem;
+}
+
+/* No celular, cada refeição ocupa duas linhas: nome e lixeira; horário e carboidratos.
+   Os rótulos "Refeição N" e "Horário" ficam só para leitores de tela. */
+@media screen and (max-width: 31rem) {
+  .linha-refeicao {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "nome nome lixo" "hora carbo carbo";
+    align-items: end;
+    gap: 0.5rem;
+  }
+
+  .linha-refeicao > * { grid-area: carbo; }
+  .linha-refeicao > .campo-nome { grid-area: nome; }
+  .linha-refeicao > .campo-horario { grid-area: hora; }
+  .linha-refeicao > .botao-icone { grid-area: lixo; }
+
+  .linha-refeicao .campo-nome > span,
+  .linha-refeicao .campo-horario > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .linha-refeicao .parte-igual {
+    justify-content: flex-end;
+  }
+}
+
 .parte-igual {
   flex: 0 0 5.5rem;
   margin: 0;
@@ -1037,6 +1074,20 @@ input[type='file'] {
   color: var(--mudo);
   font-size: 0.92rem;
   line-height: 1.35;
+}
+
+.refeicao-carbo {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.1rem 0 0;
+  color: var(--mudo);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.refeicao-carbo .icone {
+  flex: none;
 }
 
 .refeicao-sub-alerta,
@@ -1691,12 +1742,20 @@ path.marca-critico {
 .painel .seletor-dia { background: var(--superficie); border-radius: 1rem; padding: .35rem; }
 .seletor-dia-titulo { font-size: 1rem; }
 .seletor-dia .texto-apoio { font-size: .8rem; }
-.energia { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); justify-content: space-evenly; }
-.energia .anel, .energia-sem-meta { width: min(43%, 11.25rem); flex-shrink: 0; }
+/* Grade: no computador o anel fica à esquerda do título e das contas; no celular, o título vem primeiro. */
+.energia {
+  display: grid;
+  grid-template-columns: min(43%, 11.25rem) minmax(0, 1fr);
+  grid-template-areas: "anel titulo" "anel contas";
+  column-gap: clamp(1rem, 3vw, 2rem);
+  align-items: center;
+}
+.energia-titulo { grid-area: titulo; align-self: end; margin: 0; }
+.energia .anel, .energia-sem-meta { grid-area: anel; width: 100%; justify-self: center; }
 .energia .anel-valor, .energia-sem-meta strong { font-size: clamp(1.35rem, 2.35vw, 2.05rem); }
 .energia .anel-rotulo { font-size: .78rem; text-align: center; }
 .energia-sem-meta { display: grid; place-content: center; text-align: center; aspect-ratio: 1; border: .7rem solid var(--serie-trilho); border-radius: 50%; font-size: .78rem; }
-.energia-contas { flex: 1; }
+.energia-contas { grid-area: contas; align-self: start; }
 .energia-contas p { font-size: .95rem; color: var(--tinta-2); }
 .energia dl { margin: .75rem 0 .4rem; font-size: .9rem; }
 .energia dl div { display: flex; gap: .25rem; justify-content: space-between; flex-wrap: wrap; padding: .25rem 0; }
@@ -1720,9 +1779,17 @@ path.marca-critico {
   .energia { padding: 1.25rem; }
 }
 @media (max-width: 31rem) {
-  .energia { flex-direction: column; text-align: center; }
-  .energia-contas { width: 100%; }
-  .energia .anel, .energia-sem-meta { width: 10rem; }
+  .energia { grid-template-columns: minmax(0, 1fr); grid-template-areas: "titulo" "anel" "contas"; row-gap: .9rem; }
+  .energia .anel, .energia-sem-meta { width: 9.5rem; }
+  .energia-contas { text-align: center; }
+  .energia dl { margin-top: 0; text-align: left; }
+  .energia-compacta { grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-areas: "titulo titulo" "anel contas"; column-gap: 1rem; }
+  .energia-compacta .anel, .energia-compacta .energia-sem-meta { width: 6.5rem; align-self: start; }
+  .energia-compacta .anel-centro { padding: 0 .5rem; }
+  .energia-compacta .anel-valor, .energia-compacta .energia-sem-meta strong { font-size: 1.15rem; }
+  .energia-compacta .anel-rotulo { font-size: .7rem; }
+  .energia-compacta .energia-contas { text-align: left; }
+  .energia-compacta dl { margin-bottom: .2rem; }
   .painel .seletor-dia { width: 100%; }
   .nutrientes { padding: 1rem; }
   .nutrientes .macros li { flex-wrap: wrap; }
@@ -1734,7 +1801,9 @@ path.marca-critico {
 .atividade-dia .vazio { padding: 1rem 0; }
 .atividade-dia .botao-texto { display: flex; justify-content: center; align-items: center; }
 .treino-linha { display: flex; align-items: center; gap: .35rem; margin: 0 0 .75rem; flex-wrap: wrap; }
-.treino-linha > div { flex: 1 1 11rem; overflow-wrap: anywhere; }
+.treino-linha { flex-wrap: nowrap; }
+.treino-linha > div { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.treino-linha > .botao-icone { flex: none; }
 .treino-linha p { margin-bottom: .15rem; }
 .treino-linha > .icone { color: var(--acento); margin-right: .5rem; }
 .treino-form .formulario-linha { align-items: start; margin: 0; }

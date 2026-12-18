@@ -87,7 +87,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
 | Tela ou módulo | Arquivos e fluxo |
 |---|---|
-| Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. `componentes/ProtecaoDeErro.tsx` mostra um aviso com botão de recarregar quando uma tela quebra. |
+| Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. `componentes/ProtecaoDeErro.tsx` mostra um aviso com botão de recarregar quando uma tela quebra. `componentes/Energia.tsx` tem a opção `compacto`, usada em Alimentação e Treinos. |
 | Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
 | Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |

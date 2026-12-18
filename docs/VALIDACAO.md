@@ -98,7 +98,17 @@ Conferência visual no navegador do Claude Code, com uma conta fictícia num ban
 - Corrigidos: botões de escolha com tamanho de campo de texto, gráfico do histórico com texto de 5 px, tabela "Dia a dia" cortada na lateral (agora cartões por dia, com dias sem refeição numa linha) e botões de período do relatório quebrando em duas linhas.
 - Sem problemas encontrados: Hoje, Alimentação, registro de refeição, Treinos, editor de ficha, Conta e relatório. Nenhuma tela passou da largura de 375 px. Em 1.280 px, a tabela do histórico continua como tabela.
 
-Não testado: celulares reais (só emulação de largura no navegador), teclado virtual sobre os campos do quiz e leitor de tela no quiz e no histórico em cartões.
+Segunda rodada de limpeza no celular, a pedido de Lucas, com uma conta fictícia parecida com a dele (meta de 2.000 kcal, treinos a 100%, cinco refeições, duas acima do limite):
+- Cartão "Calorias do dia": título no topo e anel centralizado na tela Hoje; versão compacta (anel menor ao lado das contas) em Alimentação e Treinos, para o conteúdo principal aparecer antes.
+- Cartões de refeição (Hoje): horário e kcal numa linha, carboidratos em outra; aviso curto "+11,8 g de carboidratos"; proteínas e gorduras com nome visível.
+- Alimentação: "Acima do limite" ou "Restam X g de carboidratos" numa linha própria.
+- Treinos: editar e excluir ao lado da atividade, sem a lixeira solta embaixo.
+- Metas: cada refeição em duas linhas (nome e lixeira; horário e carboidratos), com os rótulos "Refeição N" e "Horário" só para leitor de tela; "(opcional)" em texto mais leve.
+- Em 1.280 px, o cartão de calorias continua com o anel à esquerda e o formulário de metas mantém os rótulos.
+
+Builds sem erros; quiz-metas 6/6, etapa1 10/10 e C# 11 + 30 depois dessas mudanças.
+
+Não testado: celulares reais (só emulação de largura no navegador), teclado virtual sobre os campos do quiz e leitor de tela no quiz, no histórico em cartões e nas refeições de Metas sem rótulo visível.
 
 ## O que falta validar
 

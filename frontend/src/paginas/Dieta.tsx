@@ -21,7 +21,7 @@ export function Dieta() {
           <h1>Alimentação</h1>
           <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
         </div>
-        <Energia dia={dia} />
+        <Energia dia={dia} compacto />
         <Orientacao texto={dia.avisoOrientacao} />
       </>
     )
@@ -41,7 +41,7 @@ export function Dieta() {
         <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
       </div>
 
-      <Energia dia={dia} />
+      <Energia dia={dia} compacto />
       <section className="plano-resumo">
         <ul className="chips" aria-label="Resumo das metas">
           <li>
@@ -63,21 +63,19 @@ export function Dieta() {
                 </span>
                 <span className="plano-nome">
                   <strong>{r.nome}</strong>
-                  <span className={`plano-sub${r.limiteUltrapassado ? ' plano-sub-alerta' : ''}`}>
-                    {r.horario}
-                    {r.carboRestante !== null && r.carboConsumido > 0 && (
-                      <>
-                        {' · '}
-                        {r.limiteUltrapassado ? (
-                          <>
-                            <Icone nome="alerta" tamanho={14} /> Acima do limite
-                          </>
-                        ) : (
-                          `Restam ${fmt(r.carboRestante)} g`
-                        )}
-                      </>
-                    )}
-                  </span>
+                  <span className="plano-sub">{r.horario}</span>
+                  {/* O estado dos carboidratos fica numa linha própria, sem quebrar ao lado do horário. */}
+                  {r.carboRestante !== null && r.carboConsumido > 0 && (
+                    <span className={`plano-sub${r.limiteUltrapassado ? ' plano-sub-alerta' : ''}`}>
+                      {r.limiteUltrapassado ? (
+                        <>
+                          <Icone nome="alerta" tamanho={14} /> Acima do limite
+                        </>
+                      ) : (
+                        `Restam ${fmt(r.carboRestante)} g de carboidratos`
+                      )}
+                    </span>
+                  )}
                 </span>
                 <span className="plano-limite">
                   {fmt(r.caloriasConsumidas)} <small>kcal</small>

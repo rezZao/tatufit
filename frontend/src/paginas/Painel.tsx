@@ -137,25 +137,20 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
         </span>
         <div className="refeicao-nome">
           <h3>{r.nome}</h3>
-          <p className={`refeicao-sub${r.limiteUltrapassado ? ' refeicao-sub-alerta' : ''}`}>
-            {r.horario} ·{' '}
-            {fmt(r.caloriasConsumidas)} kcal
-            {r.limiteCarbo === null ? null : r.limiteUltrapassado ? (
-              <>
-                <Icone nome="alerta" tamanho={16} /> {fmt(r.carboConsumido - r.limiteCarbo)} g acima do limite
-              </>
-            ) : temRegistro ? (
-              <>
-                <Icone nome="carbo" tamanho={16} /> {fmt(r.carboConsumido)} de {fmt(r.limiteCarbo)} g
-                <span className="so-leitor"> de carboidratos</span>
-              </>
-            ) : (
-              <>
-                <Icone nome="carbo" tamanho={16} /> até {fmt(r.limiteCarbo)} g
-                <span className="so-leitor"> de carboidratos</span>
-              </>
-            )}
+          <p className="refeicao-sub">
+            {r.horario} · {fmt(r.caloriasConsumidas)} kcal
           </p>
+          {/* O estado dos carboidratos fica numa linha própria para não se misturar com o horário. */}
+          {r.limiteCarbo !== null && (
+            <p className={`refeicao-carbo${r.limiteUltrapassado ? ' refeicao-sub-alerta' : ''}`}>
+              <Icone nome={r.limiteUltrapassado ? 'alerta' : 'carbo'} tamanho={16} />
+              {r.limiteUltrapassado
+                ? <>+{fmt(r.carboConsumido - r.limiteCarbo)} g de carboidratos<span className="so-leitor"> acima do limite</span></>
+                : temRegistro
+                  ? `${fmt(r.carboConsumido)} de ${fmt(r.limiteCarbo)} g de carboidratos`
+                  : `até ${fmt(r.limiteCarbo)} g de carboidratos`}
+            </p>
+          )}
         </div>
         {temRegistro && (
           <button
@@ -178,10 +173,10 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
           {r.limiteCarbo !== null && <Medidor rotulo={`Carboidratos de ${r.nome}`} valor={r.carboConsumido} limite={r.limiteCarbo} fino />}
           <p className="refeicao-macros">
             <span>
-              <Icone nome="proteina" tamanho={18} /> <span className="so-leitor">Proteínas:</span> {fmt(r.proteinaConsumida)} g
+              <Icone nome="proteina" tamanho={18} /> Proteínas {fmt(r.proteinaConsumida)} g
             </span>
             <span>
-              <Icone nome="gordura" tamanho={18} /> <span className="so-leitor">Gorduras:</span> {fmt(r.gorduraConsumida)} g
+              <Icone nome="gordura" tamanho={18} /> Gorduras {fmt(r.gorduraConsumida)} g
             </span>
           </p>
           <div id={idDetalhes} hidden={!aberta}>

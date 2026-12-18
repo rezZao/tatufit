@@ -60,7 +60,7 @@ function CampoMeta({ rotulo, valor, aoMudar, minimo, maximo, opcional, dica, cur
 
   return (
     <label className={curto ? 'campo campo-curto' : 'campo'}>
-      <span id={id}>{rotulo}{opcional && ' (opcional)'}</span>
+      <span id={id}>{rotulo}{opcional && <span className="opcional"> (opcional)</span>}</span>
       <input
         ref={campo}
         inputMode="decimal"
@@ -405,11 +405,11 @@ export function MetasPagina() {
             {refeicoes.map((r, i) => (
               <li key={r.chave}>
                 <div className="formulario-linha linha-refeicao">
-                  <label className="campo">
+                  <label className="campo campo-nome">
                     <span>Refeição {i + 1}</span>
                     <input required maxLength={40} value={r.nome} onChange={(e) => mudar(r.chave, { nome: e.target.value })} />
                   </label>
-                  <label className="campo campo-curto">
+                  <label className="campo campo-curto campo-horario">
                     <span>Horário</span>
                     <input type="time" required value={r.horario} onChange={(e) => mudar(r.chave, { horario: e.target.value })} />
                   </label>
