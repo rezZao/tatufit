@@ -4,6 +4,12 @@ Os caminhos das tabelas recebem o prefixo `/api`. A exceção é `GET /saude`, p
 
 Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../frontend/src/api.ts) para os tipos completos. Os campos JSON usam camelCase. Os enums são strings. Datas têm formato `yyyy-MM-dd`, horários `HH:mm` e registros usam data e hora local do navegador sem conversão de fuso. Se uma data de consulta não puder ser lida, a API usa o dia do servidor.
 
+## Metas em gramas e fibras
+
+- O plano recebe e devolve `metaGorduraDia` (limite de 1 a 500 g) e `metaFibraDia` (meta de 1 a 200 g). Ambos aceitam `null`. O quiz calcula os valores no navegador e só o plano revisado é enviado. A leitura de documentos transcreve apenas os valores presentes.
+- Alimentos e propostas aceitam `fibraPor100g` de 0 a 100 ou `null`. O código de barras usa `fiber_100g`. A sugestão da IA deve ser conferida. No item, `fibra` corresponde à quantidade consumida.
+- Registros retornam `totalFibra`. A refeição agrupada, o dia e os dias do histórico e relatório retornam `fibraConsumida`. Esses totais representam a soma dos valores conhecidos. `fibraIncompleta` indica ausência de ao menos um dado, inclusive quando a soma é zero. O dia, o histórico e o relatório incluem `gorduraMeta` e `fibraMeta` do plano vigente.
+
 ## Conta
 
 | Método e caminho | Entrada e efeito |
@@ -39,6 +45,8 @@ Corpo fictício para `PUT /api/metas` com divisão automática.
   "percentualTreino": 50,
   "limiteCarboDia": 150,
   "metaProteinaDia": null,
+  "metaGorduraDia": 65,
+  "metaFibraDia": 28,
   "divisaoPersonalizada": false,
   "refeicoes": [
     { "nome": "Café da manhã", "horario": "07:00", "limiteCarbo": null },

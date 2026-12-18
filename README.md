@@ -1,6 +1,6 @@
 # TatuFit
 
-Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo nasceu como DoceControle. A versão atual roda localmente e não está publicada para terceiros.
+Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo nasceu como DoceControle. Estas instruções descrevem a versão local.
 
 **O TatuFit é uma ferramenta de acompanhamento alimentar e não substitui a orientação de um nutricionista ou médico.** Os dados de gasto e consumo são aproximados.
 
@@ -9,6 +9,12 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 - **Para continuar em outro chat**, abra [CONTINUIDADE.md](CONTINUIDADE.md). O arquivo distingue o que já funciona das decisões sobre as próximas etapas.
 - **Para entender o código**, consulte o [mapa técnico e o modelo de dados](REFERENCIA.md), o [catálogo da API](docs/API.md) e as [regras de negócio](docs/REGRAS.md).
 - **Para conferir uma entrega**, veja o [histórico de alterações](docs/HISTORICO.md) e o [roteiro de validação](docs/VALIDACAO.md).
+
+## Acompanhar nutrientes
+
+Em **Metas → Montar metas com um quiz**, responda às perguntas, escolha **Usar no formulário**, revise os valores e salve. Também é possível preencher as metas manualmente. O treino ajusta as calorias conforme a porcentagem escolhida. As referências em gramas permanecem fixas.
+
+Em **Hoje** ou **Alimentação**, selecione um círculo para ver a contribuição de cada alimento. Carboidratos e gorduras têm limites. Proteínas e fibras têm metas. Ao cadastrar um alimento, deixe as fibras em branco se faltarem no rótulo. Use zero somente quando for conhecido. Veja as [fontes e regras do cálculo](docs/REGRAS.md#quiz-de-metas).
 
 ## Abrir no Windows
 

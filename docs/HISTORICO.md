@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Metas de nutrientes e fibras
+
+O quiz sugere gorduras e fibras, com revisão antes de salvar. O limite opcional de carboidratos considera a proteína e a gordura estimadas. Hoje e Alimentação mostram quatro círculos com detalhamento por alimento. O cadastro manual, código de barras, Groq, refeições, histórico, relatório e importação do SQLite passaram a aceitar fibras. A RN06 foi ampliada. Os planos antigos mantêm sua vigência. O catálogo de 91 alimentos foi atualizado e a segunda execução não alterou registros. Consulte [regras e fontes](REGRAS.md#quiz-de-metas) e [validação](VALIDACAO.md).
+
 ## 18/12/2026 · Vídeos dos exercícios (Claude Code)
 
 Lucas pediu para anexar o máximo possível de vídeos aos exercícios. Os exercícios com vídeo específico passaram de 16 para 273 dos 304; os outros 31 continuam com a busca no YouTube porque não apareceu um vídeo em português do mesmo movimento que aceitasse incorporação. A busca foi feita exercício por exercício no YouTube, preferindo vídeos em português que mostram exatamente o movimento; cada ID foi conferido pelo oEmbed e pelo título ([lista](videos-verificados.txt)). O agachamento goblet com kettlebell usa o mesmo vídeo do goblet com halter, e o push press com halteres usa a versão unilateral. Nenhum vídeo foi revisado por profissional. Nenhuma RN numerada mudou.

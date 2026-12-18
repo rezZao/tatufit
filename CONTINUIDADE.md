@@ -1,5 +1,9 @@
 # Retomar o TatuFit em outro chat
 
+**Retomada de 18/12/2026** — Fibras e metas integradas localmente. A RN06 agora cobre as fibras e a ausência de dados. O Atlas recebeu as fibras do catálogo com cobertura integral dos itens existentes. Para planos antigos, refaça o quiz em Metas ou edite e salve os novos campos. O histórico mantém as metas vigentes de cada data. Consulte [regras do cálculo](docs/REGRAS.md#quiz-de-metas), [migração](REFERENCIA.md#atualização-das-fibras) e [testes](docs/VALIDACAO.md).
+
+**GitHub** — O conector confirmou acesso a `rezZao/tatufit` na branch `main`. Em 18/12 o repositório aparecia como público, apesar da opção inicial por privado. Há autoria com e-mail no histórico remoto. Não alterar a visibilidade, reescrever o histórico ou enviar commits sem pedido de Lucas. A entrega de fibras foi testada localmente.
+
 **Atualizado em 18/12/2026. O banco passou a ser o MongoDB Atlas, já testado no cluster de Lucas. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl, que já está gravada no usuário do Windows deste computador. O Node.js 26 foi instalado.**
 
 **Ponto de retomada:**
@@ -9,7 +13,7 @@
    Lucas abriu o site com a própria conta e confirmou que os dados aparecem corretamente.
 4. **Próximo: publicação.** Lucas pediu que o primeiro passo seja **criar um repositório no GitHub**, e escolheu repositório **privado**. Feito em 17/12/2026: repositório privado `https://github.com/rezZao/tatufit.git` como `origin`, branch `main` enviada e rastreando `origin/main`. Push só com pedido de Lucas. Render: a conta de Lucas já tinha um serviço `docecontrole-api` (fora do plano gratuito); o Blueprint foi associado a ele, passou para o plano Free, e Lucas cadastrou `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel. Em 18/12/2026 (UTC) `https://docecontrole-api.onrender.com/saude` respondeu "ok" e `/api/conta` respondeu 401. Vercel: projeto com raiz `frontend` publicado em `https://tatufit.vercel.app`; páginas e repasse `/api` funcionam. **Problema aberto no Render:** o serviço já está ligado a `rezZao/tatufit` e monta o commit novo, mas a API nova encerra ao abrir com `TimeoutException` ao conectar no Atlas (deploy do `313e743` falhou). Causa provável: falta `0.0.0.0/0` em Network Access no Atlas. Enquanto isso, o Render mantém no ar a versão antiga (anterior ao commit `a063131`), que não envia `treinos` em `/api/dia`; por isso o site da Vercel mostra o aviso de erro depois do login. **Próximo na publicação:** Lucas libera `0.0.0.0/0` no Atlas, faz Manual Deploy → Deploy latest commit e confere nos Logs `Banco: MongoDB (tatufit)`. Se continuar, conferir o valor de `Mongo__ConexaoUrl` no Render.
 5. **Registro de refeição com IA** — a IA estima alimentos fora do catálogo e uma nova descrição acrescenta itens ([REGRAS](docs/REGRAS.md#refeições-alimentos-e-ia)). Enviado ao GitHub com autorização de Lucas em 18/12/2026 (commit `8bcb4a0`). Falta testar a GroqCloud real e os botões "Conferir valores" e "Escolher da base" no navegador.
-5. **Bike indoor (spinning)** — atividade nova com METs do Compêndio 2024 ([REGRAS](docs/REGRAS.md#energia-dos-alimentos-e-treinos)); enviado ao GitHub com autorização de Lucas (commit `ac85046`). O `bin\Debug` ainda tem a API anterior (o build foi feito em pasta temporária): com o TatuFit fechado, rodar `dotnet build` antes de abrir o `Iniciar-TatuFit.cmd`, que não compila.
+5. **Bike indoor (spinning)** — atividade nova com METs do Compêndio 2024 ([REGRAS](docs/REGRAS.md#energia-dos-alimentos-e-treinos)); enviado ao GitHub com autorização de Lucas (commit `ac85046`). O build local foi atualizado na entrega das fibras.
 6. **Quiz de metas e celular** — feito em 17/12/2026, com uma segunda rodada de limpeza visual no celular (cartão de calorias, refeições, atividades e formulário de Metas). Enviado ao GitHub com autorização de Lucas (até o commit `585cd20`); a Vercel publicou as páginas novas em `tatufit.vercel.app`. Decisões e fórmulas em [REGRAS → Quiz de metas](docs/REGRAS.md#quiz-de-metas); validação em [VALIDACAO → Quiz de metas e celular](docs/VALIDACAO.md#quiz-de-metas-e-celular). **Pendente com Lucas:** confirmar a proteína por kg (1,6 para perder ou ganhar, 1,2 para manter), escolhida pelo agente.
 7. **Vídeos dos exercícios** — 273 dos 304 exercícios com vídeo específico, feito em 18/12/2026 ([detalhes](#vídeos-dos-exercícios)). Enviado ao GitHub com autorização de Lucas em 18/12/2026 (commit `35a12f2`). No site publicado, os vídeos dependem da API do Render, que ainda não consegue publicar versões novas (ver o problema aberto no item 4).
 
@@ -51,7 +55,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 | Proteína | A meta permanece sob controle do usuário. O treino não a altera. |
 | Banco | MongoDB Atlas gratuito (M0), decidido em 17/12/2026. Migrar todos os registros do SQLite atual e guardar o arquivo SQLite como backup. Conexão apenas por variável de ambiente. |
 | Publicação | API no Render e páginas na Vercel, depois da troca do banco. Lucas cria as contas e informa as chaves só nos painéis. |
-| Repositório | GitHub **privado**, criado antes do Render e da Vercel. Os commits levam o e-mail pessoal de Lucas como autor, por isso o repositório não deve virar público sem antes reescrever a autoria. O histórico foi conferido em 17/12/2026: sem segredos, bancos ou arquivos acima de 0,5 MB. |
+| Repositório | GitHub inicialmente privado, observado como público em 18/12/2026. Os commits levam o e-mail pessoal de Lucas como autor, revisar essa exposição com Lucas. O histórico foi conferido em 17/12/2026: sem segredos, bancos ou arquivos acima de 0,5 MB. |
 | Biblioteca e IA | Fichas com ilustrações e vídeos externos. Apenas GroqCloud na nuvem, sem modelo local ou provedor alternativo. Nenhuma chave pelo chat. |
 | Identidade | TatuFit, com tatu como símbolo. Produto de uso pessoal e entre amigos, com eventual comercialização futura. Código, rotas e textos em português, identificadores C# sem acento. |
 
@@ -59,7 +63,7 @@ Esta pasta é o projeto de trabalho. É um repositório Git local independente n
 
 ### 2 · Complemento de calorias
 
-A parte manual está disponível. A meta automática entrou como **quiz em Metas** (17/12/2026), com decisões de Lucas: Mifflin-St Jeor, fator de atividade da rotina sem treinos (os treinos continuam pela porcentagem, sem contar duas vezes), objetivo em percentual (−20%, 0, +10%), proteína por kg, carboidratos opcionais (45% das kcal), respostas não guardadas e casos sensíveis com aviso. O quiz só preenche o formulário; a escolha manual e a vigência por dia continuam iguais.
+A parte manual está disponível. A meta automática entrou como **quiz em Metas** (17/12/2026), com decisões de Lucas: Mifflin-St Jeor, fator de atividade da rotina sem treinos (os treinos continuam pela porcentagem, sem contar duas vezes), objetivo em percentual (−20%, 0, +10%), proteína por kg, gorduras e fibras diárias e carboidratos opcionais (cálculo a partir de 45% da base), respostas não guardadas e casos sensíveis com aviso. O quiz só preenche o formulário; a escolha manual e a vigência por dia continuam iguais.
 
 ### 3 · Treinos implementados
 
@@ -79,7 +83,7 @@ Testes executados no Atlas real em 17/12/2026, todos aprovados. Dados reais impo
 
 ### 5 · Publicação
 
-MongoDB validado. Primeiro o repositório privado no GitHub; o Render e a Vercel se conectam a ele. Render para a API (`render.yaml`, variáveis `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel) e Vercel para o frontend (`frontend` como raiz, conferir `frontend/vercel.json`). Lucas cria as contas. A chave da Groq no Render deixa a IA ligada para todos os usuários, respeitando consentimento e cota.
+MongoDB validado. O repositório já foi criado no GitHub e o Render e a Vercel se conectam a ele. Render para a API (`render.yaml`, variáveis `Mongo__ConexaoUrl` e `GROQ_API_KEY` no painel) e Vercel para o frontend (`frontend` como raiz, conferir `frontend/vercel.json`). Lucas cria as contas. A chave da Groq no Render deixa a IA ligada para todos os usuários, respeitando consentimento e cota.
 
 ## Fluxo combinado
 

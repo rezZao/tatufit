@@ -1,5 +1,12 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Fibras, quiz e histórico
+
+- A compilação do frontend e a do .NET passaram. Uma instância antiga bloqueou a DLL durante a primeira tentativa. As suítes de integração usaram uma pasta de saída temporária, com `TATUFIT_DLL_TESTE` apontando para a API compilada. O build padrão também foi concluído.
+- Quiz em Node com 8 testes aprovados. API em Node com 10 testes contabilizados incluindo o agrupador. C# com 11 verificações puras e 36 de integração no Atlas. Os testes usam bancos descartáveis. Cobertura de cadastro parcial, porção, rótulo, histórico, relatório, mudança de plano, calorias após treino, zero preservado, migração repetida e SQLite. Groq e Open Food Facts foram simulados.
+- No banco do projeto a atualização alcançou os 91 alimentos e todos os itens de refeições existentes. Nenhum campo ficou ausente. A segunda execução alterou zero documentos.
+- Chrome isolado com dados fictícios. Os círculos foram conferidos em cartões de 284, 360 e 500 px no tema escuro. Duas porções de arroz foram agrupadas e ordenadas abaixo do feijão. O quiz foi percorrido em tema claro e entregou os cinco valores ao aplicar. Não houve envio de documentos reais à IA, teste de impressão física nem publicação.
+
 Execução local em 17/12/2026 no Windows. SDK .NET 10.0.400, Node 24.24.0 e npm 11.6.2. Consulte [README.md](../README.md) para instalar as dependências e iniciar o site.
 
 ## Como reproduzir

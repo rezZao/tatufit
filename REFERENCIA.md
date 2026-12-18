@@ -68,7 +68,7 @@ erDiagram
 | Entidade | Dados e relações relevantes |
 |---|---|
 | `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. |
-| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína e modo de divisão. |
+| `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína, gorduras, fibras e modo de divisão. |
 | `MetaDeRefeicao` | Nome, horário, ordem e valores por refeição, vinculados por `PlanoAlimentarId`. |
 | `RegistroRefeicao` | Usuário, data e hora local, nome da refeição e itens. Índice por usuário e data/hora. |
 | `ItemRefeicao` | Quantidade em gramas e referências ao registro, alimento e eventual sugestão. Os nutrientes são calculados com o alimento associado. |
@@ -89,6 +89,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 |---|---|
 | Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. `componentes/ProtecaoDeErro.tsx` mostra um aviso com botão de recarregar quando uma tela quebra. `componentes/Energia.tsx` tem a opção `compacto`, usada em Alimentação e Treinos. |
 | Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
+| Nutrientes | `componentes/Macros.tsx` usa os totais de `ServicoDia` e agrupa os itens das refeições e dos demais registros por código de alimento. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
 | Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
 | Treinos | `paginas/Treinos.tsx` registra e edita atividades. `componentes/Energia.tsx` exibe o mesmo cálculo em Hoje, Treinos e Alimentação. |
@@ -115,8 +116,14 @@ A propriedade `Usuario.ConsentimentoGroqEm` começa vazia nas contas anteriores.
 
 - **Treino** — `ServicoDia` consulta atividades e refeições por usuário e período. A meta final é derivada na leitura para não acumular ajustes ao salvar novamente. Alterar a data move o gasto para o novo dia. O histórico usa o plano vigente em cada data.
 
-- **Metas** — O formulário envia `PUT /api/metas`. A API valida, ordena as refeições, aplica a divisão e substitui o plano da mesma data em transação. O painel e o histórico selecionam o plano vigente para cada dia.
+- **Metas** — O formulário envia `PUT /api/metas`. A API valida, ordena as refeições, aplica a divisão e substitui o plano da mesma data em uma operação no MongoDB. O painel e o histórico selecionam o plano vigente para cada dia.
 - **Refeição** — A API recebe identificadores e quantidades, busca os alimentos, confirma uma sugestão quando aplicável, grava os itens e recalcula avisos. O painel agrupa pelo nome normalizado da refeição. Registros sem correspondência continuam nos totais.
 - **Transcrição** — O navegador prepara a foto ou converte as páginas selecionadas do PDF em JPEG com `paginas/pdfPlano.ts`, o servidor valida o envio, confere a autorização e usa o esquema de plano alimentar. O resultado saneado volta ao formulário. Somente salvar as metas persiste um plano.
 
 Consulte os [contratos HTTP](docs/API.md), as [regras de negócio](docs/REGRAS.md) e os [testes](docs/VALIDACAO.md) antes de alterar esses fluxos.
+
+## Atualização das fibras
+
+`CargaInicial` lê `Dados/alimentos.json`. Um banco novo recebe as fibras na carga inicial. Um banco existente recebe apenas o campo ausente em `alimentos`. O filtro protege alterações concorrentes e preserva inclusive um zero declarado. A correspondência usa nome normalizado na base. Um alimento próprio exige também os mesmos três macronutrientes e ausência de código de barras. Sem correspondência, fica `null`. O importador do SQLite usa a mesma consulta.
+
+Com a API compilada e o ambiente correto, na pasta `backend/DoceControle.Api` execute `dotnet bin/Debug/net10.0/DoceControle.dll --conferir-fibras` para consultar a cobertura. A opção `--atualizar-fibras` aplica os campos ausentes e informa a cobertura sem subir o servidor. Use o mesmo ambiente MongoDB do iniciador. O histórico consulta os alimentos pelo ID. Não é preciso regravar refeições ou planos.
