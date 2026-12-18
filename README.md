@@ -73,7 +73,7 @@ dotnet run --project backend/DoceControle.Api
 
 Abra [o site local](http://localhost:5187). O build do Vite gera `backend/DoceControle.Api/wwwroot`. Se só a API responder, confira o build do frontend. Para recarga automática, mantenha a API na porta 5187 e execute `npm --prefix frontend run dev` em outro terminal. Abra [o Vite](http://localhost:5173), que encaminha `/api` para a API local.
 
-Para executar os testes após compilar, rode `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. Eles usam apenas dados fictícios e um servidor local que simula a GroqCloud. Com `Mongo__ConexaoUrl` no ambiente, criam bancos descartáveis `tatufit_teste_*` no mesmo cluster e os apagam ao final, sem tocar no banco `tatufit`. Sem a variável, rodam só as verificações que não usam banco. Não rode os dois ao mesmo tempo: os testes em C# apagam os bancos de teste que encontram.
+Para executar os testes após compilar, rode `node --test testes/quiz-metas.test.mjs` (cálculo do quiz, sem banco), `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. Eles usam apenas dados fictícios e um servidor local que simula a GroqCloud. Com `Mongo__ConexaoUrl` no ambiente, criam bancos descartáveis `tatufit_teste_*` no mesmo cluster e os apagam ao final, sem tocar no banco `tatufit`. Sem a variável, rodam só as verificações que não usam banco. Não rode os dois ao mesmo tempo: os testes em C# apagam os bancos de teste que encontram.
 
 ### Ativar a GroqCloud
 

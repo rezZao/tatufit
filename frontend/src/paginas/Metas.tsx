@@ -14,6 +14,7 @@ import {
   useDados,
   usosRestantesDaIA,
 } from '../util'
+import { QuizMetas, type MetasDoQuiz } from './QuizMetas'
 
 interface RefeicaoForm {
   chave: number
@@ -236,6 +237,8 @@ export function MetasPagina() {
   const [erro, setErro] = useState<string | null>(null)
   const [salvo, setSalvo] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  // Depois de salvar, o quiz recomeça fechado para não mostrar o aviso de que nada foi salvo.
+  const [versaoQuiz, setVersaoQuiz] = useState(0)
 
   useEffect(() => {
     if (!atual) return
@@ -291,6 +294,17 @@ export function MetasPagina() {
     setErro(null)
   }
 
+  function usarQuiz(metas: MetasDoQuiz) {
+    limparRetorno()
+    setCalorias(String(metas.metaCalorias))
+    setProteina(String(metas.metaProteina))
+    setLimite(metas.limiteCarbo === null ? '' : String(metas.limiteCarbo))
+    // Uma nova meta de carboidratos volta para a divisão em partes iguais entre as refeições.
+    setPersonalizada(false)
+    if (metas.refeicoes)
+      setRefeicoes(metas.refeicoes.map((r) => ({ ...r, chave: proximaChave++, limite: '' })))
+  }
+
   const mudar = (chave: number, mudanca: Partial<RefeicaoForm>) =>
     setRefeicoes((lista) => lista.map((r) => (r.chave === chave ? { ...r, ...mudanca } : r)))
 
@@ -319,6 +333,7 @@ export function MetasPagina() {
       })
       setLeitura(null)
       setSalvo(true)
+      setVersaoQuiz((v) => v + 1)
       await Promise.all([recarregar(), recarregarConta()])
     } catch (e) {
       setErro(mensagemDeErro(e))
@@ -334,6 +349,7 @@ export function MetasPagina() {
         <h1>Metas da dieta</h1>
         <Orientacao />
       </header>
+      <QuizMetas key={versaoQuiz} refeicoesAtuais={refeicoes.length} aoAplicar={usarQuiz} />
       <LeituraPorIA resumo={leitura} aoLer={setLeitura} />
       <form onSubmit={enviar} onChange={limparRetorno}>
         <section className="cartao">

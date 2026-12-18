@@ -87,15 +87,15 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 
 | Tela ou módulo | Arquivos e fluxo |
 |---|---|
-| Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. |
+| Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. `componentes/ProtecaoDeErro.tsx` mostra um aviso com botão de recarregar quando uma tela quebra. |
 | Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
 | Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
 | Treinos | `paginas/Treinos.tsx` registra e edita atividades. `componentes/Energia.tsx` exibe o mesmo cálculo em Hoje, Treinos e Alimentação. |
 | Alimentação | `paginas/Dieta.tsx` exibe a divisão diária e até quatro exemplos por refeição. |
-| Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. |
+| Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. `paginas/QuizMetas.tsx` faz as perguntas do quiz e `paginas/calculoMetas.ts` calcula a sugestão (funções puras, testadas em `testes/quiz-metas.test.mjs`). |
 | Registrar | `paginas/Refeicao.tsx`, `componentes/NovoAlimento.tsx` e `codigoDeBarras.ts` tratam busca, porções, edição, IA e códigos. |
-| Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos. |
+| Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos e ajusta a largura do desenho à do cartão. No celular, a tabela vira cartões por dia (`.tabela-cartoes`). |
 | Conta e navegação | `paginas/Mais.tsx` e `paginas/Conta.tsx` reúnem atalhos, assinatura, consentimento de IA e exclusão. |
 | Interface compartilhada | `componentes/Base.tsx`, `Marca.tsx` e `AlternarTema.tsx`, além de `icones.ts`, `tema.ts`, `util.ts` e `estilo.css`. |
 

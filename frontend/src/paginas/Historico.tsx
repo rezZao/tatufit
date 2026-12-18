@@ -8,7 +8,7 @@ import { dataCurta, dataIso, diaDaSemana, fmt, gramas, useDados } from '../util'
 export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico[]; comLinks?: boolean }) {
   return (
     <div className="tabela-rolagem">
-      <table className="tabela">
+      <table className="tabela tabela-cartoes">
         <thead>
           <tr>
             <th scope="col">Dia</th>
@@ -22,7 +22,7 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
         </thead>
         <tbody>
           {[...dias].reverse().map((d) => (
-            <tr key={d.data}>
+            <tr key={d.data} className={d.refeicoes === 0 ? 'sem-registro' : undefined}>
               <th scope="row">
                 {comLinks ? (
                   <Link to={`/?data=${d.data}`}>
@@ -32,9 +32,9 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
                   `${diaDaSemana(d.data)}, ${dataCurta(d.data)}`
                 )}
               </th>
-              <td className="num">{d.refeicoes === 0 ? '—' : fmt(d.caloriasConsumidas)}</td>
-              <td className="num">{d.metaFinal === null ? '—' : fmt(d.metaFinal)}</td>
-              <td className="num">
+              <td className="num" data-rotulo="Kcal">{d.refeicoes === 0 ? '—' : fmt(d.caloriasConsumidas)}</td>
+              <td className="num" data-rotulo="Meta (kcal)">{d.metaFinal === null ? '—' : fmt(d.metaFinal)}</td>
+              <td className="num" data-rotulo="Carboidratos">
                 {d.refeicoes === 0 ? '—' : gramas(d.carboConsumido)}
                 {d.limiteUltrapassado && (
                   <>
@@ -45,9 +45,9 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
                   </>
                 )}
               </td>
-              <td className="num">{d.carboLimite === null ? '—' : gramas(d.carboLimite)}</td>
-              <td className="num">{d.refeicoes === 0 ? '—' : gramas(d.proteinaConsumida)}</td>
-              <td className="num">{d.refeicoes === 0 ? '—' : gramas(d.gorduraConsumida)}</td>
+              <td className="num" data-rotulo="Limite">{d.carboLimite === null ? '—' : gramas(d.carboLimite)}</td>
+              <td className="num" data-rotulo="Proteínas">{d.refeicoes === 0 ? '—' : gramas(d.proteinaConsumida)}</td>
+              <td className="num" data-rotulo="Gorduras">{d.refeicoes === 0 ? '—' : gramas(d.gorduraConsumida)}</td>
             </tr>
           ))}
         </tbody>

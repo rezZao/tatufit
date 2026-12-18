@@ -89,6 +89,17 @@ A importação dos dados reais foi executada com contagens conferidas pelo próp
 
 Em 17/12/2026, `dotnet build` foi executado sem erros numa pasta temporária, porque a instância aberta prendia `bin\Debug`. As 11 verificações em C# passaram. Uma instância com `IA__AtivarGroq=true`, sem chave e com entrada redirecionada, exibiu o novo aviso, iniciou sem IA e respondeu 200 em `/saude`. Não foram executados `npm --prefix frontend run build` nem `node --test testes/etapa1.test.mjs`, pois o Node.js não está instalado neste computador. A mudança no frontend se limita a dois textos. A digitação interativa da chave e o campo vazio com Enter não foram exercitados de forma automática.
 
+## Quiz de metas e celular
+
+Em 17/12/2026, com Node 26.15.1: `npm --prefix frontend run build` e `dotnet build` sem erros nem avisos. O build do .NET foi feito numa pasta temporária, porque o TatuFit aberto por Lucas prendia `bin\Debug`; o backend não mudou. `node --test testes/quiz-metas.test.mjs`: 6 de 6, com os exemplos conferidos à mão. `node --test testes/etapa1.test.mjs`: 10 de 10. Testes em C#: 11 + 30 de integração no Atlas.
+
+Conferência visual no navegador do Claude Code, com uma conta fictícia num banco descartável (`tatufit_teste_visual`, apagado pelos testes em C#), na largura de 375 px:
+- Quiz completo nos dois sentidos: perder, com limite de carboidratos e 4 refeições (1.730 kcal, 112 g e 195 g), e ganhar aos 16 anos, sem limite e com 3 refeições (2.280 kcal e 109 g, com aviso de menor de idade). "Usar no formulário" preencheu os campos e as refeições, e o envio gravou o plano. Depois de salvar, o quiz reinicia fechado.
+- Corrigidos: botões de escolha com tamanho de campo de texto, gráfico do histórico com texto de 5 px, tabela "Dia a dia" cortada na lateral (agora cartões por dia, com dias sem refeição numa linha) e botões de período do relatório quebrando em duas linhas.
+- Sem problemas encontrados: Hoje, Alimentação, registro de refeição, Treinos, editor de ficha, Conta e relatório. Nenhuma tela passou da largura de 375 px. Em 1.280 px, a tabela do histórico continua como tabela.
+
+Não testado: celulares reais (só emulação de largura no navegador), teclado virtual sobre os campos do quiz e leitor de tela no quiz e no histórico em cartões.
+
 ## O que falta validar
 
 - Pendentes a leitura de arquivos no navegador em dispositivos reais, a resposta real da GroqCloud e a reprodução individual dos 16 vídeos em dispositivos reais. Os desenhos são indicativos.

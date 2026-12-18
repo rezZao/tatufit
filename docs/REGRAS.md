@@ -24,6 +24,18 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 - Vale o plano mais recente cuja vigência começou até o dia consultado. Uma nova gravação na mesma data substitui a anterior em transação. Uma vigência posterior preserva as comparações anteriores.
 - Registrar alimentos sem plano é permitido. Exceder o limite de uma refeição ou do dia gera aviso após salvar. O relatório apresenta o plano do último dia do período e os totais de cada dia com o respectivo limite.
 
+## Quiz de metas
+
+Decisões de Lucas em 17/12/2026. O quiz só preenche o formulário de Metas, e nada é salvo até o envio do formulário. As respostas (sexo, idade, altura, peso) não vão para o banco. O cálculo fica em [calculoMetas.ts](../frontend/src/paginas/calculoMetas.ts).
+
+- Perguntas: objetivo, sexo biológico, idade, altura, peso, rotina sem os treinos, se quer limite de carboidratos, número de refeições e situações de cuidado. Limites de entrada: idade de 14 a 100 anos, altura de 120 a 230 cm e peso de 30 a 300 kg.
+- Gasto em repouso pela equação de Mifflin-St Jeor (1990): `10 × peso + 6,25 × altura − 5 × idade`, com +5 para o sexo masculino e −161 para o feminino. O gasto diário multiplica esse valor por 1,2 (pouco ativo), 1,375 (levemente ativo), 1,55 (ativo) ou 1,725 (muito ativo). A rotina exclui os treinos, que continuam entrando pela porcentagem de ajuste.
+- Meta base: o gasto diário × 0,8 para perder, × 1 para manter e × 1,1 para ganhar, arredondado à dezena de kcal.
+- Proteína: 1,6 g por kg para perder ou ganhar e 1,2 g por kg para manter, arredondada ao grama e limitada a 500 g. *Valores escolhidos pelo agente dentro da opção aprovada; revisar com Lucas.*
+- Carboidratos: com limite, 45% da meta base dividido por 4 kcal/g, arredondado ao grama e limitado a 1.000 g. Sem limite, o campo fica em branco. Um limite novo volta à divisão em partes iguais.
+- Refeições: manter as do formulário ou trocar por 3 a 6 refeições com nomes e horários padrão, editáveis.
+- Menores de 18 anos, gestação ou amamentação, condição de saúde em acompanhamento e histórico de transtorno alimentar não bloqueiam o cálculo. Cada caso mostra um aviso para validar as metas com um profissional. Metas abaixo de 1.200 kcal também mostram aviso. O aviso de orientação (RN15) continua no topo da página.
+
 ## Energia dos alimentos e treinos
 
 - Use kcal por 100 g do rótulo ou informadas pelo usuário quando disponíveis. Sem esse valor, inclusive no catálogo inicial, estime `4 × carboidratos + 4 × proteínas + 9 × gorduras` em gramas por 100 g. A estimativa não considera outros componentes energéticos. Referência dos fatores gerais de Atwater na [FAO, tabela 4.1-1](https://www.fao.org/4/i3089e/i3089e.pdf#page=19).

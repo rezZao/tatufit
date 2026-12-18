@@ -1,14 +1,29 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { DiaHistorico } from '../api'
 import { dataCurta, diaDaSemana, fmt } from '../util'
 
 // gráficos do histórico, com a mesma informação em tabela logo abaixo
 
-const L = 640
+// A largura do desenho acompanha a do cartão, para o texto manter 12 px também no celular.
+const LARGURA_PADRAO = 640
 const A = 230
 const M = { esq: 40, dir: 12, topo: 26, base: 34 }
-const AREA_L = L - M.esq - M.dir
 const AREA_A = A - M.topo - M.base
+
+function useLarguraDoDesenho() {
+  const area = useRef<HTMLDivElement>(null)
+  const [largura, setLargura] = useState(LARGURA_PADRAO)
+  useLayoutEffect(() => {
+    const el = area.current
+    if (!el) return
+    const medir = () => { if (el.clientWidth > 0) setLargura(Math.max(260, Math.round(el.clientWidth))) }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
+  return [area, largura] as const
+}
 
 function topoLimpo(valor: number): number {
   if (valor <= 0) return 10
@@ -37,11 +52,14 @@ function Moldura({
   children: (y: (valor: number) => number, x: (indice: number) => number, faixa: number) => ReactNode
 }) {
   const [ativo, setAtivo] = useState<number | null>(null)
+  const [area, L] = useLarguraDoDesenho()
+  const AREA_L = L - M.esq - M.dir
   const faixa = AREA_L / dias.length
   const x = (i: number) => M.esq + faixa * i + faixa / 2
   const y = (v: number) => M.topo + AREA_A - ((v - piso) / (topo - piso)) * AREA_A
   const marcas = [0, 0.25, 0.5, 0.75, 1].map((p) => piso + (topo - piso) * p)
-  const pulo = Math.ceil(dias.length / 8)
+  // Cada rótulo de data precisa de uns 40 px.
+  const pulo = Math.max(Math.ceil(dias.length / 8), Math.ceil(40 / faixa))
 
   return (
     <figure className="grafico">
@@ -49,7 +67,7 @@ function Moldura({
         <strong>{titulo}</strong>
         <div className="grafico-legenda">{legenda}</div>
       </figcaption>
-      <div className="grafico-area">
+      <div className="grafico-area" ref={area}>
         <svg viewBox={`0 0 ${L} ${A}`} role="group" aria-label={titulo}>
           {marcas.map((m) => (
             <g key={m}>
@@ -70,10 +88,10 @@ function Moldura({
             <g key={d.data}>
               {i % pulo === 0 && (
                 <text className="grafico-eixo" x={x(i)} y={A - 18} textAnchor="middle">
-                  {dias.length <= 8 ? diaDaSemana(d.data) : dataCurta(d.data)}
+                  {dias.length <= 8 && pulo === 1 ? diaDaSemana(d.data) : dataCurta(d.data)}
                 </text>
               )}
-              {dias.length <= 8 && (
+              {dias.length <= 8 && pulo === 1 && (
                 <text className="grafico-eixo" x={x(i)} y={A - 4} textAnchor="middle">
                   {dataCurta(d.data)}
                 </text>

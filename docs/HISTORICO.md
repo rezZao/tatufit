@@ -1,5 +1,15 @@
 # Histórico de entregas
 
+## 17/12/2026 · Quiz de metas e ajustes para celular (Claude Code)
+
+Lucas pediu um quiz em Metas e aprovou quatro decisões: calcular calorias, proteína e carboidratos opcionais; ajustar o objetivo em percentual do gasto (−20%, 0, +10%); não guardar as respostas; e, em casos sensíveis, calcular com aviso. O quiz usa Mifflin-St Jeor com fator de atividade da rotina sem treinos e preenche o formulário para revisão. A proteína por kg (1,6 ou 1,2) foi escolhida pelo agente e está marcada para revisão em [REGRAS](REGRAS.md#quiz-de-metas).
+
+Durante o trabalho, Lucas pediu melhorar a visualização no celular. A revisão em 375 px corrigiu o gráfico do histórico (texto ilegível), a tabela "Dia a dia" (virou cartões), os botões de escolha e os botões de período.
+
+Antes disso, a publicação parou no Render: a versão nova falha ao abrir com `TimeoutException` ao conectar no Atlas, provavelmente por falta de `0.0.0.0/0` no Network Access. A versão antiga continua no ar e não envia `treinos` em `/api/dia`, o que deixava o site da Vercel em branco depois do login. Agora aparece o aviso de erro (`ProtecaoDeErro`).
+
+Nenhuma RN numerada do TCC mudou. As regras novas do quiz estão em REGRAS.
+
 ## 17/12/2026 · MongoDB Atlas (Claude Code)
 
 Lucas aprovou a Etapa 4 com três decisões: migrar todos os registros do SQLite, usar o Atlas gratuito (M0) sem MongoDB local e publicar depois com API no Render e páginas na Vercel. O EF Core e o SQLite deram lugar ao `MongoDB.Driver`. Os IDs inteiros continuam, com contador atômico por coleção, para não alterar a API nem o frontend. As datas guardam a hora local sem fuso, como antes. As operações críticas ficaram atômicas sem transações. A cota da IA passou a reservar antes da chamada e devolver em caso de falha. A sessão de treino usa versão no filtro e a confirmação de sugestão foi condicionada. As chaves do cookie foram para o banco, então o login sobrevive a reinícios da hospedagem. O importador `--importar-sqlite` copia o SQLite anterior, com IDs e chaves, e confere as contagens. Testes de integração em C# e o teste em Node passaram a usar bancos descartáveis `tatufit_teste_*`.

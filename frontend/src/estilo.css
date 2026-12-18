@@ -462,7 +462,8 @@ textarea {
   width: 100%;
 }
 
-input[type='checkbox'] {
+input[type='checkbox'],
+input[type='radio'] {
   width: 1.5rem;
   height: 1.5rem;
   min-height: 0;
@@ -1755,4 +1756,171 @@ path.marca-critico {
 @media (max-width: 51.99rem) {
   .entrada-capa { background-size: 45% auto; }
   .entrada-capa p { font-size: clamp(1.1rem, 5vw, 1.6rem); }
+}
+
+/* Quiz de metas (Metas) */
+.quiz-pergunta {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+  min-width: 0;
+}
+
+.quiz-pergunta legend {
+  font-weight: 650;
+  font-size: 1.05rem;
+  margin-bottom: 0.6rem;
+  padding: 0;
+}
+
+.quiz-pergunta legend small {
+  display: block;
+  color: var(--mudo);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.quiz-opcoes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.quiz-opcao {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+}
+
+.quiz-opcao:has(input:checked) {
+  border-color: var(--acento);
+  background: var(--acento-fundo);
+}
+
+.quiz-opcao input {
+  margin-top: 0.2rem;
+  accent-color: var(--acento);
+}
+
+.quiz-opcao small {
+  display: block;
+  color: var(--mudo);
+}
+
+.quiz-resultado h3 {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.quiz-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 0.8rem;
+}
+
+.quiz-numeros div {
+  background: var(--acento-fundo);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+
+.quiz-numeros dt {
+  color: var(--mudo);
+  font-size: 0.85rem;
+}
+
+.quiz-numeros dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+/* Tabela do histórico em cartões no celular: cada dia vira um bloco com rótulos. */
+@media screen and (max-width: 40rem) {
+  .tabela-cartoes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabela-cartoes,
+  .tabela-cartoes tbody,
+  .tabela-cartoes tr {
+    display: block;
+  }
+
+  .tabela-cartoes tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.1rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .tabela-cartoes tbody th {
+    grid-column: 1 / -1;
+    border: 0;
+    padding: 0 0 0.25rem;
+  }
+
+  .tabela-cartoes td {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    border: 0;
+    padding: 0.1rem 0;
+    white-space: normal;
+  }
+
+  .tabela-cartoes td::before {
+    content: attr(data-rotulo);
+    color: var(--mudo);
+    font-size: 0.86rem;
+    text-align: left;
+  }
+  /* Dia sem refeição: só a data e um aviso curto, para a lista não ficar comprida. */
+  .tabela-cartoes tr.sem-registro td {
+    display: none;
+  }
+
+  .tabela-cartoes tr.sem-registro th {
+    display: flex;
+    justify-content: space-between;
+    padding: 0;
+  }
+
+  .tabela-cartoes tr.sem-registro th::after {
+    content: 'Sem refeições';
+    color: var(--mudo);
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+}
+
+/* Botões de período (7, 14, 30, 90 dias) cabem numa linha no celular. */
+@media screen and (max-width: 26rem) {
+  .abas {
+    gap: 0.4rem;
+  }
+
+  .abas button {
+    padding: 0.4rem 0.7rem;
+  }
+  /* Resultado do quiz em linhas: número à direita do rótulo. */
+  .quiz-numeros {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  .quiz-numeros div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
 }
