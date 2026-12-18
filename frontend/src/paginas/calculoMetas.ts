@@ -3,7 +3,14 @@
 export type Objetivo = 'perder' | 'preservar' | 'recompor' | 'manter' | 'ganhar'
 export type Estrategia = 'equilibrada' | 'proteica' | 'reduzida' | 'personalizada'
 export type Deficit = 'gradual' | 'moderado'
-export interface Prazo { quilos: number; semanas: number }
+export interface Prazo { quilos: number; dias: number }
+export const prazoMinimo = 7
+export const prazoMaximo = 104 * 7
+
+// Datas ISO sem hora representam dias do calendário, inclusive na mudança de horário de verão.
+export function diasEntre(inicio: string, fim: string): number {
+  return (Date.parse(fim) - Date.parse(inicio)) / 86400000
+}
 export interface RotinaTreino {
   modalidade: 'forca' | 'cardio' | 'misto' | 'outro'
   sessoes: number
@@ -43,7 +50,7 @@ export interface ResultadoQuiz {
   carboCalculado: number | null
   bloqueio: string | null
   prazoLimitado: boolean
-  semanasSugeridas: number | null
+  diasSugeridos: number | null
 }
 
 // Limites de entrada do quiz (técnicos, não recomendações).
@@ -59,8 +66,8 @@ export const fatoresAtividade: Record<Atividade, number> = { pouco: 1.2, leve: 1
 
 const limiteDeficit: Record<Deficit, number> = { gradual: 0.10, moderado: 0.20 }
 
-export function semanasParaRitmo(quilos: number, gasto: number, deficit: Deficit) {
-  return Math.ceil(7700 * quilos / (7 * gasto * limiteDeficit[deficit]))
+export function diasParaRitmo(quilos: number, gasto: number, deficit: Deficit) {
+  return Math.ceil(7700 * quilos / (gasto * limiteDeficit[deficit]))
 }
 
 export const proteinaPorKg: Record<Objetivo, number> = { perder: 1.6, preservar: 1.8, recompor: 1.6, manter: 1.2, ganhar: 1.6 }
@@ -91,14 +98,14 @@ export function treinoValido(t: RotinaTreino): boolean {
 export function erroPrazo(p: Prazo, peso: number, altura: number): string | null {
   if (!Number.isFinite(p.quilos) || p.quilos < 0.1 || p.quilos > 100 || Math.round(p.quilos * 10) !== p.quilos * 10)
     return 'Informe de 0,1 a 100 kg, com até uma casa decimal.'
-  if (!Number.isInteger(p.semanas) || p.semanas < 1 || p.semanas > 104)
-    return 'Use de 1 a 104 semanas inteiras.'
+  if (!Number.isInteger(p.dias) || p.dias < prazoMinimo || p.dias > prazoMaximo)
+    return 'Escolha uma data entre 7 e 728 dias a partir de hoje.'
   if (peso - p.quilos < 18.5 * (altura / 100) ** 2)
     return 'O peso final ficaria abaixo da faixa de referência para adultos. Revise o objetivo com um profissional.'
-  const minimo = Math.ceil(p.quilos / Math.min(0.9, peso * 0.01) - 1e-9)
-  if (p.semanas < minimo)
-    return minimo > 104 ? 'A perda solicitada excede o limite do planejador. Revise o objetivo.'
-      : 'Esse ritmo ultrapassa o limite do planejador. Reduza os quilos ou escolha pelo menos ' + minimo + ' semanas.'
+  const minimo = Math.ceil(7 * p.quilos / Math.min(0.9, peso * 0.01) - 1e-9)
+  if (p.dias < minimo)
+    return minimo > prazoMaximo ? 'A perda solicitada excede o limite do planejador. Revise o objetivo.'
+      : 'Esse ritmo ultrapassa o limite do planejador. Reduza a quantidade ou escolha um prazo de pelo menos ' + minimo + ' dias.'
   return null
 }
 
@@ -152,9 +159,9 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
   const deficit = r.deficit ?? 'moderado'
   const teto = limiteDeficit[deficit]
   // Conversão aproximada apenas para dimensionar o corte inicial. Não prevê evolução do peso.
-  const pedido = prazo ? (7700 * prazo.quilos) / (7 * prazo.semanas) : gasto * teto
+  const pedido = prazo ? (7700 * prazo.quilos) / prazo.dias : gasto * teto
   const prazoLimitado = !!prazo && pedido > gasto * teto
-  const semanasSugeridas = prazo && prazoLimitado ? semanasParaRitmo(prazo.quilos, gasto, deficit) : null
+  const diasSugeridos = prazo && prazoLimitado ? diasParaRitmo(prazo.quilos, gasto, deficit) : null
   const ajuste = perda ? -Math.min(teto, pedido / gasto) : r.objetivo === 'ganhar' ? 0.10 : 0
   const metaCalorias = Math.round(gasto * (1 + ajuste) / 10) * 10
   const proteinaKg = fatorProteina(r)
@@ -203,7 +210,7 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
     bloqueio = 'A distribuição não cabe nas faixas do quiz. Experimente outra estratégia ou revise com um profissional.'
 
   return { basal: Math.round(basal), gasto: Math.round(gasto), metaCalorias, metaProteina, limiteCarbo,
-    metaGordura, metaFibra, avisos, proteinaKg, ajuste, carboCalculado, bloqueio, prazoLimitado, semanasSugeridas }
+    metaGordura, metaFibra, avisos, proteinaKg, ajuste, carboCalculado, bloqueio, prazoLimitado, diasSugeridos }
 }
 
 export interface RefeicaoSugerida {

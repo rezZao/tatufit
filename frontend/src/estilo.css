@@ -1851,6 +1851,8 @@ path.marca-critico {
 .quiz-metas .prazo-opcao, .rotina-quiz { margin-top: .85rem; }
 .quiz-metas .formulario-linha { align-items: start; }
 .quiz-metas .formulario-linha > .campo { flex: 1 1 10rem; }
+.quiz-metas input[type="date"] { width: 100%; cursor: pointer; }
+.quiz-metas input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
 .quiz-metas .erro-meta { color: var(--critico-texto); }
 .quiz-metas input, .quiz-metas select { min-width: 0; max-width: 100%; }
 .meta-peso, .resumo-prazo {

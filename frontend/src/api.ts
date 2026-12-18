@@ -70,11 +70,10 @@ export interface Meta {
   metaProteina: number | null
 }
 
-export interface MetaPerda {
-  quilos: number
-  semanas: number
-  inicio: string
-}
+export type MetaPerda = { quilos: number; inicio: string } & (
+  | { fim: string }
+  | { semanas: number } // Planos antigos
+)
 
 export interface PlanoAlimentar {
   metaPerda: MetaPerda | null

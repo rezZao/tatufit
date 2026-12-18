@@ -14,7 +14,7 @@ Diário de alimentação e treino para uso pessoal e entre amigos. O aplicativo 
 
 Em **Metas → Montar metas com um quiz**, responda às perguntas, escolha **Usar no formulário**, revise os valores e salve. Também é possível preencher as metas manualmente. O treino ajusta as calorias conforme a porcentagem escolhida. As referências em gramas permanecem fixas.
 
-Para planejar uma perda, selecione **Perder peso** ou **Perder gordura e preservar massa muscular**. Escolha o ritmo, marque a opção de prazo e informe os quilos a perder e o número de semanas. O quiz mostra o peso desejado e a data final. Se o corte pedido for maior que o escolhido, confira a sugestão de prazo. O resultado é uma estimativa e não garante a perda até aquela data.
+Para planejar uma perda, selecione **Perder peso** ou **Perder gordura e preservar massa muscular**. Escolha o ritmo, marque **Definir meta de peso**, informe os quilos a perder e escolha a **Data da meta** no calendário. O quiz mostra o peso desejado e a data final. Se o corte pedido for maior que o escolhido, confira a sugestão de prazo. O resultado é uma estimativa e não garante a perda até aquela data.
 
 Em **Ajustar distribuição**, use gramas ou porcentagens e confira o recálculo antes de aplicar. A estratégia personalizada abre esse controle automaticamente. Depois de salvar, **Hoje** e **Metas** mostram a quantidade a perder, o ritmo e o prazo. A contagem acompanha o tempo restante. Não há registro automático de pesagens. Para retirar o prazo, selecione **Remover meta de peso** e salve.
 

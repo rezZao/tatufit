@@ -2,11 +2,14 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Aviso } from '../componentes/Base'
 import type { MetaPerda } from '../api'
 import { AjusteMacros } from './AjusteMacros'
-import { dataFinal, ritmoSemanal } from './MetaPeso'
-import { dataIso, fmt, lerNumero } from '../util'
+import { dataDaMeta, ritmoSemanal } from './MetaPeso'
+import { dataIso, fmt, lerNumero, somarDias } from '../util'
 import {
   calcularMetas,
   erroPrazo,
+  diasEntre,
+  prazoMinimo,
+  prazoMaximo,
   perderPeso,
   treinoValido,
   distribuicaoValida,
@@ -144,7 +147,7 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   const [deficit, setDeficit] = useState<Deficit>('gradual')
   const [comPrazo, setComPrazo] = useState(false)
   const [quilos, setQuilos] = useState('')
-  const [semanas, setSemanas] = useState('')
+  const [fim, setFim] = useState('')
   const [estrategia, setEstrategia] = useState<Estrategia>('equilibrada')
   const [carbo, setCarbo] = useState(true)
   const [editado, setEditado] = useState<Distribuicao | null | undefined>()
@@ -157,9 +160,10 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   const treino: RotinaTreino | undefined = modalidade && modalidade !== 'nenhum'
     ? { modalidade, sessoes: lerNumero(sessoes) ?? NaN, minutos: lerNumero(minutos) ?? NaN, intensidade }
     : undefined
-  const prazo = perda && comPrazo ? { quilos: lerNumero(quilos) ?? NaN, semanas: lerNumero(semanas) ?? NaN } : undefined
+  const inicio = dataIso()
+  const prazo = perda && comPrazo ? { quilos: lerNumero(quilos) ?? NaN, dias: diasEntre(inicio, fim) } : undefined
   const erro = prazo ? erroPrazo(prazo, medidas.pesoKg, medidas.alturaCm) : null
-  const metaPerda = prazo && !erro ? { ...prazo, inicio: dataIso() } : null
+  const metaPerda = prazo && !erro ? { quilos: prazo.quilos, inicio, fim } : null
   const respondido = [
     objetivo !== '', sexo !== '', respostasValidas(medidas), atividade !== '',
     modalidade === 'nenhum' || (!!treino && treinoValido(treino)),
@@ -233,19 +237,26 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
         ]} valor={deficit} aoEscolher={setDeficit} />
         <label className="marcar prazo-opcao">
           <input type="checkbox" checked={comPrazo} onChange={e => setComPrazo(e.target.checked)} />
-          Quero definir quantos quilos perder e em quanto tempo
+          Definir meta de peso
         </label>
         {prazo && <>
           <div className="formulario-linha">
-            <Medida rotulo="Quilos a perder" valor={quilos} aoMudar={setQuilos} minimo={0.1} maximo={100} />
-            <Medida inteiro rotulo="Prazo em semanas" valor={semanas} aoMudar={setSemanas} minimo={1} maximo={104} />
+            <label className="campo">
+              <span>Quilos a perder</span>
+              <input inputMode="decimal" required placeholder="Ex. 3,5" value={quilos} onChange={e => setQuilos(e.target.value)} />
+            </label>
+            <label className="campo">
+              <span>Data da meta</span>
+              <input type="date" required min={somarDias(inicio, prazoMinimo)} max={somarDias(inicio, prazoMaximo)}
+                value={fim} onChange={e => setFim(e.target.value)} />
+            </label>
           </div>
-          {erro && quilos.trim() && semanas.trim() && <p role="alert" className="erro-meta">{erro}</p>}
+          {erro && quilos.trim() && fim && <p role="alert" className="erro-meta">{erro}</p>}
           {metaPerda && <div className="resumo-prazo" role="status">
             <strong>De {fmt(medidas.pesoKg)} kg para {fmt(medidas.pesoKg - prazo.quilos)} kg</strong>
-            <span>{ritmoSemanal(prazo.quilos, prazo.semanas)} · até {dataFinal(metaPerda).split('-').reverse().join('/')}</span>
+            <span>{prazo.dias} dias · {ritmoSemanal(prazo.quilos, prazo.dias)}</span>
           </div>}
-          <p className="texto-apoio">O prazo é um objetivo, sem garantia de resultado. Ao salvar o plano, guardamos a quantidade a perder, o prazo e a data inicial.</p>
+          <p className="texto-apoio">Só salvamos a quantidade e as datas ao confirmar o plano.</p>
         </>}
       </>,
     ] as [string, ReactNode]] : []),
@@ -301,6 +312,8 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     resultado = calcularMetas({ objetivo, sexo, atividade, controlarCarbo: carbo, cuidados: marcados,
       treino, estrategia, deficit, prazo, ...medidas })
 
+  const dataSugerida = resultado?.diasSugeridos && resultado.diasSugeridos <= prazoMaximo
+    ? somarDias(inicio, resultado.diasSugeridos) : null
   const macros = editado ?? (resultado && resultado.metaGordura != null && resultado.carboCalculado != null
     ? { proteina: resultado.metaProteina, gordura: resultado.metaGordura, carbo: resultado.carboCalculado } : null)
   const foraDaFaixa = macros && resultado && !distribuicaoValida(macros, resultado.metaCalorias, medidas.pesoKg, medidas.idade)
@@ -353,8 +366,8 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
           <h3 tabIndex={-1}>Sugestão de metas</h3>
           {resultado.bloqueio ? <Aviso tipo="alerta">{resultado.bloqueio}</Aviso> : macros && <>
             {metaPerda && <div className="resumo-prazo">
-              <strong>Perder {fmt(metaPerda.quilos)} kg em {metaPerda.semanas} {metaPerda.semanas === 1 ? 'semana' : 'semanas'}</strong>
-              <span>Peso desejado de {fmt(medidas.pesoKg - metaPerda.quilos)} kg · {ritmoSemanal(metaPerda.quilos, metaPerda.semanas)}</span>
+              <strong>Perder {fmt(metaPerda.quilos)} kg até {dataDaMeta(metaPerda.fim)}</strong>
+              <span>Peso desejado de {fmt(medidas.pesoKg - metaPerda.quilos)} kg · {ritmoSemanal(metaPerda.quilos, diasEntre(metaPerda.inicio, metaPerda.fim))}</span>
             </div>}
             <dl className="quiz-numeros" aria-live="polite">
               <div><dt>Meta base</dt><dd>{fmt(resultado.metaCalorias)} kcal</dd></div>
@@ -398,12 +411,12 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
               {resultado.avisos.map((a) => <p key={a}>{a}</p>)}
             </Aviso>
           )}
-          {!aplicado && !resultado.bloqueio && resultado.semanasSugeridas && resultado.semanasSugeridas <= 104 && (
+          {!aplicado && !resultado.bloqueio && dataSugerida && (
             <button type="button" className="botao-texto" onClick={() => {
-              setSemanas(String(resultado.semanasSugeridas))
+              setFim(dataSugerida)
               ir(passoPrazo)
             }}>
-              Rever o prazo com {resultado.semanasSugeridas} semanas
+              Rever a meta para {dataDaMeta(dataSugerida)}
             </button>
           )}
           {aplicado ? (

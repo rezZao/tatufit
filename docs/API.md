@@ -9,10 +9,10 @@ Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../
 `PUT /metas` aceita `metaPerda` no plano. O campo também aparece em `GET /metas` e nos planos incluídos em `GET /dia` e `GET /relatorio`. Exemplo de valor do campo em JSON.
 
 ```json
-{ "quilos": 3.5, "semanas": 12, "inicio": "2026-12-18" }
+{ "quilos": 3.5, "inicio": "2026-12-18", "fim": "2027-01-19" }
 ```
 
-- `quilos` é a quantidade a perder, de 0,1 a 100 kg, com até uma casa decimal. `semanas` é um inteiro de 1 a 104. O ritmo máximo aceito pela API é 0,9 kg por semana. `inicio` é uma data local entre 01/01/2000 e a data do plano. Dados fora desses limites retornam 400 antes da gravação.
+- `quilos` é a quantidade a perder, de 0,1 a 100 kg, com até uma casa decimal. `fim` é a data escolhida no calendário, de 7 a 728 dias após `inicio`. Para compatibilidade, planos antigos podem enviar `semanas` de 1 a 104 no lugar de `fim`. Informar os dois campos ou omitir ambos retorna 400. O ritmo máximo aceito pela API é 0,9 kg por semana. `inicio` é uma data local entre 01/01/2000 e a data do plano. Dados fora desses limites retornam 400 antes da gravação.
 - O documento `planos` mantém a meta embutida. Registros anteriores sem o campo continuam válidos. O envio substitui o plano do dia. Envie a meta existente para conservar a data original ou `null` para retirá-la. Omitir o campo também grava a versão sem meta.
 - O servidor não recebe as medidas nem as respostas do quiz. As verificações que dependem dessas informações acontecem no navegador. A API também aceita metas manuais e não reproduz o cálculo do quiz.
 

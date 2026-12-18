@@ -6,6 +6,7 @@ import {
   calcularMetas,
   distribuicaoValida,
   erroPrazo,
+  diasEntre,
   redistribuir,
   treinoValido,
   refeicoesParaQuantidade,
@@ -109,7 +110,7 @@ test('preservar massa e recompor usam o treino sem somar suas calorias', () => {
   assert.equal(preservar.metaProteina, 140)
   assert.equal(semTreino.metaProteina, 126)
   assert.equal(preservar.bloqueio, null)
-  const recompor = calcularMetas({ ...base, objetivo: 'recompor', treino, prazo: { quilos: 4, semanas: 1 } })
+  const recompor = calcularMetas({ ...base, objetivo: 'recompor', treino, prazo: { quilos: 4, dias: 7 } })
   assert.equal(recompor.metaCalorias, 2160)
   assert.equal(recompor.metaProteina, 126)
   assert.equal(recompor.prazoLimitado, false)
@@ -124,26 +125,26 @@ test('treinos exigem duração e frequência inteiras e diferenciam o estímulo'
 })
 
 test('prazo e déficit definem a base sem ultrapassar o corte escolhido antes de arredondar', () => {
-  const prazo = { quilos: 4, semanas: 10 }
+  const prazo = { quilos: 4, dias: 70 }
   const gradual = calcularMetas({ ...base, prazo, deficit: 'gradual' })
   const moderado = calcularMetas({ ...base, prazo, deficit: 'moderado' })
   assert.equal(gradual.metaCalorias, 1950)
   assert.equal(gradual.ajuste, -0.1)
   assert.equal(moderado.metaCalorias, 1730)
   assert.equal(moderado.ajuste, -0.2)
-  assert.equal(gradual.semanasSugeridas, 21)
-  assert.equal(moderado.semanasSugeridas, 11)
-  const longo = calcularMetas({ ...base, prazo: { ...prazo, semanas: 20 } })
+  assert.equal(gradual.diasSugeridos, 143)
+  assert.equal(moderado.diasSugeridos, 72)
+  const longo = calcularMetas({ ...base, prazo: { ...prazo, dias: 140 } })
   assert.equal(longo.metaCalorias, 1940)
-  assert.equal(longo.semanasSugeridas, null)
+  assert.equal(longo.diasSugeridos, null)
   assert.equal(longo.prazoLimitado, false)
 })
 
 test('valida objetivo, ritmo semanal, faixas e casos sensíveis', () => {
-  for (const [quilos, semanas] of [[2, 0], [2, 3.4], [2, 105], [0, 4], [3.33, 20], [Infinity, 10], [4, 5], [22, 70]])
-    assert.ok(erroPrazo({ quilos, semanas }, 70, 165))
-  assert.equal(erroPrazo({ quilos: 3.5, semanas: 5 }, 70, 165), null)
-  assert.equal(erroPrazo({ quilos: 2.7, semanas: 3 }, 100, 165), null)
+  for (const [quilos, dias] of [[2, 0], [2, 3.4], [2, 729], [0, 4], [3.33, 20], [Infinity, 10], [4, 35], [22, 490]])
+    assert.ok(erroPrazo({ quilos, dias }, 70, 165))
+  assert.equal(erroPrazo({ quilos: 3.5, dias: 35 }, 70, 165), null)
+  assert.equal(erroPrazo({ quilos: 2.7, dias: 21 }, 100, 165), null)
   for (const situacao of [{ idade: 17 }, { cuidados: ['gestacao'] }, { cuidados: ['transtorno'] }, { cuidados: ['condicao'] }, { pesoKg: 48 }])
     assert.ok(calcularMetas({ ...base, ...situacao }).bloqueio)
 })
@@ -172,4 +173,16 @@ test('editar porcentagens e gramas recalcula o saldo, inclusive com vírgula já
   assert.equal(distribuicaoValida(p, 1800, 70, 35), true)
   assert.equal(distribuicaoValida({ ...p, proteina: 200 }, 1800, 70, 35), false)
   for (const valor of [NaN, Infinity, -1, 0, 9999]) assert.equal(redistribuir(1800, p, 'carbo', valor, false), null)
+})
+
+test('datas civis aceitam dias avulsos, virada de ano e ano bissexto', () => {
+  assert.equal(diasEntre('2026-12-18', '2027-01-19'), 32)
+  assert.equal(diasEntre('2028-02-22', '2028-03-01'), 8)
+  assert.equal(diasEntre('2026-03-01', '2026-03-31'), 30)
+  for (const dias of [diasEntre('2026-03-01', ''), 6, 729, -3, 0])
+    assert.ok(erroPrazo({ quilos: 0.5, dias }, 70, 165))
+  for (const dias of [7, 8, 32, 728]) assert.equal(erroPrazo({ quilos: 0.5, dias }, 70, 165), null)
+  const r = calcularMetas({ ...base, prazo: { quilos: 1, dias: 32 } })
+  assert.equal(r.metaCalorias, 1920)
+  assert.notEqual(r.metaCalorias, calcularMetas({ ...base, prazo: { quilos: 1, dias: 35 } }).metaCalorias)
 })

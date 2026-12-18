@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Data da meta de peso
+
+O quiz ganhou a opção **Definir meta de peso** e um calendário em **Data da meta**. A sugestão de prazo, o ritmo e o déficit inicial usam os dias exatos. Hoje e Metas mostram a data final. A API ainda lê os planos em semanas sem migração. Nenhuma RN numerada mudou.
+
 ## 18/12/2026 · Planejamento de peso e distribuição personalizada
 
 O quiz diferencia cinco objetivos e considera a rotina de treino no cálculo de proteína. Inclui déficit gradual ou moderado, quantidade a perder, prazo opcional, explicação e ajuste em gramas ou porcentagens. O plano guarda apenas os dados de prazo confirmados além das metas existentes. Hoje e Metas exibem a data final. Planos antigos continuam válidos. Não houve migração em massa ou mudança em RN numerada. Consulte [regras](REGRAS.md#quiz-de-metas) e [testes](VALIDACAO.md).

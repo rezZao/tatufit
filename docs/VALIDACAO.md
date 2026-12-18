@@ -1,5 +1,9 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Data da meta de peso
+
+Compilações de produção do frontend e local do .NET concluídas. Passaram 15 testes do quiz, 11 testes em Node da API contando o agrupador e 11 verificações puras e 36 de integração em C#. A API foi testada com banco descartável no Atlas, inclusive para prazo de 32 dias, datas inválidas e formato antigo. No Chrome isolado, com API simulada, o calendário exibiu um prazo de 83 dias, a sugestão trouxe a data correspondente e a reabertura preservou o dia escolhido. Também foram conferidos a remoção, o plano antigo e os layouts de 370 e 820 px. O seletor nativo não foi testado em aparelho físico.
+
 ## 18/12/2026 · Planejamento de peso
 
 - `npm --prefix frontend run build` e `dotnet build --no-restore -m:1` concluídos. O Windows inicialmente bloqueou a DLL do servidor aberto. Com o servidor fechado a pasta padrão foi recompilada sem erros ou avisos.
