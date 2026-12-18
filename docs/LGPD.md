@@ -24,8 +24,8 @@ Use este documento ao mudar qualquer coisa que colete, guarde, mostre ou envie d
 | Refeições: alimentos, quantidades, horários | `refeicoes` | Sensível | Diário, histórico e relatório | Art. 11, I | Exclusão da conta |
 | Treinos, fichas e sessões: atividade, duração, intensidade, peso corporal, kcal | `treinos`, `fichas`, `sessoesTreino` | Sensível | Ajustar a meta do dia | Art. 11, I | Exclusão da conta |
 | Alimentos cadastrados pelo usuário | `alimentos` | Pessoal | Registro de refeições | Art. 11, I | Exclusão da conta |
-| Itens sugeridos pela IA (sem o texto livre e sem a foto) | `sugestoesIA` | Sensível | Confirmar a refeição sugerida | Art. 11, I | Exclusão da conta. As pendentes somem ao revogar a IA |
-| Contador diário de uso da IA | `usosIA` | Pessoal | Cota diária | Art. 7º, V | Exclusão da conta |
+| Itens sugeridos pela IA (sem o texto livre e sem a foto) | `sugestoesIA` | Sensível | Confirmar a refeição sugerida | Art. 11, I | Gravação da refeição, descarte, nova sugestão, revogação da IA ou exclusão da conta, o que vier primeiro |
+| Contador diário de uso da IA | `usosIA` | Pessoal | Cota diária | Art. 7º, V | 30 dias ou exclusão da conta |
 | Respostas do quiz (idade, altura, peso, atividade, condições de cuidado) | Só no navegador | Sensível | Sugerir metas | Art. 11, I | Não chegam ao servidor. Só o plano confirmado é gravado |
 | Fotos de refeição, rótulo e páginas do plano alimentar | Memória da API | Sensível | Leitura pela IA | Art. 11, I, com confirmação a cada plano | Não são gravadas. O EXIF/GPS é removido antes do envio |
 | Cookie `dococontrole.sessao` (código da conta e versão da sessão) | Navegador | Identificador | Manter o login | Necessário ao serviço | 60 min sem uso, ou até sair ou trocar a senha em qualquer aparelho |
@@ -83,10 +83,11 @@ Acrescentadas em 18/12/2026 (commits `b443b5c` e `07ba057`), sem mudar regras de
 - **Limites**: corpo de até 10 MB (413 acima disso), 600 pedidos por minuto por endereço na API (`Seguranca__RequisicoesPorMinuto`) e sem o cabeçalho `Server`.
 - **Dependências**: `npm audit --omit=dev` e `dotnet list package --vulnerable --include-transitive` sem vulnerabilidades conhecidas em 18/12/2026.
 
-Acrescentadas em 18/12/2026, por decisão de Lucas (commit `6f0166f`):
+Acrescentadas em 18/12/2026, por decisão de Lucas (commits `6f0166f` e `2b7729a`):
 
 - **Sair em todos os aparelhos**: o cookie leva a versão da sessão da conta. Sair ou trocar a senha aumenta a versão no banco, e os cookies anteriores recebem 401 no pedido seguinte. A versão fica em memória por até 2 minutos em cada servidor, mas o servidor que atendeu a mudança a aplica na hora. O Render gratuito roda um servidor só.
 - **Senha**: senhas novas precisam ter pelo menos 12 caracteres. Trocar e-mail ou senha exige a senha atual, que conta para o bloqueio por e-mail. Assim, uma sessão esquecida aberta não basta para tomar a conta.
+- **Prazo de guarda** (commit `2b7729a`): sugestões da IA apagadas ao gravar a refeição e contadores de uso apagados após 30 dias, pelo serviço `LimpezaDados`. Uma falha na limpeza só gera um aviso no log, sem dados pessoais, e a limpeza tenta de novo no dia seguinte ou no próximo início da API.
 
 ### Riscos conhecidos e não resolvidos
 
@@ -118,7 +119,7 @@ Lucas respondeu em 18/12/2026. Situação de cada uma:
 3. **Política de privacidade**: publicada em `/privacidade`, com o e-mail de contato escolhido por Lucas (`6f0166f`).
 4. **Texto do consentimento**: Lucas pediu para conferir as regiões. O Atlas está em São Paulo. O Render não tem região no Brasil. O cadastro e a tela de termos novos citam os três operadores de hospedagem e a passagem por servidores fora do Brasil (`6f0166f`). Falta Lucas confirmar a região do Render no painel. Se não for Oregon, nada muda no texto, que diz apenas "fora do Brasil".
 5. **Idade mínima**: só maiores de 18 ("aceitar só maior de 18"). Declaração no cadastro e no aceite dos termos, e quiz de 18 a 100 anos (`6f0166f` e `e18a274`).
-6. **Prazo de guarda**: **aguarda decisão.** Lucas não entendeu a pergunta, que foi refeita com exemplos. Hoje tudo fica guardado até a exclusão da conta.
+6. **Prazo de guarda**: opção A ("Opção A"), depois de a pergunta ser refeita com exemplos. A sugestão da IA é apagada ao gravar a refeição, e os contadores de uso da IA, depois de 30 dias. O serviço `Servicos/LimpezaDados.cs` limpa ao iniciar a API e a cada 24 horas. O resto fica até a exclusão da conta, e contas sem uso não são apagadas (`2b7729a`). A política continua na versão 1, porque ainda não foi publicada nem aceita por ninguém.
 7. **Senha mais forte**: Lucas respondeu "OK" às duas opções. Foi adotado o mínimo de 12 caracteres, que não envia dados a nenhum serviço novo. A comparação com senhas vazadas exigiria consultar um serviço externo e não foi feita (`6f0166f`).
 8. **Sair**: encerra todos os aparelhos ("todos"). Foi implementado com uma versão de sessão gravada na conta, sem guardar cada sessão no banco (`6f0166f`).
 9. **Repositório**: Lucas concordou ("ok") em voltar a privado. A mudança de visibilidade não foi feita, porque pode afetar o deploy do Render e da Vercel e é ação de Lucas no GitHub, ou de outro agente com o pedido expresso dele. O histórico não precisa ser reescrito (ver os riscos).
@@ -131,7 +132,7 @@ Antes de entregar uma mudança que toque dados pessoais:
 2. **Base legal**: dado de saúde exige o consentimento do cadastro. Finalidade nova exige consentimento novo.
 3. **Operador novo**: qualquer serviço externo novo entra na tabela de operadores, no texto do consentimento e na pendência 4.
 4. **Isolamento**: toda consulta filtra pela conta logada (`UsuarioId`). Teste com duas contas.
-5. **Exclusão**: coleção nova entra em `EndpointsConta.Excluir` e na lista de `TestesApi` que confere a exclusão completa.
+5. **Exclusão e prazo**: coleção nova entra em `EndpointsConta.Excluir` e na lista de `TestesApi` que confere a exclusão completa. Defina o prazo de guarda no inventário. Se for menor que a vida da conta, inclua a limpeza em `Servicos/LimpezaDados.cs` e no teste `ConferirLimpezaAsync`.
 6. **Exibição**: nada de dados pessoais em URLs, logs, mensagens de erro ou `localStorage`.
 7. **Cabeçalhos**: recurso externo novo (fonte, imagem, script, iframe) exige mudar a CSP nos dois lugares, `Servicos/Seguranca.cs` e `frontend/vercel.json`, e conferir no navegador.
 8. **Política**: mudança de finalidade, operador, transferência ou direitos atualiza `/privacidade` e sobe a versão dos termos (seção "Política de privacidade e versões dos termos").

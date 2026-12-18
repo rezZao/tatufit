@@ -1,5 +1,15 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Prazo de guarda (opção A)
+
+Feito pelo Claude Code (commit `2b7729a`), compilado na mesma pasta temporária.
+
+- `dotnet build` sem avisos ou erros. `npm --prefix frontend run build` aprovado. `git diff --check` limpo.
+- `dotnet DoceControle.Tests.dll`: 11 verificações puras e 49 de integração. A nova grava dois contadores (31 e 30 dias atrás) e duas sugestões (uma confirmada, uma pendente), roda `LimpezaDados.ExecutarAsync` e confere que só sumiram o contador de 31 dias e a sugestão confirmada.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs`: 29 de 29. Depois de gravar a refeição com a sugestão, a exportação vem sem sugestões, a mesma sugestão é recusada (400) e a refeição editada continua com os itens marcados como da IA.
+- No navegador do Claude, `/privacidade` mostrou a lista "Por quanto tempo" com os prazos novos. Sem erro no servidor.
+- Não testados: a limpeza diária com a API ligada por mais de 24 horas (o teste chama a função direto) e a limpeza no Atlas de produção, que só roda depois do envio e do deploy do Render.
+
 ## 18/12/2026 · Decisões de LGPD (política, exportação, dados de acesso, maioridade e saída)
 
 Feito pelo Claude Code (commits `6f0166f` e `e18a274`), compilado na mesma pasta temporária da entrega de segurança.

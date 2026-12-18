@@ -139,7 +139,7 @@ O diário devolve `execucao` nula para uma atividade avulsa ou `{nome, series}` 
 | `POST /alimentos` | Nome, categoria, macronutrientes, energia opcional em `caloriasPor100g`, porção, descrição, origem e código opcional. |
 | `DELETE /alimentos/{id}` | Remove um alimento próprio sem uso. |
 | `GET /alimentos/codigo/{codigo}` | Devolve um alimento existente ou uma proposta para conferir. |
-| `POST /refeicoes` | `dataHora`, `refeicao`, `itens` e `sugestaoId` opcional. Cada item leva `alimentoId`, `quantidadeG` e `daSugestao`. Retorna registro e avisos. |
+| `POST /refeicoes` | `dataHora`, `refeicao`, `itens` e `sugestaoId` opcional. Cada item leva `alimentoId`, `quantidadeG` e `daSugestao`. Retorna registro e avisos. Com `sugestaoId`, a sugestão é apagada ao gravar, e os itens continuam marcados como da IA. |
 | `GET /refeicoes/{id}` | Busca o registro da pessoa autenticada com itens e totais. |
 | `PUT /refeicoes/{id}` | Recebe a refeição completa e substitui os itens. |
 | `DELETE /refeicoes/{id}` | Exclui o registro e seus itens. |

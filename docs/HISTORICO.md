@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Prazo de guarda
+
+Lucas escolheu a opção A para a pendência 6. A sugestão da IA passou a ser apagada quando a refeição é gravada, e a refeição continua marcada como feita com IA. O serviço `LimpezaDados` apaga, ao iniciar a API e a cada 24 horas, os contadores de uso da IA com mais de 30 dias e as sugestões confirmadas antigas. O resto fica até a exclusão da conta, e contas sem uso não são apagadas. A política e a tela de termos novos citam os prazos, ainda na versão 1, que não foi publicada. Nenhuma RN numerada mudou. Commit `2b7729a`, não enviado. Consulte [regras](REGRAS.md#conta-sessão-e-privacidade) e [testes](VALIDACAO.md).
+
 ## 18/12/2026 · Decisões de LGPD
 
 Lucas respondeu às nove pendências do [LGPD.md](LGPD.md#pendências-que-dependem-de-lucas), e o Claude Code implementou sete. A política de privacidade ficou pública em `/privacidade`, com o e-mail de contato escolhido por Lucas. "Baixar meus dados" gera um JSON com tudo o que a conta guarda. Nome, e-mail e senha mudam na tela Conta, e e-mail e senha pedem a senha atual. Senhas novas têm pelo menos 12 caracteres. "Sair" e a troca de senha encerram o login em todos os aparelhos. O TatuFit passou a ser só para maiores de 18 anos, no cadastro e no quiz. O Atlas foi conferido em São Paulo, e o consentimento passou a citar Atlas, Render, Vercel e a passagem por servidores fora do Brasil. Contas antigas aceitam os termos novos ao entrar. Ficaram em aberto o prazo de guarda, que Lucas não entendeu e foi explicado de novo, e o repositório privado, que Lucas aprovou mas ainda não foi mudado. Nenhuma RN numerada mudou. Mudaram a idade do quiz (de 14 para 18 anos) e o mínimo da senha (de 8 para 12). Commits `6f0166f` e `e18a274`, não enviados. Consulte [regras](REGRAS.md#conta-sessão-e-privacidade) e [testes](VALIDACAO.md).
