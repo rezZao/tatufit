@@ -1,4 +1,6 @@
+using DoceControle.Api.Dados;
 using Microsoft.Extensions.Caching.Memory;
+using MongoDB.Driver;
 
 namespace DoceControle.Api.Servicos;
 
@@ -58,6 +60,24 @@ public static class Seguranca
             }
             await proximo(http);
         });
+}
+
+// O cookie de uma conta excluída deixa de valer em qualquer aparelho, e não grava dados órfãos.
+// A existência da conta fica guardada por dois minutos; a exclusão neste servidor vale na hora.
+public sealed class ContasAtivas(BancoDeDados db)
+{
+    private static readonly TimeSpan Validade = TimeSpan.FromMinutes(2);
+    private readonly MemoryCache existentes = new(new MemoryCacheOptions { SizeLimit = 50_000 });
+
+    public async Task<bool> ExisteAsync(int id, CancellationToken ct)
+    {
+        if (existentes.TryGetValue(id, out _)) return true;
+        if (!await db.Usuarios.Find(u => u.Id == id).AnyAsync(ct)) return false;
+        existentes.Set(id, true, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = Validade });
+        return true;
+    }
+
+    public void Esquecer(int id) => existentes.Remove(id);
 }
 
 // Freia tentativas de senha por e-mail, inclusive de e-mails sem conta, para não revelar quais existem.

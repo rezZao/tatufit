@@ -142,7 +142,22 @@ public static class TestesApi
             var conta = await http.GetAsync("/api/conta");
             conferir(conta.IsSuccessStatusCode, "Login mantido após reiniciar a API");
 
+            // Cópia do cookie, como se outro aparelho continuasse conectado depois da exclusão.
+            var outroAparelho = new CookieContainer();
+            foreach (Cookie cookie in cookies.GetCookies(new Uri(api.Url))) outroAparelho.Add(new Uri(api.Url), new Cookie(cookie.Name, cookie.Value));
+
             var excluir = await http.PostAsJsonAsync("/api/conta/excluir", new { senha = "senha-teste-1" });
+
+            using var antigo = new HttpClient(new HttpClientHandler { CookieContainer = outroAparelho }) { BaseAddress = new Uri(api.Url) };
+            var leitura = await antigo.GetAsync("/api/dia?data=" + DateTime.Now.ToString("yyyy-MM-dd"));
+            var gravacao = await antigo.PostAsJsonAsync("/api/treinos", new
+            {
+                dataHora = DateTime.Today.AddHours(9).ToString("yyyy-MM-ddTHH:mm:ss"), atividade = "Caminhada",
+                intensidade = "Leve", minutos = 30, pesoKg = 80.0,
+            });
+            conferir(leitura.StatusCode == HttpStatusCode.Unauthorized && gravacao.StatusCode == HttpStatusCode.Unauthorized,
+                "Cookie de conta excluída não lê nem grava");
+
             var banco = new MongoClient(conexao).GetDatabase(nome);
             var restantes = 0L;
             foreach (var colecao in new[] { "usuarios", "planos", "refeicoes", "treinos", "fichas", "sessoesTreino", "sugestoesIA", "usosIA" })

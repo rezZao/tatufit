@@ -169,7 +169,7 @@ public static class EndpointsConta
 
     private static async Task<IResult> Excluir(
         ExcluirContaReq req, ClaimsPrincipal principal, BancoDeDados db, IPasswordHasher<Usuario> hasher,
-        IProvedorPagamento pagamento, ProtecaoLogin protecao, HttpContext http, CancellationToken ct)
+        IProvedorPagamento pagamento, ProtecaoLogin protecao, ContasAtivas contas, HttpContext http, CancellationToken ct)
     {
         var id = principal.UsuarioId();
         var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
@@ -192,6 +192,7 @@ public static class EndpointsConta
         await db.UsosIA.DeleteManyAsync(x => x.UsuarioId == id, ct);
         await db.Alimentos.DeleteManyAsync(a => a.UsuarioId == id, ct);
         await db.Usuarios.DeleteOneAsync(u => u.Id == id, ct);
+        contas.Esquecer(id);
         await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return Results.Ok();
     }

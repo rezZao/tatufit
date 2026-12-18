@@ -5,6 +5,7 @@ using DoceControle.Api.Dominio;
 using DoceControle.Api.Endpoints;
 using DoceControle.Api.Servicos;
 using DoceControle.Api.Servicos.IA;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -129,6 +130,7 @@ builder.WebHost.ConfigureKestrel(o =>
 
 builder.Services.AddSingleton(banco);
 builder.Services.AddSingleton<ProtecaoLogin>();
+builder.Services.AddSingleton<ContasAtivas>();
 
 builder.Services.AddScoped<ServicoDia>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
@@ -203,6 +205,16 @@ builder.Services
         // É uma API: responde 401/403 em vez de redirecionar para uma página de login.
         o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
+        // Conta excluída: o cookie que sobrou em outro aparelho é recusado e apagado.
+        o.Events.OnValidatePrincipal = async ctx =>
+        {
+            var contas = ctx.HttpContext.RequestServices.GetRequiredService<ContasAtivas>();
+            var valido = int.TryParse(ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
+                && await contas.ExisteAsync(id, ctx.HttpContext.RequestAborted);
+            if (valido) return;
+            ctx.RejectPrincipal();
+            await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        };
     });
 builder.Services.AddAuthorization();
 
