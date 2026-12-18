@@ -9,7 +9,8 @@ Feito pelo Claude Code (commits `b443b5c` e `07ba057`). O TatuFit aberto por Luc
 - `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs`: 29 de 29.
 - No navegador do Claude, com a API em modo de desenvolvimento e o banco `tatufit_teste_visual`, foi criada uma conta descartável, apagada no fim. Hoje, Metas, Treinos (com as imagens), Conta e Histórico abriram sem violação da CSP nem erros além do 401 anterior ao login. Com a CSP ativa, o PDF.js converteu um PDF sintético de uma página, o WebAssembly da leitora compilou e a leitora devolveu zero códigos numa imagem em branco.
 - `npm audit --omit=dev` e `dotnet list package --vulnerable --include-transitive` sem vulnerabilidades conhecidas.
-- Não testados: os cabeçalhos da Vercel publicados (a CSP de `vercel.json` é a mesma da API, mas só vale depois do próximo deploy); a leitura de um código de barras real e a câmera no celular; o bloqueio por e-mail com a API atrás da Vercel e do Render; e se a Vercel repassa `Sec-Fetch-Site` ao Render (sem o cabeçalho o pedido passa, como antes).
+- Depois do envio ao GitHub, a Vercel publicou a página com a CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` e HSTS. A página de entrada de `tatufit.vercel.app` abriu no navegador sem violação da CSP. `/api/conta` ainda respondeu 401 com `Cache-Control: public, max-age=0, must-revalidate`, porque o Render segue com a API antiga.
+- Não testados: as telas internas do site publicado, sem login de Lucas; o `no-store` da API atrás da Vercel, que depende do deploy no Render; a leitura de um código de barras real e a câmera no celular; o bloqueio por e-mail com a API atrás da Vercel e do Render; e se a Vercel repassa `Sec-Fetch-Site` ao Render (sem o cabeçalho o pedido passa, como antes).
 
 ## 18/12/2026 · Conferência das estratégias do quiz
 
