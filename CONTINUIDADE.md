@@ -6,8 +6,8 @@
 1. ~~Atlas M0, usuário, IP liberado, `Mongo__ConexaoUrl` e Node.js~~ — feito por Lucas.
 2. ~~Build e testes com o Atlas~~ — feito: Node 10/10, C# 11 + 30 de integração ([VALIDACAO](docs/VALIDACAO.md#mongodb-etapa-4)). Um ajuste de precisão no início da sessão de treino.
 3. ~~Importação dos dados reais~~ — feita em 17/12/2026 (1 conta, 91 alimentos, 1 plano, 1 refeição, 2 treinos, 1 ficha, 1 sugestão, 1 uso de IA, 1 chave de login). O `dieta.db` continua em `%LOCALAPPDATA%\DoceControle\dieta` como backup. Não rode a importação de novo: ela recusa um banco com contas.
-   **Próximo:** Lucas abre o `Iniciar-TatuFit.cmd`, entra na conta e confere metas, refeição, treinos e ficha. O agente só verificou que o site sobe com o banco importado e que `/api/conta` exige login.
-4. Só então começar a **publicação**: API no Render e páginas na Vercel, com `0.0.0.0/0` no Network Access do Atlas.
+   Lucas abriu o site com a própria conta e confirmou que os dados aparecem corretamente.
+4. **Próximo: publicação.** Lucas pediu que o primeiro passo seja **criar um repositório no GitHub**. Depois, API no Render e páginas na Vercel a partir desse repositório, com `0.0.0.0/0` no Network Access do Atlas.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
 
@@ -70,7 +70,7 @@ Escolhas técnicas desta etapa, sem efeito funcional: IDs inteiros com contador 
 
 Ajustes de prevenção de erros: a cota reserva o uso antes da chamada e o devolve em caso de falha; uma refeição só aceita alimentos da base ou do próprio usuário (antes aceitava o ID de alimento de outra conta); a confirmação de sugestão e a finalização da sessão de treino ficaram atômicas.
 
-Testes executados no Atlas real em 17/12/2026, todos aprovados. Dados reais importados no mesmo dia. Pendente: Lucas conferir o site com a própria conta. `npm ci` recusa o `package-lock.json` com o npm 11.21 (dependências opcionais `@emnapi` em beta); o build funciona com as dependências instaladas. A proteção adicional das chaves de sessão segue como ponto a avaliar antes de abrir o site a mais pessoas.
+Testes executados no Atlas real em 17/12/2026, todos aprovados. Dados reais importados e conferidos por Lucas no mesmo dia. `npm ci` recusa o `package-lock.json` com o npm 11.21 (dependências opcionais `@emnapi` em beta); o build funciona com as dependências instaladas. A proteção adicional das chaves de sessão segue como ponto a avaliar antes de abrir o site a mais pessoas.
 
 ### 5 · Publicação
 
