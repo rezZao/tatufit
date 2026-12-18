@@ -6,6 +6,8 @@ Lucas aprovou a Etapa 4 com três decisões: migrar todos os registros do SQLite
 
 Nenhuma RN numerada do TCC mudou. Mudaram duas regras auxiliares: a cota não ultrapassa o limite com pedidos simultâneos, e uma refeição só aceita alimentos da base ou do próprio usuário. Depois que Lucas configurou o Atlas, os testes rodaram no cluster real: Node 10/10 e C# 11 + 30. A primeira rodada revelou que o início da sessão de treino mudava de precisão entre a resposta e a leitura. O valor passou a ser arredondado ao milissegundo. Veja [VALIDACAO](VALIDACAO.md#mongodb-etapa-4).
 
+Com a autorização de Lucas, o `--importar-sqlite` copiou o banco real para o `tatufit` no Atlas, com contagens conferidas: 1 conta, 91 alimentos, 1 plano, 1 refeição, 2 treinos, 1 ficha, 1 sugestão, 1 uso de IA e 1 chave de login. O SQLite ficou intacto como backup.
+
 ## 17/12/2026 · Iniciador único (Claude Code)
 
 Lucas relatou que havia dois iniciadores e que o da chave acabava abrindo uma segunda instância do site. `Ativar-GroqCloud.cmd` foi removido. Agora `Iniciar-TatuFit.cmd` pergunta a chave: colar ativa e testa a GroqCloud, campo vazio inicia sem IA e Esc cancela. Nos dois casos, o navegador abre sozinho. Os textos de Conta e Metas, o README e o mapa técnico apontam para o iniciador único. Sem alteração de RN. Consentimento, cota e teste com o arroz fictício foram mantidos.
