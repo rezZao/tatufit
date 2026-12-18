@@ -14,14 +14,20 @@ public record Erro(string Mensagem, string? Codigo = null)
 }
 
 // Conta
-public record CadastroReq(string? Nome, string? Email, string? Senha, bool ConsentimentoDadosSaude, bool ConsentimentoIA, string? ProvedorIA);
+public record CadastroReq(
+    string? Nome, string? Email, string? Senha, bool ConsentimentoDadosSaude, bool ConsentimentoIA, string? ProvedorIA,
+    bool MaiorDeIdade = false, int VersaoTermos = 0);
 public record EntrarReq(string? Email, string? Senha);
 public record ConsentimentoIAReq(bool Consentir, string? ProvedorIA);
 public record ExcluirContaReq(string? Senha);
+public record NomeReq(string? Nome);
+public record EmailReq(string? Email, string? Senha);
+public record SenhaReq(string? SenhaAtual, string? NovaSenha);
+public record TermosReq(int VersaoTermos, bool MaiorDeIdade, bool ConsentimentoDadosSaude);
 public record IaEstadoDto(bool Configurada, bool Consentida, int? LimiteDiario, int UsosHoje, bool FotoLiberada);
 public record ContaDto(
     string Nome, string Email, Plano Plano, DateTime ConsentimentoEm, bool TemPlanoAlimentar,
-    IaEstadoDto Ia, bool PagamentoSimulado, int MinutosSessao);
+    IaEstadoDto Ia, bool PagamentoSimulado, int MinutosSessao, bool TermosPendentes = false);
 
 // Metas da dieta
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);

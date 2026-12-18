@@ -130,7 +130,9 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     return texto ? JSON.parse(texto) : null
   }
 
-  const conta = { nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true }
+  const conta = {
+    nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true, maiorDeIdade: true, versaoTermos: 1,
+  }
   const dia = '2025-01-02'
   const metas = {
     hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60, metaGorduraDia: 65, metaFibraDia: 28,
@@ -139,8 +141,11 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   await t.test('cadastro, consentimento obrigatório e sessão', async () => {
     await chamar('GET', '/conta', undefined, 401)
     await chamar('POST', '/conta/cadastro', { ...conta, consentimentoDadosSaude: false }, 400)
+    assert.equal((await chamar('POST', '/conta/cadastro', { ...conta, maiorDeIdade: false }, 400)).codigo, 'sem_maioridade')
     await chamar('POST', '/conta/cadastro', conta)
-    assert.equal((await chamar('GET', '/conta')).temPlanoAlimentar, false)
+    const criada = await chamar('GET', '/conta')
+    assert.equal(criada.temPlanoAlimentar, false)
+    assert.equal(criada.termosPendentes, false)
     assert.equal((await chamar('GET', '/dia?data=' + dia)).planoAlimentar, null)
   })
   await t.test('calorias sem limite de carboidratos e alimento com kcal do rótulo', async () => {

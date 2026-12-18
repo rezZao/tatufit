@@ -33,14 +33,23 @@ public static class TestesApi
             var cadastro = await http.PostAsJsonAsync("/api/conta/cadastro", new
             {
                 nome = "Teste", email = "teste@exemplo.com", senha = "senha-teste-1", consentimentoDadosSaude = true,
-                consentimentoIA = false, provedorIA = (string?)null,
+                consentimentoIA = false, provedorIA = (string?)null, maiorDeIdade = true, versaoTermos = 1,
             });
             conferir(cadastro.IsSuccessStatusCode, "Cadastro");
             var repetido = await http.PostAsJsonAsync("/api/conta/cadastro", new
             {
                 nome = "Outro", email = "teste@exemplo.com", senha = "senha-teste-2", consentimentoDadosSaude = true,
+                maiorDeIdade = true, versaoTermos = 1,
             });
             conferir(repetido.StatusCode == HttpStatusCode.Conflict, "E-mail único");
+            var menor = await http.PostAsJsonAsync("/api/conta/cadastro", new
+            {
+                nome = "Menor", email = "menor@exemplo.com", senha = "senha-teste-3", consentimentoDadosSaude = true,
+                maiorDeIdade = false, versaoTermos = 1,
+            });
+            conferir(menor.StatusCode == HttpStatusCode.BadRequest
+                && (string?)(await menor.Content.ReadFromJsonAsync<JsonNode>())?["codigo"] == "sem_maioridade",
+                "Cadastro só para maiores de 18 anos");
 
             await ConferirSegurancaAsync(http, conferir);
 
@@ -132,6 +141,8 @@ public static class TestesApi
             var lista = await http.GetFromJsonAsync<JsonNode>("/api/fichas");
             conferir(concluido.IsSuccessStatusCode && duplicado.StatusCode == HttpStatusCode.Conflict && lista!["sessao"] is null,
                 "Sessão vira um único registro no diário");
+
+            await ConferirContaAsync(http, cookies, url, conexao, nome, conferir);
         }
 
         // As chaves do login ficam no banco: a sessão continua depois de reiniciar a API.
@@ -146,7 +157,7 @@ public static class TestesApi
             var outroAparelho = new CookieContainer();
             foreach (Cookie cookie in cookies.GetCookies(new Uri(api.Url))) outroAparelho.Add(new Uri(api.Url), new Cookie(cookie.Name, cookie.Value));
 
-            var excluir = await http.PostAsJsonAsync("/api/conta/excluir", new { senha = "senha-teste-1" });
+            var excluir = await http.PostAsJsonAsync("/api/conta/excluir", new { senha = SenhaNova });
 
             using var antigo = new HttpClient(new HttpClientHandler { CookieContainer = outroAparelho }) { BaseAddress = new Uri(api.Url) };
             var leitura = await antigo.GetAsync("/api/dia?data=" + DateTime.Now.ToString("yyyy-MM-dd"));
@@ -165,6 +176,84 @@ public static class TestesApi
             var proprios = await banco.GetCollection<MongoDB.Bson.BsonDocument>("alimentos")
                 .CountDocumentsAsync(new MongoDB.Bson.BsonDocument("UsuarioId", new MongoDB.Bson.BsonDocument("$ne", MongoDB.Bson.BsonNull.Value)));
             conferir(excluir.IsSuccessStatusCode && restantes == 0 && proprios == 0, "Exclusão da conta remove todos os dados dela");
+        }
+    }
+
+    private const string SenhaNova = "senha-nova-teste-2";
+
+    // Cópia do cookie, como se outro aparelho estivesse conectado à mesma conta.
+    private static HttpClient OutroAparelho(CookieContainer cookies, string url)
+    {
+        var copia = new CookieContainer();
+        foreach (Cookie cookie in cookies.GetCookies(new Uri(url))) copia.Add(new Uri(url), new Cookie(cookie.Name, cookie.Value));
+        return new HttpClient(new HttpClientHandler { CookieContainer = copia }) { BaseAddress = new Uri(url) };
+    }
+
+    // Direitos do titular e sessão: exportação, correção de nome, e-mail e senha, termos novos e saída em todos os aparelhos.
+    private static async Task ConferirContaAsync(
+        HttpClient http, CookieContainer cookies, string url, string conexao, string banco, Action<bool, string> conferir)
+    {
+        var exportacao = await http.GetAsync("/api/conta/exportar");
+        var texto = await exportacao.Content.ReadAsStringAsync();
+        var dados = JsonNode.Parse(texto)!;
+        conferir(exportacao.IsSuccessStatusCode
+            && exportacao.Content.Headers.ContentDisposition?.DispositionType == "attachment"
+            && exportacao.Headers.CacheControl?.NoStore == true
+            && (string?)dados["conta"]!["email"] == "teste@exemplo.com"
+            && dados["planosAlimentares"]!.AsArray().Count == 1
+            && dados["refeicoes"]!.AsArray().Count == 2
+            && (string?)dados["refeicoes"]![0]!["itens"]![0]!["nome"] == "Arroz branco cozido"
+            && dados["treinos"]!.AsArray().Count == 2
+            && dados["fichas"]!.AsArray().Count == 1
+            && dados["alimentosProprios"]!.AsArray().Count == 1
+            && !texto.Contains("senhaHash", StringComparison.OrdinalIgnoreCase)
+            && !texto.Contains("versaoSessao", StringComparison.OrdinalIgnoreCase),
+            "Exportação traz os dados da conta, sem a senha");
+
+        var nomeNovo = await http.PutAsJsonAsync("/api/conta/nome", new { nome = "  Teste Novo " });
+        var nomeVazio = await http.PutAsJsonAsync("/api/conta/nome", new { nome = " " });
+        var conta = await http.GetFromJsonAsync<JsonNode>("/api/conta");
+        conferir(nomeNovo.IsSuccessStatusCode && nomeVazio.StatusCode == HttpStatusCode.BadRequest && (string?)conta!["nome"] == "Teste Novo",
+            "Nome alterado");
+
+        var semSenha = await http.PutAsJsonAsync("/api/conta/email", new { email = "novo@exemplo.com", senha = "errada" });
+        var emailNovo = await http.PutAsJsonAsync("/api/conta/email", new { email = " NOVO@exemplo.com ", senha = "senha-teste-1" });
+        conta = await http.GetFromJsonAsync<JsonNode>("/api/conta");
+        conferir(semSenha.StatusCode == HttpStatusCode.Forbidden && emailNovo.IsSuccessStatusCode && (string?)conta!["email"] == "novo@exemplo.com",
+            "E-mail alterado só com a senha atual");
+
+        using (var outro = OutroAparelho(cookies, url))
+        {
+            var curta = await http.PutAsJsonAsync("/api/conta/senha", new { senhaAtual = "senha-teste-1", novaSenha = "curta-1234" });
+            var trocada = await http.PutAsJsonAsync("/api/conta/senha", new { senhaAtual = "senha-teste-1", novaSenha = SenhaNova });
+            var aqui = await http.GetAsync("/api/conta");
+            var la = await outro.GetAsync("/api/conta");
+            conferir(curta.StatusCode == HttpStatusCode.BadRequest && trocada.IsSuccessStatusCode
+                && aqui.IsSuccessStatusCode && la.StatusCode == HttpStatusCode.Unauthorized,
+                "Senha nova exige 12 caracteres e desconecta os outros aparelhos");
+        }
+
+        // Conta anterior à política de 18/12/2026: aceita os termos novos e declara a maioridade.
+        var usuarios = new MongoClient(conexao).GetDatabase(banco).GetCollection<MongoDB.Bson.BsonDocument>("usuarios");
+        await usuarios.UpdateOneAsync(FilterDefinition<MongoDB.Bson.BsonDocument>.Empty, new MongoDB.Bson.BsonDocument("$set",
+            new MongoDB.Bson.BsonDocument { { "VersaoTermos", 0 }, { "MaioridadeDeclaradaEm", MongoDB.Bson.BsonNull.Value } }));
+        var pendente = (bool)(await http.GetFromJsonAsync<JsonNode>("/api/conta"))!["termosPendentes"]!;
+        var semMaioridade = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 1, maiorDeIdade = false, consentimentoDadosSaude = true });
+        var versaoAntiga = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 0, maiorDeIdade = true, consentimentoDadosSaude = true });
+        var aceitos = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 1, maiorDeIdade = true, consentimentoDadosSaude = true });
+        var resolvido = !(bool)(await http.GetFromJsonAsync<JsonNode>("/api/conta"))!["termosPendentes"]!;
+        conferir(pendente && semMaioridade.StatusCode == HttpStatusCode.BadRequest && versaoAntiga.StatusCode == HttpStatusCode.BadRequest
+            && aceitos.IsSuccessStatusCode && resolvido,
+            "Conta antiga aceita os termos novos com a declaração de maioridade");
+
+        using (var outro = OutroAparelho(cookies, url))
+        {
+            var saiu = await http.PostAsync("/api/conta/sair", null);
+            var la = await outro.GetAsync("/api/conta");
+            var entrou = await http.PostAsJsonAsync("/api/conta/entrar", new { email = "novo@exemplo.com", senha = SenhaNova });
+            var aqui = await http.GetAsync("/api/conta");
+            conferir(saiu.IsSuccessStatusCode && la.StatusCode == HttpStatusCode.Unauthorized && entrou.IsSuccessStatusCode && aqui.IsSuccessStatusCode,
+                "Sair encerra o login em todos os aparelhos");
         }
     }
 

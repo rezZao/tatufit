@@ -6,7 +6,8 @@ const itens = [
   { para: '/historico', titulo: 'Histórico', ajuda: 'Seus dias e gráficos' },
   { para: '/metas', titulo: 'Metas da dieta', ajuda: 'Metas diárias e horários das refeições' },
   { para: '/relatorio', titulo: 'Relatório alimentar', ajuda: 'Para imprimir ou salvar em PDF' },
-  { para: '/conta', titulo: 'Conta e plano', ajuda: 'Premium, IA e seus dados' },
+  { para: '/conta', titulo: 'Conta e plano', ajuda: 'Premium, IA, dados de acesso e seus dados' },
+  { para: '/privacidade', titulo: 'Privacidade', ajuda: 'Como o TatuFit trata os seus dados' },
 ]
 
 export function Mais() {
@@ -30,9 +31,10 @@ export function Mais() {
           </li>
         ))}
       </ul>
-      <button className="botao botao-secundario botao-largo" onClick={() => void sair()}>
+      <button className="botao botao-secundario botao-largo" onClick={() => void sair()} aria-describedby="ajuda-sair">
         Sair
       </button>
+      <p id="ajuda-sair" className="texto-apoio">Encerra o login em todos os aparelhos.</p>
     </>
   )
 }

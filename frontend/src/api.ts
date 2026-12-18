@@ -20,7 +20,15 @@ export interface Conta {
   ia: IaEstado
   pagamentoSimulado: boolean
   minutosSessao: number
+  /** Conta criada antes da política de privacidade atual: precisa declarar a maioridade e aceitar o texto novo. */
+  termosPendentes: boolean
 }
+
+/** Versão da política de privacidade e do consentimento. Igual a Termos.Versao em EndpointsConta.cs. */
+export const versaoTermos = 1
+
+/** Mínimo para senhas novas. Igual a EndpointsConta.SenhaMinima. */
+export const senhaMinima = 12
 
 export interface Exercicio {
   codigo: string
@@ -345,6 +353,22 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Prom
   return dados as T
 }
 
+// Salva no aparelho o arquivo JSON com os dados da conta, com o nome enviado pela API.
+async function baixarDados(): Promise<void> {
+  const resposta = await fetch('/api/conta/exportar', { credentials: 'same-origin' })
+  if (resposta.status === 401) window.dispatchEvent(new Event('sessao-encerrada'))
+  if (!resposta.ok) throw new ErroApi('Não foi possível gerar o arquivo com os seus dados. Tente de novo.', resposta.status)
+  const nome = /filename="?([^";]+)/.exec(resposta.headers.get('content-disposition') ?? '')?.[1] ?? 'tatufit-meus-dados.json'
+  const endereco = URL.createObjectURL(await resposta.blob())
+  const link = document.createElement('a')
+  link.href = endereco
+  link.download = nome
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(endereco), 1000)
+}
+
 const q = (parametros: Record<string, string | number | undefined>) => {
   const pares = Object.entries(parametros).filter(([, v]) => v !== undefined && v !== '')
   return pares.length ? '?' + pares.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&') : ''
@@ -371,11 +395,18 @@ export const api = {
     senha: string
     consentimentoDadosSaude: boolean
     consentimentoIA: boolean
-  }) => chamar<void>('POST', '/conta/cadastro', { ...dados, provedorIA: 'Groq' }),
+    maiorDeIdade: boolean
+  }) => chamar<void>('POST', '/conta/cadastro', { ...dados, provedorIA: 'Groq', versaoTermos }),
   entrar: (email: string, senha: string) => chamar<void>('POST', '/conta/entrar', { email, senha }),
   sair: () => chamar<void>('POST', '/conta/sair'),
   consentirIA: (consentir: boolean) => chamar<void>('PUT', '/conta/consentimento-ia', { consentir, provedorIA: 'Groq' }),
   excluirConta: (senha: string) => chamar<void>('POST', '/conta/excluir', { senha }),
+  aceitarTermos: (maiorDeIdade: boolean, consentimentoDadosSaude: boolean) =>
+    chamar<void>('POST', '/conta/termos', { versaoTermos, maiorDeIdade, consentimentoDadosSaude }),
+  mudarNome: (nome: string) => chamar<void>('PUT', '/conta/nome', { nome }),
+  mudarEmail: (email: string, senha: string) => chamar<void>('PUT', '/conta/email', { email, senha }),
+  mudarSenha: (senhaAtual: string, novaSenha: string) => chamar<void>('PUT', '/conta/senha', { senhaAtual, novaSenha }),
+  baixarDados,
   assinar: () => chamar<void>('POST', '/assinatura/assinar'),
   cancelarAssinatura: () => chamar<void>('POST', '/assinatura/cancelar'),
 

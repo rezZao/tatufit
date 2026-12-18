@@ -14,6 +14,8 @@ import { RelatorioPagina } from './paginas/Relatorio'
 import { ContaPagina } from './paginas/Conta'
 import { Treinos } from './paginas/Treinos'
 import { Mais } from './paginas/Mais'
+import { Privacidade } from './paginas/Privacidade'
+import { TermosAtualizados } from './componentes/TermosAtualizados'
 
 const menu = [
   { para: '/', rotulo: 'Hoje', icone: 'casa', alias: [] },
@@ -71,7 +73,7 @@ function AreaLogada() {
         </div>
       </header>
       <main id="conteudo" className="conteudo" tabIndex={-1} ref={principal}>
-        <Outlet />
+        {conta.termosPendentes && local.pathname !== '/conta' ? <TermosAtualizados /> : <Outlet />}
       </main>
     </>
   )
@@ -90,7 +92,19 @@ function AreaAberta() {
         <div className="tema-canto"><AlternarTema /></div>
         <Outlet />
         <Orientacao />
+        <p className="texto-apoio">
+          <Link to="/privacidade">Política de privacidade</Link>
+        </p>
       </div>
+    </main>
+  )
+}
+
+// A política fica aberta a todos, com ou sem login.
+function AreaPublica() {
+  return (
+    <main id="conteudo" className="conteudo conteudo-estreito">
+      <Outlet />
     </main>
   )
 }
@@ -110,6 +124,9 @@ export function App() {
       <Route element={<AreaAberta />}>
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastro" element={<Cadastro />} />
+      </Route>
+      <Route element={<AreaPublica />}>
+        <Route path="/privacidade" element={<Privacidade />} />
       </Route>
       <Route element={<AreaLogada />}>
         <Route path="/" element={<Painel />} />

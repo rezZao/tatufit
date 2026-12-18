@@ -205,12 +205,13 @@ builder.Services
         // É uma API: responde 401/403 em vez de redirecionar para uma página de login.
         o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
-        // Conta excluída: o cookie que sobrou em outro aparelho é recusado e apagado.
+        // Conta excluída ou login encerrado ao sair ou trocar a senha: o cookie que sobrou em outro aparelho é recusado e apagado.
         o.Events.OnValidatePrincipal = async ctx =>
         {
             var contas = ctx.HttpContext.RequestServices.GetRequiredService<ContasAtivas>();
             var valido = int.TryParse(ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
-                && await contas.ExisteAsync(id, ctx.HttpContext.RequestAborted);
+                && await contas.VersaoSessaoAsync(id, ctx.HttpContext.RequestAborted) is { } versao
+                && versao == Sessao.VersaoDoCookie(ctx.Principal!);
             if (valido) return;
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

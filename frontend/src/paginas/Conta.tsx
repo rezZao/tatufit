@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, mensagemDeErro } from '../api'
 import { Aviso, Icone, Selo } from '../componentes/Base'
+import { DadosDeAcesso } from '../componentes/DadosDeAcesso'
 import { useConta, useContaAtiva } from '../conta'
 
 export function ContaPagina() {
@@ -11,6 +12,8 @@ export function ContaPagina() {
   const [ocupado, setOcupado] = useState(false)
   const [senha, setSenha] = useState('')
   const [erroExclusao, setErroExclusao] = useState<string | null>(null)
+  const [baixando, setBaixando] = useState(false)
+  const [erroDownload, setErroDownload] = useState<string | null>(null)
   const premium = conta.plano === 'Premium'
 
   async function executar(acao: () => Promise<unknown>) {
@@ -37,16 +40,34 @@ export function ContaPagina() {
     }
   }
 
+  async function baixar() {
+    setBaixando(true)
+    setErroDownload(null)
+    try {
+      await api.baixarDados()
+    } catch (e) {
+      setErroDownload(mensagemDeErro(e))
+    } finally {
+      setBaixando(false)
+    }
+  }
+
   return (
     <>
       <h1>Conta</h1>
+      {conta.termosPendentes && (
+        <Aviso tipo="alerta">
+          A política de privacidade mudou. <Link to="/">Confira e aceite</Link> para voltar a usar o TatuFit, ou baixe os seus
+          dados e exclua a conta mais abaixo.
+        </Aviso>
+      )}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
 
       <section className="cartao">
         <h2>{conta.nome}</h2>
         <p>{conta.email}</p>
         <p className="texto-apoio">
-          A sessão é encerrada após {conta.minutosSessao} minutos sem atividade.
+          A sessão é encerrada após {conta.minutosSessao} minutos sem atividade. Sair encerra o login em todos os aparelhos.
         </p>
         <p>
           <Link className="botao botao-secundario" to="/relatorio">
@@ -54,6 +75,8 @@ export function ContaPagina() {
           </Link>
         </p>
       </section>
+
+      <DadosDeAcesso />
 
       <section className="cartao" aria-labelledby="titulo-plano">
         <h2 id="titulo-plano">
@@ -128,6 +151,17 @@ export function ContaPagina() {
           Você consentiu com o tratamento dos seus dados de saúde em{' '}
           {new Date(conta.consentimentoEm).toLocaleDateString('pt-BR')}. Os dados de refeições, metas e treinos são usados para montar a sua dieta, o
           painel, o histórico e o relatório. Não usamos esses dados para publicidade.
+        </p>
+        <p>
+          Eles ficam guardados no MongoDB Atlas, em São Paulo, e passam pela Vercel e pelo Render, empresas dos Estados Unidos,
+          inclusive fora do Brasil. Veja a <Link to="/privacidade">política de privacidade</Link>.
+        </p>
+        <p>Baixe uma cópia completa dos seus dados num arquivo JSON, que outros programas conseguem ler.</p>
+        {erroDownload && <Aviso tipo="erro">{erroDownload}</Aviso>}
+        <p>
+          <button className="botao botao-secundario" disabled={baixando} onClick={() => void baixar()}>
+            {baixando ? 'Gerando o arquivo…' : 'Baixar meus dados'}
+          </button>
         </p>
         <p>
           Para revogar esse consentimento, exclua a conta: todos os seus dados são apagados na hora e não podem ser

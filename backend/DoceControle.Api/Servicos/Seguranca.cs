@@ -62,22 +62,25 @@ public static class Seguranca
         });
 }
 
-// O cookie de uma conta excluída deixa de valer em qualquer aparelho, e não grava dados órfãos.
-// A existência da conta fica guardada por dois minutos; a exclusão neste servidor vale na hora.
+// Cada pedido confere a versão da sessão da conta. Sair, trocar a senha ou excluir a conta derruba o login
+// de todos os aparelhos, e o cookie de uma conta excluída não grava dados órfãos.
+// A versão fica guardada por dois minutos; a mudança feita neste servidor vale na hora.
 public sealed class ContasAtivas(BancoDeDados db)
 {
     private static readonly TimeSpan Validade = TimeSpan.FromMinutes(2);
-    private readonly MemoryCache existentes = new(new MemoryCacheOptions { SizeLimit = 50_000 });
+    private readonly MemoryCache versoes = new(new MemoryCacheOptions { SizeLimit = 50_000 });
 
-    public async Task<bool> ExisteAsync(int id, CancellationToken ct)
+    // Nulo quando a conta não existe mais.
+    public async Task<int?> VersaoSessaoAsync(int id, CancellationToken ct)
     {
-        if (existentes.TryGetValue(id, out _)) return true;
-        if (!await db.Usuarios.Find(u => u.Id == id).AnyAsync(ct)) return false;
-        existentes.Set(id, true, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = Validade });
-        return true;
+        if (versoes.TryGetValue(id, out int versao)) return versao;
+        var usuario = await db.Usuarios.Find(u => u.Id == id).FirstOrDefaultAsync(ct);
+        if (usuario is null) return null;
+        versoes.Set(id, usuario.VersaoSessao, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = Validade });
+        return usuario.VersaoSessao;
     }
 
-    public void Esquecer(int id) => existentes.Remove(id);
+    public void Esquecer(int id) => versoes.Remove(id);
 }
 
 // Freia tentativas de senha por e-mail, inclusive de e-mails sem conta, para não revelar quais existem.

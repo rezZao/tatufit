@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { api, mensagemDeErro } from '../api'
+import { api, mensagemDeErro, senhaMinima } from '../api'
 import { Aviso } from '../componentes/Base'
 import { useConta } from '../conta'
 
@@ -29,7 +29,9 @@ export function Entrar() {
       <h1>Entrar</h1>
       <p className="texto-apoio">Acesse sua rotina de alimentação e treinos.</p>
       {sessaoEncerrada && !erro && (
-        <Aviso tipo="info">A sua sessão foi encerrada por falta de atividade. Entre de novo para continuar.</Aviso>
+        <Aviso tipo="info">
+          A sua sessão foi encerrada por falta de atividade ou porque você saiu em outro aparelho. Entre de novo para continuar.
+        </Aviso>
       )}
       {erro && <Aviso tipo="erro">{erro}</Aviso>}
       <form onSubmit={enviar} className="formulario">
@@ -65,11 +67,16 @@ export function Cadastro() {
   const [senha, setSenha] = useState('')
   const [consenteSaude, setConsenteSaude] = useState(false)
   const [consenteIA, setConsenteIA] = useState(false)
+  const [maiorDeIdade, setMaiorDeIdade] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
+    if (!maiorDeIdade) {
+      setErro('O TatuFit é só para maiores de 18 anos.')
+      return
+    }
     if (!consenteSaude) {
       setErro('Para criar a conta é preciso consentir com o tratamento dos seus dados de saúde.')
       return
@@ -77,7 +84,9 @@ export function Cadastro() {
     setEnviando(true)
     setErro(null)
     try {
-      await api.cadastrar({ nome, email, senha, consentimentoDadosSaude: consenteSaude, consentimentoIA: consenteIA })
+      await api.cadastrar({
+        nome, email, senha, consentimentoDadosSaude: consenteSaude, consentimentoIA: consenteIA, maiorDeIdade,
+      })
       await recarregar()
     } catch (e) {
       setErro(mensagemDeErro(e))
@@ -104,26 +113,47 @@ export function Cadastro() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={8}
+            minLength={senhaMinima}
+            maxLength={128}
             aria-describedby="dica-senha"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
           />
-          <small id="dica-senha">Pelo menos 8 caracteres.</small>
+          <small id="dica-senha">Pelo menos {senhaMinima} caracteres. Uma frase com algumas palavras é fácil de lembrar.</small>
+        </label>
+
+        <label className="marcar">
+          <input type="checkbox" checked={maiorDeIdade} onChange={(e) => setMaiorDeIdade(e.target.checked)} />
+          <span>
+            <strong>Tenho 18 anos ou mais.</strong> O TatuFit não é destinado a menores de idade. (obrigatório)
+          </span>
         </label>
 
         <fieldset className="consentimento">
           <legend>Seus dados de saúde</legend>
           <p>
             O TatuFit usa as metas, os treinos, o peso usado nas estimativas, os horários e as refeições que você informa para montar a dieta, o painel, o
-            histórico e o relatório. Esses dados não são usados para publicidade. Você pode excluir a conta e todos os dados quando quiser.
+            histórico e o relatório. Esses dados não são usados para publicidade. Você pode baixar, corrigir ou excluir os seus dados quando quiser.
+          </p>
+          <p>
+            Os dados ficam guardados no MongoDB Atlas, em São Paulo. O site é entregue pela Vercel e o servidor do TatuFit roda no Render. As duas
+            empresas são dos Estados Unidos, e os dados passam pelos servidores delas, inclusive fora do Brasil, a cada uso.
           </p>
           <label className="marcar">
             <input type="checkbox" checked={consenteSaude} onChange={(e) => setConsenteSaude(e.target.checked)} />
             <span>
-              <strong>Concordo com o tratamento dos meus dados de saúde para essas finalidades.</strong> (obrigatório)
+              <strong>
+                Concordo com o tratamento dos meus dados de saúde para essas finalidades, inclusive com a passagem por servidores fora do Brasil.
+              </strong>{' '}
+              (obrigatório)
             </span>
           </label>
+          <p>
+            <Link to="/privacidade" target="_blank" rel="noopener">
+              Ler a política de privacidade
+            </Link>{' '}
+            (abre em outra aba)
+          </p>
         </fieldset>
 
         <fieldset className="consentimento">

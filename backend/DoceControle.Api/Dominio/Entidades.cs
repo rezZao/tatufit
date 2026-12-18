@@ -22,6 +22,14 @@ public class Usuario
     public Plano Plano { get; set; } = Plano.Gratuito;
 
     public DateTime CriadoEm { get; set; }
+
+    // Sobe ao sair e ao trocar a senha: os logins emitidos antes deixam de valer em todos os aparelhos.
+    public int VersaoSessao { get; set; }
+
+    // Termos de privacidade aceitos. Contas anteriores a 18/12/2026 ficam com a versão 0 até aceitar os novos.
+    public int VersaoTermos { get; set; }
+    public DateTime? TermosAceitosEm { get; set; }
+    public DateTime? MaioridadeDeclaradaEm { get; set; }
 }
 
 // O peso atual e as demais respostas do quiz não fazem parte do plano salvo.

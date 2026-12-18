@@ -507,6 +507,10 @@ input[type='file'] {
   font-size: 0.96rem;
 }
 
+.politica h2 {
+  margin-top: 1.5rem;
+}
+
 /* Avisos e selos */
 
 .aviso {
