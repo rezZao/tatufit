@@ -39,6 +39,8 @@ public static class EndpointsAlimentos
 
     private static async Task<IResult> Criar(NovoAlimentoReq req, ClaimsPrincipal principal, BancoDeDados db)
     {
+        if (req.FibraPor100g is not (null or >= 0 and <= 100))
+            return Erro.Invalido("Informe de 0 a 100 g de fibras por 100 g.");
         if (req.CaloriasPor100g is not (null or >= 0 and <= 1000))
             return Erro.Invalido("Confira as calorias por 100 g.");
         if (req.Origem == OrigemAlimento.Base) return Erro.Invalido("Origem inválida.");
@@ -70,6 +72,7 @@ public static class EndpointsAlimentos
             CarboPor100g = Math.Round(req.CarboPor100g, 1),
             ProteinaPor100g = Math.Round(req.ProteinaPor100g, 1),
             CaloriasInformadas = req.CaloriasPor100g,
+            FibraPor100g = req.FibraPor100g is { } fibra ? Math.Round(fibra, 1) : null,
             GorduraPor100g = Math.Round(req.GorduraPor100g, 1),
             PorcaoPadraoG = Math.Round(req.PorcaoPadraoG, 1),
             PorcaoDescricao = string.IsNullOrWhiteSpace(req.PorcaoDescricao) ? "1 porção" : req.PorcaoDescricao.Trim(),
@@ -130,6 +133,6 @@ public static class EndpointsAlimentos
             OrigemAlimento.CodigoBarras, codigo,
             incompleto
                 ? "Produto encontrado, mas sem todos os valores nutricionais: complete pelo rótulo."
-                : "Dados do Open Food Facts, uma base colaborativa. Confira com o rótulo antes de salvar.", produto.CaloriasPor100g)));
+                : "Dados do Open Food Facts, uma base colaborativa. Confira com o rótulo antes de salvar.", produto.CaloriasPor100g, produto.FibraPor100g)));
     }
 }

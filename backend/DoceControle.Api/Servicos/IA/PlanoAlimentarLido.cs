@@ -8,13 +8,13 @@ public record RefeicaoLida(string? Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLido(
     double? MetaCaloriasDia, double? LimiteCarboDia, double? MetaProteinaDia,
-    List<RefeicaoLida>? Refeicoes, string? Observacao);
+    List<RefeicaoLida>? Refeicoes, string? Observacao, double? MetaGorduraDia = null, double? MetaFibraDia = null);
 
 public record RefeicaoLidaDto(string Nome, string? Horario, double? LimiteCarbo);
 
 public record PlanoAlimentarLidoDto(
     double? MetaCaloriasDia, double? LimiteCarboDia, double? MetaProteinaDia,
-    List<RefeicaoLidaDto> Refeicoes, string? Observacao);
+    List<RefeicaoLidaDto> Refeicoes, string? Observacao, double? MetaGorduraDia = null, double? MetaFibraDia = null);
 
 public record PlanoAlimentarLidoRespostaDto(PlanoAlimentarLidoDto Leitura, int? UsosRestantes);
 
@@ -36,7 +36,8 @@ public static class SaneadorPlanoAlimentar
         var observacao = lida.Observacao?.Trim();
         return new PlanoAlimentarLidoDto(
             Faixa(lida.MetaCaloriasDia, 1, 50000), limite, Faixa(lida.MetaProteinaDia, 1, 500), refeicoes,
-            string.IsNullOrEmpty(observacao) ? null : observacao[..Math.Min(300, observacao.Length)]);
+            string.IsNullOrEmpty(observacao) ? null : observacao[..Math.Min(300, observacao.Length)],
+            Faixa(lida.MetaGorduraDia, 1, 500), Faixa(lida.MetaFibraDia, 1, 200));
     }
 
     private static double? Faixa(double? valor, double min, double max) =>

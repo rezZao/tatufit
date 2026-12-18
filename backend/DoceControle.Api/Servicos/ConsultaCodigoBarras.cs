@@ -5,7 +5,7 @@ namespace DoceControle.Api.Servicos;
 
 public record ProdutoCodigo(
     string Nome, double? CarboPor100g, double? ProteinaPor100g, double? GorduraPor100g, double? PorcaoG,
-    string? PorcaoDescricao, double? CaloriasPor100g);
+    string? PorcaoDescricao, double? CaloriasPor100g, double? FibraPor100g = null);
 
 public class ConsultaCodigoIndisponivelException(string mensagem, Exception? causa = null) : Exception(mensagem, causa);
 
@@ -49,12 +49,13 @@ public class ConsultaOpenFoodFacts(HttpClient http, ILogger<ConsultaOpenFoodFact
             if (!string.IsNullOrEmpty(marca) && !nome.Contains(marca, StringComparison.OrdinalIgnoreCase))
                 nome = nome.Length > 0 ? $"{nome} ({marca})" : marca;
 
-            double? carbo = null, proteina = null, gordura = null, calorias = null;
+            double? carbo = null, proteina = null, gordura = null, fibra = null, calorias = null;
             if (produto.TryGetProperty("nutriments", out var nutrientes) && nutrientes.ValueKind == JsonValueKind.Object)
             {
                 carbo = Numero(nutrientes, "carbohydrates_100g");
                 proteina = Numero(nutrientes, "proteins_100g");
                 calorias = Numero(nutrientes, "energy-kcal_100g");
+                fibra = Numero(nutrientes, "fiber_100g");
                 gordura = Numero(nutrientes, "fat_100g");
             }
 
@@ -64,7 +65,7 @@ public class ConsultaOpenFoodFacts(HttpClient http, ILogger<ConsultaOpenFoodFact
                 nome.Length > 80 ? nome[..80] : nome, carbo, proteina, gordura,
                 porcao is > 0 ? porcao : null,
                 descricao is { Length: > 0 and <= 40 } ? descricao : null,
-                calorias is <= 1000 ? calorias : null);
+                calorias is <= 1000 ? calorias : null, fibra is >= 0 and <= 100 ? fibra : null);
         }
     }
 

@@ -37,6 +37,8 @@ public class PlanoAlimentar
     // Zero no plano indica limite ausente, exposto como null na API (herança do esquema SQLite).
     public double LimiteCarboDia { get; set; }
 
+    public double? MetaGorduraDia { get; set; }
+    public double? MetaFibraDia { get; set; }
     public double? MetaProteinaDia { get; set; }
 
     public bool DivisaoPersonalizada { get; set; }
@@ -129,6 +131,8 @@ public class RegistroRefeicao
 
     public double TotalProteina() => Itens.Sum(i => i.Proteina());
 
+    public double TotalFibra() => Itens.Sum(i => i.Fibra() ?? 0);
+    public bool FibraIncompleta() => Itens.Any(i => i.Alimento.FibraPor100g is null);
     public double TotalGordura() => Itens.Sum(i => i.Gordura());
 }
 
@@ -148,6 +152,7 @@ public class ItemRefeicao
 
     public double Proteina() => Regras.Nutriente(QuantidadeG, Alimento.ProteinaPor100g);
 
+    public double? Fibra() => Alimento.FibraPor100g is { } fibra ? Regras.Nutriente(QuantidadeG, fibra) : null;
     public double Gordura() => Regras.Nutriente(QuantidadeG, Alimento.GorduraPor100g);
 }
 

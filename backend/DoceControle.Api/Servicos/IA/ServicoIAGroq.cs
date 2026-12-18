@@ -25,12 +25,13 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
                   "categoria": {{TextoOuNulo}},
                   "carboPor100g": {{NumeroOuNulo}},
                   "proteinaPor100g": {{NumeroOuNulo}},
+                  "fibraPor100g": {{NumeroOuNulo}},
                   "gorduraPor100g": {{NumeroOuNulo}},
                   "porcaoPadraoG": {{NumeroOuNulo}},
                   "porcaoDescricao": {{TextoOuNulo}}
                 },
                 "required": ["descricao", "alimentoBase", "quantidadeG", "nomeNovo", "categoria", "carboPor100g",
-                  "proteinaPor100g", "gorduraPor100g", "porcaoPadraoG", "porcaoDescricao"],
+                  "proteinaPor100g", "gorduraPor100g", "fibraPor100g", "porcaoPadraoG", "porcaoDescricao"],
                 "additionalProperties": false
               }
             }
@@ -49,12 +50,13 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
             "carboPor100g": { "type": "number" },
             "proteinaPor100g": { "type": "number" },
             "caloriasPor100g": {{NumeroOuNulo}},
+            "fibraPor100g": {{NumeroOuNulo}},
             "gorduraPor100g": { "type": "number" },
             "porcaoPadraoG": { "type": "number" },
             "porcaoDescricao": { "type": "string" },
             "observacao": {{TextoOuNulo}}
           },
-          "required": ["nome", "categoria", "carboPor100g", "proteinaPor100g", "gorduraPor100g", "caloriasPor100g", "porcaoPadraoG", "porcaoDescricao", "observacao"],
+          "required": ["nome", "categoria", "carboPor100g", "proteinaPor100g", "gorduraPor100g", "fibraPor100g", "caloriasPor100g", "porcaoPadraoG", "porcaoDescricao", "observacao"],
           "additionalProperties": false
         }
         """;
@@ -67,6 +69,8 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
           "properties": {
             "metaCaloriasDia": {{NumeroOuNulo}},
             "limiteCarboDia": {{NumeroOuNulo}},
+            "metaGorduraDia": {{NumeroOuNulo}},
+            "metaFibraDia": {{NumeroOuNulo}},
             "metaProteinaDia": {{NumeroOuNulo}},
             "refeicoes": {
               "type": "array",
@@ -83,7 +87,7 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
             },
             "observacao": {{TextoOuNulo}}
           },
-          "required": ["metaCaloriasDia", "limiteCarboDia", "metaProteinaDia", "refeicoes", "observacao"],
+          "required": ["metaCaloriasDia", "limiteCarboDia", "metaProteinaDia", "metaGorduraDia", "metaFibraDia", "refeicoes", "observacao"],
           "additionalProperties": false
         }
         """;
@@ -196,6 +200,7 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
             - nomeNovo: nome curto e claro do alimento, em português do Brasil, com a marca só se ela aparecer na entrada.
             - categoria: uma destas: Cereais e massas, Pães e biscoitos, Tubérculos e raízes, Leguminosas, Frutas,
               Verduras e legumes, Carnes e ovos, Leites e derivados, Oleaginosas, Bebidas, Doces e açúcares, Outros.
+            - fibraPor100g: fibras alimentares em gramas por 100 g. Use null se desconhecido.
             - carboPor100g, proteinaPor100g e gorduraPor100g: carboidratos, proteínas e gorduras totais, em gramas por 100 g.
             - porcaoPadraoG e porcaoDescricao: uma porção usual em gramas e sua medida caseira ("1 unidade", "1 fatia").
 
@@ -222,6 +227,7 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
         ausentes ou ambíguos e uma lista vazia se não houver refeições identificáveis.
 
         - metaCaloriasDia é o total diário em kcal se explícito no documento. Não estime nem some porções.
+        - metaGorduraDia e metaFibraDia são totais diários em gramas de gorduras totais e fibras. Use null quando ausentes.
         - limiteCarboDia e metaProteinaDia são totais diários em gramas de carboidratos e proteínas.
         - refeicoes contém os nomes das refeições na ordem do documento, horario em HH:mm e limiteCarbo
           em gramas por refeição. Não confunda peso dos alimentos com carboidratos.
@@ -242,6 +248,7 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
         - carboPor100g: carboidratos totais, em gramas por 100 g.
         - proteinaPor100g: proteínas, em gramas por 100 g.
         - caloriasPor100g: apenas kcal explicitamente informadas por 100 g no rótulo ou texto. Se ausente, use null.
+        - fibraPor100g: fibras alimentares em gramas por 100 g. Use null se desconhecido.
         - gorduraPor100g: gorduras totais, em gramas por 100 g.
         - porcaoPadraoG e porcaoDescricao: uma porção usual em gramas e sua medida caseira ("1 fatia", "2 colheres de sopa").
         - observacao: diga em uma frase de onde vêm os números. Se a foto mostra a tabela nutricional, use os valores

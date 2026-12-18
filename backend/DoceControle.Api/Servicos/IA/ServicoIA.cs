@@ -6,13 +6,13 @@ namespace DoceControle.Api.Servicos.IA;
 public record ItemIdentificado(
     string Descricao, string? AlimentoBase, double QuantidadeG,
     string? NomeNovo = null, string? Categoria = null, double? CarboPor100g = null, double? ProteinaPor100g = null,
-    double? GorduraPor100g = null, double? PorcaoPadraoG = null, string? PorcaoDescricao = null);
+    double? GorduraPor100g = null, double? PorcaoPadraoG = null, string? PorcaoDescricao = null, double? FibraPor100g = null);
 
 public record ResultadoIA(List<ItemIdentificado> Itens);
 
 public record AlimentoEstimado(
     string Nome, string Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g, double PorcaoPadraoG,
-    string PorcaoDescricao, string? Observacao, double? CaloriasPor100g);
+    string PorcaoDescricao, string? Observacao, double? CaloriasPor100g, double? FibraPor100g = null);
 
 public class IAIndisponivelException(string mensagem, Exception? causa = null) : Exception(mensagem, causa);
 

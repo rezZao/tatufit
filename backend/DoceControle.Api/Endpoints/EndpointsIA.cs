@@ -175,7 +175,8 @@ public static class EndpointsIA
                         i.Descricao.Trim(), quantidade, alimento.ParaDto(),
                         Regras.Arredondar(Regras.Nutriente(quantidade, alimento.CarboPor100g)),
                         Regras.Arredondar(Regras.Nutriente(quantidade, alimento.ProteinaPor100g)),
-                        Regras.Arredondar(Regras.Nutriente(quantidade, alimento.GorduraPor100g)));
+                        Regras.Arredondar(Regras.Nutriente(quantidade, alimento.GorduraPor100g)),
+                        Fibra: alimento.FibraPor100g is { } fibra ? Regras.Arredondar(Regras.Nutriente(quantidade, fibra)) : null);
             })
             .ToList();
 
@@ -224,7 +225,8 @@ public static class EndpointsIA
         if (Regras.ValidarAlimento(nome, carbo, proteina, gordura, porcao, medida, null) is not null) return null;
         return new PropostaAlimentoDto(
             nome, Limpo(i.Categoria, 40, "Outros"), carbo, proteina, gordura, porcao, medida, OrigemAlimento.IA, null,
-            "Valores típicos estimados pela IA, sem leitura de rótulo. Confira antes de gravar.", null);
+            "Valores típicos estimados pela IA, sem leitura de rótulo. Confira antes de gravar.", null,
+            i.FibraPor100g is >= 0 and <= 100 ? i.FibraPor100g : null);
     }
 
     private static async Task<IResult> Descartar(int id, ClaimsPrincipal principal, BancoDeDados db)
@@ -279,7 +281,8 @@ public static class EndpointsIA
             Numero(estimado!.PorcaoPadraoG, 2000) is > 0 and var porcao ? porcao : 100,
             Limpo(estimado!.PorcaoDescricao, 40, "1 porção"), OrigemAlimento.IA, null,
             string.IsNullOrWhiteSpace(estimado!.Observacao) ? null : Limpo(estimado!.Observacao, 300),
-            estimado!.CaloriasPor100g is >= 0 and <= 1000 ? estimado!.CaloriasPor100g : null);
+            estimado!.CaloriasPor100g is >= 0 and <= 1000 ? estimado!.CaloriasPor100g : null,
+            estimado.FibraPor100g is >= 0 and <= 100 ? estimado.FibraPor100g : null);
         return Results.Ok(new AlimentoEstimadoDto(proposta, restantes));
     }
 

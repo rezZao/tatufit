@@ -36,6 +36,11 @@ public static class EndpointsMetas
         if (req.MetaProteinaDia is not (null or (>= 1 and <= 500)))
             return Erro.Invalido("A meta de proteínas deve ficar entre 1 e 500 g.");
 
+        if (req.MetaGorduraDia is not (null or >= 1 and <= 500))
+            return Erro.Invalido("O limite de gorduras deve ficar entre 1 e 500 g.");
+        if (req.MetaFibraDia is not (null or >= 1 and <= 200))
+            return Erro.Invalido("A meta de fibras deve ficar entre 1 e 200 g.");
+
         var refeicoes = req.Refeicoes ?? [];
         if (refeicoes.Count is < 1 or > Regras.MaxRefeicoesPorDia)
             return Erro.Invalido($"Informe de 1 a {Regras.MaxRefeicoesPorDia} refeições.");
@@ -64,6 +69,8 @@ public static class EndpointsMetas
             LimiteCarboDia = req.LimiteCarboDia ?? 0,
             MetaCaloriasDia = req.MetaCaloriasDia,
             PercentualTreino = req.PercentualTreino,
+            MetaFibraDia = req.MetaFibraDia,
+            MetaGorduraDia = req.MetaGorduraDia,
             MetaProteinaDia = req.MetaProteinaDia,
             DivisaoPersonalizada = req.DivisaoPersonalizada,
             CriadaEm = DateTime.Now,

@@ -28,7 +28,7 @@ public static class Conversoes
 
     public static AlimentoDto ParaDto(this Alimento a) => new(
         a.Id, a.Nome, a.Categoria, a.CarboPor100g, a.ProteinaPor100g, a.GorduraPor100g, a.PorcaoPadraoG, a.PorcaoDescricao,
-        a.Origem, a.CodigoBarras, a.UsuarioId is not null, Regras.Arredondar(a.CaloriasPor100g));
+        a.Origem, a.CodigoBarras, a.UsuarioId is not null, Regras.Arredondar(a.CaloriasPor100g), a.FibraPor100g);
 
     public static MetaDto ParaDto(this MetaDeRefeicao m, bool temLimite) =>
         new(m.Nome, Formatos.Hora(m.Horario), temLimite ? m.LimiteCarbo : null, m.MetaProteina);
@@ -36,7 +36,7 @@ public static class Conversoes
     public static PlanoAlimentarDto ParaDto(this PlanoAlimentar p) => new(
         p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia > 0 ? p.LimiteCarboDia : null, p.MetaCaloriasDia, p.PercentualTreino,
         p.MetaProteinaDia, p.DivisaoPersonalizada,
-        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto(p.LimiteCarboDia > 0)).ToList());
+        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto(p.LimiteCarboDia > 0)).ToList(), p.MetaGorduraDia, p.MetaFibraDia);
 
     public static RegistroRefeicaoDto ParaDto(this RegistroRefeicao r) => new(
         r.Id, r.DataHora, r.Refeicao, Regras.Arredondar(r.TotalCarbo()), Regras.Arredondar(r.TotalProteina()),
@@ -44,7 +44,9 @@ public static class Conversoes
         r.Itens.Select(i => new ItemDto(
             i.AlimentoId, i.Alimento.Nome, i.QuantidadeG,
             Regras.Arredondar(i.Carbo()), Regras.Arredondar(i.Proteina()), Regras.Arredondar(i.Gordura()),
-            i.SugestaoIAId is not null, Regras.Arredondar(i.Calorias()))).ToList(), Regras.Arredondar(r.TotalCalorias()));
+            i.SugestaoIAId is not null, Regras.Arredondar(i.Calorias()),
+            i.Fibra() is { } fibra ? Regras.Arredondar(fibra) : null)).ToList(),
+        Regras.Arredondar(r.TotalCalorias()), Regras.Arredondar(r.TotalFibra()), r.FibraIncompleta());
 
     public static bool MesmoNome(string a, string b) =>
         string.Equals(Regras.Normalizar(a), Regras.Normalizar(b), StringComparison.Ordinal);
@@ -97,12 +99,14 @@ public class ServicoDia(BancoDeDados db)
         var proteina = registros.Sum(r => r.TotalProteina());
         var gordura = registros.Sum(r => r.TotalGordura());
 
+        var fibra = Regras.Arredondar(registros.Sum(r => r.TotalFibra()));
+        var parcial = registros.Any(r => r.FibraIncompleta());
         if (plano is null)
         {
             return new DiaDto(
                 Formatos.Data(data), null, Regras.Arredondar(carbo), null, null, false,
                 Regras.Arredondar(proteina), null, Regras.Arredondar(gordura), [], registros.Select(r => r.ParaDto()).ToList(),
-                Textos.NaoSubstituiOrientacao, calorias, null, 0, treinos);
+                Textos.NaoSubstituiOrientacao, calorias, null, 0, treinos, null, null, fibra, parcial);
         }
 
         var temLimite = plano.LimiteCarboDia > 0;
@@ -121,7 +125,8 @@ public class ServicoDia(BancoDeDados db)
                 temLimite ? Regras.Arredondar(restante) : null, temLimite && Regras.Arredondar(consumido) > meta.LimiteCarbo,
                 daRefeicao.Select(r => r.ParaDto()).ToList(),
                 temLimite ? Regras.PorcoesDeExemplo(baseExemplos, meta.Nome, restante) : [],
-                Regras.Arredondar(daRefeicao.Sum(r => r.TotalCalorias())));
+                Regras.Arredondar(daRefeicao.Sum(r => r.TotalCalorias())),
+                Regras.Arredondar(daRefeicao.Sum(r => r.TotalFibra())), daRefeicao.Any(r => r.FibraIncompleta()));
         }).ToList();
 
         var outros = registros
@@ -134,7 +139,8 @@ public class ServicoDia(BancoDeDados db)
             temLimite ? Regras.Arredondar(plano.LimiteCarboDia - carbo) : null,
             temLimite && Regras.Arredondar(carbo) > plano.LimiteCarboDia,
             Regras.Arredondar(proteina), plano.MetaProteinaDia, Regras.Arredondar(gordura),
-            refeicoes, outros, Textos.NaoSubstituiOrientacao, calorias, final, ajuste, treinos);
+            refeicoes, outros, Textos.NaoSubstituiOrientacao, calorias, final, ajuste, treinos,
+            plano.MetaGorduraDia, plano.MetaFibraDia, fibra, parcial);
     }
 
     public async Task<List<string>> AvisosDeLimiteAsync(int usuarioId, RegistroRefeicao registro)
@@ -175,7 +181,9 @@ public class ServicoDia(BancoDeDados db)
                 vigente?.LimiteCarboDia > 0 && carbo > vigente.LimiteCarboDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalProteina())), vigente?.MetaProteinaDia,
                 Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalGordura())),
-                refeicoes[dia].Count(), Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalCalorias())), final, ajuste));
+                refeicoes[dia].Count(), Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalCalorias())), final, ajuste,
+                vigente?.MetaGorduraDia, vigente?.MetaFibraDia,
+                Regras.Arredondar(refeicoes[dia].Sum(r => r.TotalFibra())), refeicoes[dia].Any(r => r.FibraIncompleta())));
         }
         return dias;
     }

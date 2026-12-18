@@ -27,25 +27,25 @@ public record ContaDto(
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);
 public record PlanoAlimentarReq(
     double? LimiteCarboDia, double? MetaCaloriasDia, int? PercentualTreino, double? MetaProteinaDia,
-    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje);
+    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje, double? MetaGorduraDia = null, double? MetaFibraDia = null);
 public record MetaDto(string Nome, string Horario, double? LimiteCarbo, double? MetaProteina);
 public record PlanoAlimentarDto(
     int Id, string VigenteDesde, double? LimiteCarboDia, double? MetaCaloriasDia, int? PercentualTreino,
-    double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes);
+    double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes, double? MetaGorduraDia = null, double? MetaFibraDia = null);
 
 
 // Alimentos
 public record AlimentoDto(
     int Id, string Nome, string Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g,
-    double PorcaoPadraoG, string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, bool Proprio, double CaloriasPor100g);
+    double PorcaoPadraoG, string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, bool Proprio, double CaloriasPor100g, double? FibraPor100g = null);
 
 public record NovoAlimentoReq(
     string? Nome, string? Categoria, double CarboPor100g, double ProteinaPor100g, double GorduraPor100g, double PorcaoPadraoG,
-    string? PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, double? CaloriasPor100g);
+    string? PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, double? CaloriasPor100g, double? FibraPor100g = null);
 
 public record PropostaAlimentoDto(
     string Nome, string Categoria, double? CarboPor100g, double? ProteinaPor100g, double? GorduraPor100g, double PorcaoPadraoG,
-    string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, string? Observacao, double? CaloriasPor100g);
+    string PorcaoDescricao, OrigemAlimento Origem, string? CodigoBarras, string? Observacao, double? CaloriasPor100g, double? FibraPor100g = null);
 
 public record CodigoBarrasDto(AlimentoDto? Existente, PropostaAlimentoDto? Proposta);
 
@@ -56,28 +56,31 @@ public record SugestaoAlimentoFotoReq(string? ImagemBase64, string? Descricao);
 public record ItemReq(int AlimentoId, double QuantidadeG, bool DaSugestao);
 public record RefeicaoReq(DateTime DataHora, string? Refeicao, List<ItemReq>? Itens, int? SugestaoId);
 public record ItemDto(
-    int AlimentoId, string Nome, double QuantidadeG, double Carbo, double Proteina, double Gordura, bool DaIA, double Calorias);
+    int AlimentoId, string Nome, double QuantidadeG, double Carbo, double Proteina, double Gordura, bool DaIA, double Calorias, double? Fibra);
 public record RegistroRefeicaoDto(
     int Id, DateTime DataHora, string Refeicao, double TotalCarbo, double TotalProteina, double TotalGordura,
-    List<ItemDto> Itens, double TotalCalorias);
+    List<ItemDto> Itens, double TotalCalorias, double TotalFibra, bool FibraIncompleta);
 public record RefeicaoGravadaDto(RegistroRefeicaoDto Registro, List<string> Avisos);
 
 // Dia (painel e dieta)
 public record RefeicaoDoDiaDto(
     string Nome, string Horario, double? LimiteCarbo, double? MetaProteina,
     double CarboConsumido, double ProteinaConsumida, double GorduraConsumida, double? CarboRestante, bool LimiteUltrapassado,
-    List<RegistroRefeicaoDto> Registros, List<PorcaoExemplo> Exemplos, double CaloriasConsumidas);
+    List<RegistroRefeicaoDto> Registros, List<PorcaoExemplo> Exemplos, double CaloriasConsumidas,
+    double FibraConsumida, bool FibraIncompleta);
 public record DiaDto(
     string Data, PlanoAlimentarDto? PlanoAlimentar,
     double CarboConsumido, double? CarboLimite, double? CarboRestante, bool LimiteUltrapassado,
     double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida,
     List<RefeicaoDoDiaDto> Refeicoes, List<RegistroRefeicaoDto> OutrosRegistros,
-    string AvisoOrientacao, double CaloriasConsumidas, double? MetaFinal, double AjusteTreino, List<TreinoDto> Treinos);
+    string AvisoOrientacao, double CaloriasConsumidas, double? MetaFinal, double AjusteTreino, List<TreinoDto> Treinos,
+    double? GorduraMeta, double? FibraMeta, double FibraConsumida, bool FibraIncompleta);
 
 // Histórico e relatório
 public record DiaHistoricoDto(
     string Data, double CarboConsumido, double? CarboLimite, bool LimiteUltrapassado,
-    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes, double CaloriasConsumidas, double? MetaFinal, double AjusteTreino);
+    double ProteinaConsumida, double? ProteinaMeta, double GorduraConsumida, int Refeicoes, double CaloriasConsumidas, double? MetaFinal, double AjusteTreino,
+    double? GorduraMeta, double? FibraMeta, double FibraConsumida, bool FibraIncompleta);
 public record RelatorioDto(
     string Nome, string De, string Ate, PlanoAlimentarDto? PlanoAlimentarVigente, List<DiaHistoricoDto> Dias,
     string AvisoOrientacao);
@@ -87,7 +90,7 @@ public record SugestaoTextoReq(string? Descricao, int? Acrescentar = null);
 public record SugestaoFotoReq(string? ImagemBase64, int? Acrescentar = null);
 public record ItemSugeridoDto(
     string Descricao, double QuantidadeG, AlimentoDto? Alimento, double? Carbo, double? Proteina, double? Gordura,
-    PropostaAlimentoDto? Proposta = null);
+    PropostaAlimentoDto? Proposta = null, double? Fibra = null);
 public record SugestaoDto(int Id, EntradaIA Entrada, List<ItemSugeridoDto> Itens, int? UsosRestantes);
 public record AlimentoEstimadoDto(PropostaAlimentoDto Proposta, int? UsosRestantes);
 
