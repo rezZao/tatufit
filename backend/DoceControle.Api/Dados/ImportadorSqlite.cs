@@ -57,6 +57,8 @@ public static class ImportadorSqlite
             Ordem = l.Int("Ordem"), UsuarioId = l.IntOuNulo("UsuarioId"), Origem = (OrigemAlimento)l.Int("Origem"),
             CodigoBarras = l.TextoOuNulo("CodigoBarras"),
         });
+        var consultarFibra = await CargaInicial.ConsultaFibrasAsync(Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json"));
+        foreach (var alimento in alimentos) alimento.FibraPor100g = consultarFibra(alimento);
         var itens = (await LerAsync(conexao, "ItensRefeicao", l => new ItemRefeicao
         {
             Id = l.Int("Id"), RegistroRefeicaoId = l.Int("RegistroRefeicaoId"), AlimentoId = l.Int("AlimentoId"),

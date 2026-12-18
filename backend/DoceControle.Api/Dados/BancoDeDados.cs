@@ -224,21 +224,38 @@ public static class MapeamentoMongo
 public static class CargaInicial
 {
     private record AlimentoJson(
-        string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double Fibra, double PorcaoG, string Porcao,
+        string Nome, string Categoria, double Carbo, double Proteina, double Gordura, double? Fibra, double PorcaoG, string Porcao,
         string Tipos);
 
     private static readonly FilterDefinition<Alimento> SemCampo =
         Builders<Alimento>.Filter.Exists(a => a.FibraPor100g, false);
 
-    // Atualiza somente o campo ausente. Um produto próprio pode ter o mesmo nome e outra receita.
-    public static async Task<long> AtualizarFibrasAsync(BancoDeDados db, string caminhoAlimentos)
+    private static async Task<List<AlimentoJson>> LerCatalogoAsync(string caminhoAlimentos)
     {
         await using var arquivo = File.OpenRead(caminhoAlimentos);
         var itens = await JsonSerializer.DeserializeAsync<List<AlimentoJson>>(
             arquivo, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
-        if (itens.Count == 0 || itens.Any(i => i.Fibra is < 0 or > 100))
+        if (itens.Count == 0 || itens.Any(i => i.Fibra is null or < 0 or > 100))
             throw new InvalidDataException("Confira as fibras no catálogo.");
-        var tabela = itens.ToDictionary(i => Regras.Normalizar(i.Nome));
+        return itens;
+    }
+
+    // Um produto próprio pode ter o mesmo nome e outra receita.
+    internal static async Task<Func<Alimento, double?>> ConsultaFibrasAsync(string caminhoAlimentos)
+    {
+        var tabela = (await LerCatalogoAsync(caminhoAlimentos)).ToDictionary(i => Regras.Normalizar(i.Nome));
+        return a =>
+        {
+            if (!tabela.TryGetValue(Regras.Normalizar(a.Nome), out var item)) return null;
+            if (a.UsuarioId == null) return item.Fibra;
+            return a.CodigoBarras == null && a.CarboPor100g == item.Carbo
+                && a.GorduraPor100g == item.Gordura && a.ProteinaPor100g == item.Proteina ? item.Fibra : null;
+        };
+    }
+
+    public static async Task<long> AtualizarFibrasAsync(BancoDeDados db, string caminhoAlimentos)
+    {
+        var consultar = await ConsultaFibrasAsync(caminhoAlimentos);
         var operacoes = new List<WriteModel<Alimento>>();
         using var cursor = await db.Alimentos.Find(SemCampo).ToCursorAsync();
         long alterados = 0;
@@ -246,11 +263,7 @@ public static class CargaInicial
         {
             foreach (var a in cursor.Current)
             {
-                double? fibra = null;
-                if (tabela.TryGetValue(Regras.Normalizar(a.Nome), out var item)
-                    && (a.UsuarioId is null || (a.CodigoBarras is null && a.CarboPor100g == item.Carbo
-                        && a.GorduraPor100g == item.Gordura && a.ProteinaPor100g == item.Proteina)))
-                    fibra = item.Fibra;
+                var fibra = consultar(a);
                 var filtro = SemCampo & Builders<Alimento>.Filter.Eq(x => x.Id, a.Id);
                 operacoes.Add(new UpdateOneModel<Alimento>(filtro, Builders<Alimento>.Update.Set(x => x.FibraPor100g, fibra)));
             }
@@ -298,10 +311,7 @@ public static class CargaInicial
             return;
         }
 
-        await using var arquivo = File.OpenRead(caminhoAlimentos);
-        var itens = await JsonSerializer.DeserializeAsync<List<AlimentoJson>>(
-            arquivo, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
-        if (itens.Count == 0) return;
+        var itens = await LerCatalogoAsync(caminhoAlimentos);
 
         var primeiro = await db.ReservarIdsAsync(db.Alimentos, itens.Count);
         await db.Alimentos.InsertManyAsync(itens.Select((a, i) => new Alimento

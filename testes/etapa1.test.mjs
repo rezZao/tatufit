@@ -23,7 +23,7 @@ async function iniciarApi(pasta, provedor, testar = false) {
   const reserva = createServer()
   const url = await ouvir(reserva)
   await new Promise(resolve => reserva.close(resolve))
-  const processo = spawn('dotnet', ['bin/Debug/net10.0/DoceControle.dll'], {
+  const processo = spawn('dotnet', [process.env.TATUFIT_DLL_TESTE || 'bin/Debug/net10.0/DoceControle.dll'], {
     cwd: new URL('../backend/DoceControle.Api/', import.meta.url),
     windowsHide: true,
     env: {
@@ -57,7 +57,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   const ia = createServer(async (req, res) => {
     if (req.url.startsWith('/api/v2/product/')) {
       res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({ product: { product_name: 'Teste', nutriments: { 'energy-kcal_100g': 183 } } }))
+      res.end(JSON.stringify({ product: { product_name: 'Teste', nutriments: { 'energy-kcal_100g': 183, fiber_100g: 2.5 } } }))
       return
     }
     let dados = ''
@@ -82,7 +82,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
         { descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 },
         {
           descricao: 'Coxinha', alimentoBase: null, quantidadeG: 0, nomeNovo: 'Coxinha de frango', categoria: 'Outros',
-          carboPor100g: 32.6, proteinaPor100g: 9.6, gorduraPor100g: 13.4, porcaoPadraoG: 80, porcaoDescricao: '1 unidade média',
+          carboPor100g: 32.6, proteinaPor100g: 9.6, fibraPor100g: 2.7, gorduraPor100g: 13.4, porcaoPadraoG: 80, porcaoDescricao: '1 unidade média',
         },
         {
           descricao: 'Arroz soltinho', alimentoBase: null, quantidadeG: 80, nomeNovo: 'arroz branco cozido', categoria: 'Outros',
@@ -97,7 +97,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       nome: 'Teste', categoria: 'Outros', carboPor100g: 10, proteinaPor100g: 4, caloriasPor100g: 83,
       gorduraPor100g: 3, porcaoPadraoG: 80, porcaoDescricao: 'Uma unidade', observacao: null,
     } : {
-      metaCaloriasDia: 2200, limiteCarboDia: 140, metaProteinaDia: null, observacao: null,
+      metaCaloriasDia: 2200, limiteCarboDia: 140, metaProteinaDia: null, metaGorduraDia: 70, metaFibraDia: 34, observacao: null,
       refeicoes: [{ nome: ' Almoço ', horario: '25:30', limiteCarbo: 70 }],
     })
     res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -133,7 +133,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   const conta = { nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true }
   const dia = '2025-01-02'
   const metas = {
-    hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60,
+    hoje: dia, limiteCarboDia: 101, metaProteinaDia: 60, metaGorduraDia: 65, metaFibraDia: 28,
     refeicoes: [{ nome: 'Jantar', horario: '19:00' }, { nome: 'Café', horario: '07:00' }, { nome: 'Almoço', horario: '12:00' }],
   }
   await t.test('cadastro, consentimento obrigatório e sessão', async () => {
@@ -146,6 +146,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   await t.test('calorias sem limite de carboidratos e alimento com kcal do rótulo', async () => {
     const codigo = await chamar('GET', '/alimentos/codigo/7894900011517')
     assert.equal(codigo.proposta.caloriasPor100g, 183)
+    assert.equal(codigo.proposta.fibraPor100g, 2.5)
     const hoje = '2024-12-31'
     const base = { ...metas, hoje, limiteCarboDia: null }
     await chamar('PUT', '/metas', base, 400)
@@ -157,18 +158,32 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     assert.deepEqual(r.avisos, [])
     const painel = await chamar('GET', '/dia?data=' + hoje)
     assert.equal(painel.caloriasConsumidas, 79)
+    assert.equal(painel.fibraIncompleta, true)
+    assert.equal(r.registro.itens[0].fibra, null)
+    const produto = { nome: 'Com fibras', origem: 'Manual', carboPor100g: 25, proteinaPor100g: 2, gorduraPor100g: 1, porcaoPadraoG: 50 }
+    await chamar('POST', '/alimentos', { ...produto, fibraPor100g: 101 }, 400)
+    const comFibra = await chamar('POST', '/alimentos', { ...produto, fibraPor100g: 3 })
+    const misto = await chamar('POST', '/refeicoes', { dataHora: hoje + 'T09:15', refeicao: 'Café',
+      itens: [{ alimentoId: comFibra.id, quantidadeG: 50 }, { alimentoId: alimento.id, quantidadeG: 25 }] })
+    assert.equal(misto.registro.totalFibra, 1.5)
+    assert.equal(misto.registro.fibraIncompleta, true)
+    await chamar('DELETE', '/refeicoes/' + misto.registro.id)
     assert.equal(painel.carboLimite, null)
     assert.equal(painel.metaFinal, 2000)
     assert.equal(painel.refeicoes[0].limiteCarbo, null)
     assert.deepEqual(painel.refeicoes[0].exemplos, [])
   })
   await t.test('metas manuais, divisão, vigência e validações', async () => {
-    await chamar('PUT', '/metas', { ...metas, hoje: '2025-01-01', limiteCarboDia: 90 })
+    await chamar('PUT', '/metas', { ...metas, hoje: '2025-01-01', limiteCarboDia: 90, metaFibraDia: null })
     await chamar('PUT', '/metas', { ...metas, limiteCarboDia: 120 })
     const plano = await chamar('PUT', '/metas', metas)
     assert.deepEqual(plano.refeicoes.map(r => r.limiteCarbo), [33.6, 33.6, 33.6])
     assert.equal(plano.refeicoes[0].nome, 'Café')
     assert.equal(plano.refeicoes[0].metaProteina, 20)
+    assert.equal(plano.metaGorduraDia, 65)
+    assert.equal(plano.metaFibraDia, 28)
+    await chamar('PUT', '/metas', { ...metas, metaFibraDia: 0 }, 400)
+    await chamar('PUT', '/metas', { ...metas, metaGorduraDia: 501 }, 400)
     await chamar('PUT', '/metas', { ...metas, divisaoPersonalizada: true,
       refeicoes: metas.refeicoes.map(r => ({ ...r, limiteCarbo: 40 })) }, 400)
     await chamar('PUT', '/metas', { ...metas, refeicoes: [...metas.refeicoes, { nome: 'cafe', horario: '10:00' }] }, 400)
@@ -181,9 +196,15 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     assert.equal(registro.totalCarbo, arroz.carboPor100g)
     assert.equal(arroz.caloriasPor100g, 124.2)
     assert.equal(registro.totalCalorias, 124.2)
+    assert.equal(arroz.fibraPor100g, 1.6)
+    assert.equal(registro.totalFibra, 1.6)
+    assert.equal(registro.itens[0].fibra, 1.6)
     assert.equal(registro.itens[0].calorias, 124.2)
     const painel = await chamar('GET', '/dia?data=' + dia)
     assert.equal(painel.caloriasConsumidas, 124.2)
+    assert.equal(painel.fibraConsumida, 1.6)
+    assert.equal(painel.fibraIncompleta, false)
+    assert.equal(painel.refeicoes[0].fibraConsumida, 1.6)
     assert.equal(painel.refeicoes[0].caloriasConsumidas, 124.2)
     assert.match(painel.avisoOrientacao, /nutricionista ou médico/)
     assert.ok(painel.refeicoes[1].exemplos.length > 0)
@@ -191,6 +212,8 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     const periodo = '?dias=2&ate=' + dia
     const relatorio = await chamar('GET', '/relatorio' + periodo)
     assert.deepEqual(relatorio.dias, await chamar('GET', '/historico' + periodo))
+    assert.deepEqual(relatorio.dias.map(d => d.fibraMeta), [null, 28])
+    assert.deepEqual(relatorio.dias.map(d => d.fibraConsumida), [0, 1.6])
     assert.deepEqual(relatorio.dias.map(d => d.carboLimite), [90, 101])
     assert.doesNotMatch(JSON.stringify([relatorio, painel]), /glicemia|lembrete|prescricao|medicoes|jejum/i)
     await chamar('PUT', '/refeicoes/' + registro.id, { ...refeicao, refeicao: 'Jantar', dataHora: dia + 'T19:00' })
@@ -212,6 +235,8 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     assert.equal(pedidos.length, 0)
     const resultado = await chamar('POST', rota, pdf)
     assert.equal(resultado.leitura.metaCaloriasDia, 2200)
+    assert.equal(resultado.leitura.metaGorduraDia, 70)
+    assert.equal(resultado.leitura.metaFibraDia, 34)
     assert.equal(resultado.usosRestantes, 1)
     assert.ok(!('jejumMaxMin' in resultado.leitura))
     assert.equal(resultado.leitura.refeicoes[0].horario, null)
@@ -312,6 +337,8 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       await chamar('PUT', '/metas', { ...plano, percentualTreino })
       const p = await painel()
       assert.equal(p.metaFinal, 2000 + 3 * percentualTreino)
+      assert.equal(p.fibraMeta, 28)
+      assert.equal(p.gorduraMeta, 65)
       assert.equal(p.ajusteTreino, 3 * percentualTreino)
       assert.equal(p.proteinaMeta, 60)
     }

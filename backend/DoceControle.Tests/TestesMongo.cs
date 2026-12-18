@@ -104,8 +104,19 @@ public static class TestesMongo
 
             // O site pode ter sido aberto antes da importação: a carga da base é substituída.
             await CargaInicial.PrepararAsync(db, Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json"));
+            var catalogo = Path.Combine(AppContext.BaseDirectory, "Dados", "alimentos.json");
+            conferir(await db.Alimentos.CountDocumentsAsync(a => a.FibraPor100g == null) == 0, "Catálogo com fibras");
+            await db.Alimentos.UpdateOneAsync(a => a.Nome == "Arroz branco cozido",
+                Builders<Alimento>.Update.Unset(a => a.FibraPor100g));
+            await db.Alimentos.UpdateOneAsync(a => a.Nome == "Arroz integral cozido",
+                Builders<Alimento>.Update.Set(a => a.FibraPor100g, 0));
+            conferir(await CargaInicial.AtualizarFibrasAsync(db, catalogo) == 1, "Migração preenche apenas o campo ausente");
+            conferir(await CargaInicial.AtualizarFibrasAsync(db, catalogo) == 0, "Migração idempotente");
+            conferir((await db.Alimentos.Find(a => a.Nome == "Arroz integral cozido").FirstAsync()).FibraPor100g == 0, "Zero preservado");
             var resumo = await ImportadorSqlite.ImportarAsync(db, caminho, Path.Combine(pasta, "chaves"));
 
+            conferir((await db.Alimentos.Find(a => a.Id == 1).FirstAsync()).FibraPor100g == 1.6, "Importação recupera fibras do arroz");
+            conferir((await db.Alimentos.Find(a => a.Id == 9).FirstAsync()).FibraPor100g == null, "Importação preserva ausência de rótulo");
             conferir(resumo.Copiados["usuarios"] == 1 && resumo.Copiados["alimentos"] == 2 && resumo.Copiados["refeicoes"] == 1
                 && resumo.Copiados["planos"] == 1 && resumo.Copiados["treinos"] == 1 && resumo.Copiados["fichas"] == 1
                 && resumo.Copiados["sessoesTreino"] == 1 && resumo.Copiados["sugestoesIA"] == 1 && resumo.Copiados["usosIA"] == 1
