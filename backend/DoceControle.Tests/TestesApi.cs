@@ -42,6 +42,8 @@ public static class TestesApi
             });
             conferir(repetido.StatusCode == HttpStatusCode.Conflict, "E-mail único");
 
+            await ConferirSegurancaAsync(http, conferir);
+
             var hoje = DateTime.Now.ToString("yyyy-MM-dd");
             var metas = await http.PutAsJsonAsync("/api/metas", new
             {
@@ -151,6 +153,51 @@ public static class TestesApi
         }
     }
 
+    // Cabeçalhos, origem do pedido, tamanho do corpo e tentativas de senha (limite de 3 só neste teste).
+    private static async Task ConferirSegurancaAsync(HttpClient http, Action<bool, string> conferir)
+    {
+        var conta = await http.GetAsync("/api/conta");
+        var h = conta.Headers;
+        conferir(conta.IsSuccessStatusCode
+            && h.CacheControl?.NoStore == true
+            && h.TryGetValues("X-Content-Type-Options", out var nosniff) && nosniff.Single() == "nosniff"
+            && h.TryGetValues("X-Frame-Options", out var quadro) && quadro.Single() == "DENY"
+            && h.TryGetValues("Content-Security-Policy", out var csp) && csp.Single().Contains("frame-ancestors 'none'")
+            && !h.Contains("Server"),
+            "Cabeçalhos de segurança e resposta sem cache");
+
+        using var deFora = new HttpRequestMessage(HttpMethod.Put, "/api/conta/consentimento-ia")
+        {
+            Content = JsonContent.Create(new { consentir = false }),
+        };
+        deFora.Headers.Add("Sec-Fetch-Site", "cross-site");
+        var recusado = await http.SendAsync(deFora);
+        using var doSite = new HttpRequestMessage(HttpMethod.Put, "/api/conta/consentimento-ia")
+        {
+            Content = JsonContent.Create(new { consentir = false }),
+        };
+        doSite.Headers.Add("Sec-Fetch-Site", "same-origin");
+        var aceito = await http.SendAsync(doSite);
+        conferir(recusado.StatusCode == HttpStatusCode.Forbidden
+            && (string?)(await recusado.Content.ReadFromJsonAsync<JsonNode>())?["codigo"] == "origem_invalida"
+            && aceito.IsSuccessStatusCode,
+            "Pedido de outro site recusado e do próprio site aceito");
+
+        var enorme = new ByteArrayContent(new byte[11 * 1024 * 1024]);
+        enorme.Headers.ContentType = new("application/json");
+        var grande = await http.PostAsync("/api/ia/sugestoes/texto", enorme);
+        conferir(grande.StatusCode == HttpStatusCode.RequestEntityTooLarge, "Corpo acima de 10 MB recusado");
+
+        var tentativas = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+            tentativas.Add((await http.PostAsJsonAsync("/api/conta/entrar", new { email = "ninguem@exemplo.com", senha = "errada-" + i })).StatusCode);
+        var bloqueio = await http.PostAsJsonAsync("/api/conta/entrar", new { email = "NINGUEM@exemplo.com", senha = "outra" });
+        conferir(tentativas.All(s => s == HttpStatusCode.Unauthorized)
+            && bloqueio.StatusCode == HttpStatusCode.TooManyRequests
+            && (string?)(await bloqueio.Content.ReadFromJsonAsync<JsonNode>())?["codigo"] == "login_bloqueado",
+            "Tentativas de senha bloqueadas por e-mail, mesmo sem conta");
+    }
+
     private sealed class Api(Process processo, string url) : IDisposable
     {
         public string Url => url;
@@ -184,6 +231,7 @@ public static class TestesApi
         inicio.Environment["GROQ_API_KEY"] = "";
         inicio.Environment["Mongo__ConexaoUrl"] = conexao;
         inicio.Environment["Mongo__NomeBanco"] = nome;
+        inicio.Environment["Seguranca__TentativasLogin"] = "3";
         var processo = Process.Start(inicio)!;
         var log = new System.Text.StringBuilder();
         processo.OutputDataReceived += (_, e) => log.AppendLine(e.Data);

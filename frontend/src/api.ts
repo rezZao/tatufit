@@ -337,7 +337,9 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Prom
     const padrao =
       resposta.status === 429
         ? 'Muitas tentativas. Aguarde um minuto e tente de novo.'
-        : 'Não foi possível concluir. Tente de novo.'
+        : resposta.status === 413
+          ? 'O arquivo enviado é grande demais. Use uma foto menor ou menos páginas.'
+          : 'Não foi possível concluir. Tente de novo.'
     throw new ErroApi(erro?.mensagem ?? padrao, resposta.status, erro?.codigo)
   }
   return dados as T

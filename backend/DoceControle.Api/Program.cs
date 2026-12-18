@@ -120,7 +120,15 @@ builder.Services.AddDataProtection()
 if (string.IsNullOrWhiteSpace(config["urls"]))
     builder.WebHost.UseUrls($"http://localhost:{PortaLivre(5187)}");
 
+// Sem o cabeçalho "Server" e com teto no tamanho do corpo das requisições.
+builder.WebHost.ConfigureKestrel(o =>
+{
+    o.AddServerHeader = false;
+    o.Limits.MaxRequestBodySize = Seguranca.MaxBytesRequisicao;
+});
+
 builder.Services.AddSingleton(banco);
+builder.Services.AddSingleton<ProtecaoLogin>();
 
 builder.Services.AddScoped<ServicoDia>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
@@ -205,6 +213,14 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("entrada", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Teto geral da API por endereço, folgado para o uso normal; protege o banco gratuito de abusos.
+    var porMinuto = config.GetValue("Seguranca:RequisicoesPorMinuto", 600);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+        http.Request.Path.StartsWithSegments("/api")
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = porMinuto, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter("site"));
 });
 
 var app = builder.Build();
@@ -232,6 +248,8 @@ if (!emDesenvolvimento && !hospedagemLocal)
     app.UseHttpsRedirection();
 }
 
+app.UseCabecalhosSeguranca();
+app.UseProtecaoOrigem();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseRateLimiter();

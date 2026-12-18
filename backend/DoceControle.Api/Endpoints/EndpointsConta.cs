@@ -94,17 +94,27 @@ public static class EndpointsConta
         return Results.Ok();
     }
 
+    // Hash de uma senha aleatória: um e-mail sem conta leva o mesmo tempo de conferência que um com conta.
+    private static string? hashFicticio;
+
     private static async Task<IResult> Entrar(
-        EntrarReq req, BancoDeDados db, IPasswordHasher<Usuario> hasher, HttpContext http)
+        EntrarReq req, BancoDeDados db, IPasswordHasher<Usuario> hasher, ProtecaoLogin protecao, HttpContext http)
     {
         var email = req.Email?.Trim().ToLowerInvariant() ?? "";
+        if (protecao.Bloqueado(email)) return protecao.Recusa();
         var usuario = await db.Usuarios.Find(u => u.Email == email).FirstOrDefaultAsync();
 
-        var confere = usuario is not null &&
-            hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, req.Senha ?? "") != PasswordVerificationResult.Failed;
-        if (!confere) return Erro.Status(401, "E-mail ou senha incorretos.", "credenciais");
+        hashFicticio ??= hasher.HashPassword(new Usuario(), Guid.NewGuid().ToString("N"));
+        var confere = hasher.VerifyHashedPassword(
+            usuario ?? new Usuario(), usuario?.SenhaHash ?? hashFicticio, req.Senha ?? "") != PasswordVerificationResult.Failed;
+        if (usuario is null || !confere)
+        {
+            protecao.RegistrarFalha(email);
+            return Erro.Status(401, "E-mail ou senha incorretos.", "credenciais");
+        }
 
-        await Sessao.EntrarAsync(http, usuario!);
+        protecao.Limpar(email);
+        await Sessao.EntrarAsync(http, usuario);
         return Results.Ok();
     }
 
@@ -159,12 +169,17 @@ public static class EndpointsConta
 
     private static async Task<IResult> Excluir(
         ExcluirContaReq req, ClaimsPrincipal principal, BancoDeDados db, IPasswordHasher<Usuario> hasher,
-        IProvedorPagamento pagamento, HttpContext http, CancellationToken ct)
+        IProvedorPagamento pagamento, ProtecaoLogin protecao, HttpContext http, CancellationToken ct)
     {
         var id = principal.UsuarioId();
         var usuario = await db.Usuarios.Find(u => u.Id == id).FirstAsync(ct);
+        // A confirmação por senha conta como tentativa de acesso: uma sessão roubada não serve para descobrir a senha.
+        if (protecao.Bloqueado(usuario.Email)) return protecao.Recusa();
         if (hasher.VerifyHashedPassword(usuario, usuario.SenhaHash, req.Senha ?? "") == PasswordVerificationResult.Failed)
+        {
+            protecao.RegistrarFalha(usuario.Email);
             return Erro.Status(403, "Senha incorreta.", "credenciais");
+        }
 
         if (usuario.Plano == Plano.Premium) await pagamento.CancelarAsync(usuario, ct);
         // Sem exclusão em cascata no MongoDB: remove cada coleção da conta e, por último, o usuário.
