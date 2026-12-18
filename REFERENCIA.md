@@ -27,7 +27,6 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 |---|---|
 | `Program.cs` | Configuração, conexão com o MongoDB, modo `--importar-sqlite`, DataProtection, cookie e conferência da conta a cada pedido, limites de entrada e geral, teto do corpo, inicialização, arquivos estáticos e rotas. |
 | `Servicos/Seguranca.cs` | Cabeçalhos de segurança e CSP (iguais aos de `frontend/vercel.json`), sem cache na API, recusa de pedidos de outro site, bloqueio por e-mail após senhas erradas (`ProtecaoLogin`) e recusa do cookie de conta excluída ou de login encerrado ao sair ou trocar a senha (`ContasAtivas`, pela versão da sessão). Ver [docs/LGPD.md](docs/LGPD.md). |
-| `Servicos/LimpezaDados.cs` | Prazo de guarda: ao iniciar e a cada 24 horas, apaga os contadores de uso da IA com mais de 30 dias e as sugestões já confirmadas. |
 | `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
 | `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
 | `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, calorias, METs, ajuste de meta, normalização, validação e textos fixos. |
@@ -109,7 +108,7 @@ O banco é o MongoDB, acessado pelo `MongoDB.Driver` sem ORM. Coleções: `usuar
 
 - **IDs** — Os contratos continuam com IDs inteiros. A coleção `contadores` guarda o último ID de cada coleção e `ReservarIdsAsync` o incrementa de forma atômica. A importação preserva os IDs do SQLite e ajusta os contadores.
 - **Datas** — `DateTime` guarda o relógio local sem fuso, como o SQLite fazia, e volta como `Unspecified`. `DateOnly` e `TimeOnly` ficam como texto `aaaa-mm-dd` e `HH:mm:ss`. Não troque esses serializadores sem migrar os dados.
-- **Sem transações** — O código funciona num cluster M0 sem depender de transações. Cada operação crítica é atômica num documento: cota (`ReservarUsoIAAsync` incrementa só abaixo do limite, com índice único por conta e dia), sessão de treino (índice único por usuário e versão no filtro), confirmação de sugestão (exclusão condicionada a `Confirmada = false`, desde o prazo de guarda de 18/12/2026) e e-mail único. A meta do dia remove e grava de novo, protegida pelo índice único `UsuarioId + VigenteDesde`.
+- **Sem transações** — O código funciona num cluster M0 sem depender de transações. Cada operação crítica é atômica num documento: cota (`ReservarUsoIAAsync` incrementa só abaixo do limite, com índice único por conta e dia), sessão de treino (índice único por usuário e versão no filtro), confirmação de sugestão (atualização condicionada a `Confirmada = false`) e e-mail único. A meta do dia remove e grava de novo, protegida pelo índice único `UsuarioId + VigenteDesde`.
 - **Cota da IA** — O uso é reservado antes da chamada e devolvido se a IA falhar. A conta continua a contar só usos bem-sucedidos, agora sem ultrapassar o limite com pedidos simultâneos.
 - **Exclusão de conta** — Sem cascata no banco: `EndpointsConta.Excluir` apaga cada coleção da conta e, por último, o usuário.
 

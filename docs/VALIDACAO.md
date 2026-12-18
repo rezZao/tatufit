@@ -1,8 +1,16 @@
 # Validação do TatuFit
 
-## 18/12/2026 · Prazo de guarda (opção A)
+## 18/12/2026 · Envio e registros de IA mantidos no banco
 
-Feito pelo Claude Code (commit `2b7729a`), compilado na mesma pasta temporária.
+- Envio ao GitHub autorizado por Lucas: `8dfe0bf..c902b20` às 13h57 e a reversão `d16daf1` às 14h01. A conferência do pacote enviado não achou segredo ou conexão. O único dado pessoal é o e-mail de contato que Lucas escolheu.
+- A Vercel publicou o site novo: o pacote JavaScript traz a política. O Render publicou a API nova: `/saude` 200, `PUT /api/conta/nome` e `GET /api/conta/exportar` sem login dão 401, e uma rota inexistente dá 404. Pela Vercel, `/api/conta` e `PUT /api/conta/senha` sem login dão 401 com `Cache-Control: no-store`.
+- Reversão (`d16daf1`): `dotnet build` sem avisos, `npm --prefix frontend run build` aprovado, C# com 11 verificações puras e 48 de integração, Node com 29 de 29. O teste da etapa 1 agora confere que a sugestão confirmada continua no banco depois de gravar a refeição.
+- Leitura sem dados pessoais no banco de produção, depois da reversão: 7 contas, 6 refeições com IA (de 17 e 18/12) ligadas a 6 sugestões que não estão mais no banco, nenhuma sugestão guardada e 3 contadores de uso, de 17 e 18/12. A limpeza apagou as 6 sugestões confirmadas e nenhum contador (ver o registro de incidentes no [LGPD.md](LGPD.md#registro-de-incidentes)).
+- Não testados: se a reversão já está no ar no Render (sem login não há diferença visível entre as duas versões); login, telas internas e o console no site publicado, que precisam da conta de Lucas; e a tela de termos novos com uma conta real.
+
+## 18/12/2026 · Prazo de guarda (opção A), desfeito
+
+Feito pelo Claude Code (commit `2b7729a`), compilado na mesma pasta temporária. Desfeito no mesmo dia em `d16daf1`, porque Lucas decidiu manter os registros de IA no banco.
 
 - `dotnet build` sem avisos ou erros. `npm --prefix frontend run build` aprovado. `git diff --check` limpo.
 - `dotnet DoceControle.Tests.dll`: 11 verificações puras e 49 de integração. A nova grava dois contadores (31 e 30 dias atrás) e duas sugestões (uma confirmada, uma pendente), roda `LimpezaDados.ExecutarAsync` e confere que só sumiram o contador de 31 dias e a sugestão confirmada.

@@ -1,6 +1,10 @@
 # Histórico de entregas
 
-## 18/12/2026 · Prazo de guarda
+## 18/12/2026 · Envio e registros de IA mantidos
+
+Lucas pediu o envio ao GitHub, e os commits até `c902b20` foram publicados na Vercel e no Render, que voltou a fazer deploy. Logo depois, ele decidiu: "não quero que os registros de IA sejam apagados, tem que continuar no banco". O Claude Code desfez a opção A em `d16daf1` e enviou a correção. Nesse intervalo, a limpeza apagou em produção as 6 sugestões de IA já confirmadas, de 17 e 18/12. As refeições ficaram intactas e marcadas como feitas com IA. O Atlas M0 não tem cópia de segurança, e o caso entrou no [registro de incidentes](LGPD.md#registro-de-incidentes). Agora tudo fica até a exclusão da conta. Nenhuma RN numerada mudou.
+
+## 18/12/2026 · Prazo de guarda (desfeito em seguida)
 
 Lucas escolheu a opção A para a pendência 6. A sugestão da IA passou a ser apagada quando a refeição é gravada, e a refeição continua marcada como feita com IA. O serviço `LimpezaDados` apaga, ao iniciar a API e a cada 24 horas, os contadores de uso da IA com mais de 30 dias e as sugestões confirmadas antigas. O resto fica até a exclusão da conta, e contas sem uso não são apagadas. A política e a tela de termos novos citam os prazos, ainda na versão 1, que não foi publicada. Nenhuma RN numerada mudou. Commit `2b7729a`, não enviado. Consulte [regras](REGRAS.md#conta-sessão-e-privacidade) e [testes](VALIDACAO.md).
 
