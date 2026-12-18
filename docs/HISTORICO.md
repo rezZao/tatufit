@@ -8,7 +8,7 @@ Nenhuma RN numerada do TCC mudou. Mudaram duas regras auxiliares: a cota não ul
 
 Com a autorização de Lucas, o `--importar-sqlite` copiou o banco real para o `tatufit` no Atlas, com contagens conferidas: 1 conta, 91 alimentos, 1 plano, 1 refeição, 2 treinos, 1 ficha, 1 sugestão, 1 uso de IA e 1 chave de login. O SQLite ficou intacto como backup.
 
-Lucas conferiu o site com a própria conta e confirmou os dados. Para a publicação, pediu que o primeiro passo seja um repositório no GitHub e escolheu repositório privado. O histórico foi conferido antes do envio: nenhum segredo, banco ou arquivo grande. O e-mail pessoal de Lucas aparece só como autor dos commits. Lucas criou `rezZao/tatufit` (privado) e a branch `main` foi enviada.
+Lucas conferiu o site com a própria conta e confirmou os dados. Para a publicação, pediu que o primeiro passo seja um repositório no GitHub e escolheu repositório privado. O histórico foi conferido antes do envio: nenhum segredo, banco ou arquivo grande. O e-mail pessoal de Lucas aparece só como autor dos commits. Lucas criou `rezZao/tatufit` (privado) e a branch `main` foi enviada. No Render, o Blueprint foi associado ao serviço `docecontrole-api` que já existia na conta, agora no plano Free, com as variáveis secretas cadastradas por Lucas no painel. A API respondeu `/saude` com "ok" e `/api/conta` com 401 sem login.
 
 ## 17/12/2026 · Iniciador único (Claude Code)
 
