@@ -113,6 +113,11 @@ public class BancoDeDados
             x => x.UsuarioId == usuarioId && x.Data == dia && x.Quantidade > 0,
             Builders<UsoIA>.Update.Inc(x => x.Quantidade, -1));
 
+    // O MongoDB guarda datas com precisão de milissegundos. Um valor devolvido antes de ser lido
+    // do banco precisa da mesma precisão para não mudar na leitura seguinte.
+    public static DateTime AoMilissegundo(DateTime valor) =>
+        valor.AddTicks(-(valor.Ticks % TimeSpan.TicksPerMillisecond));
+
     public static bool ChaveDuplicada(MongoException ex) =>
         ex is MongoWriteException { WriteError.Category: ServerErrorCategory.DuplicateKey }
         || ex is MongoCommandException { Code: 11000 };

@@ -4,7 +4,7 @@
 
 Lucas aprovou a Etapa 4 com três decisões: migrar todos os registros do SQLite, usar o Atlas gratuito (M0) sem MongoDB local e publicar depois com API no Render e páginas na Vercel. O EF Core e o SQLite deram lugar ao `MongoDB.Driver`. Os IDs inteiros continuam, com contador atômico por coleção, para não alterar a API nem o frontend. As datas guardam a hora local sem fuso, como antes. As operações críticas ficaram atômicas sem transações. A cota da IA passou a reservar antes da chamada e devolver em caso de falha. A sessão de treino usa versão no filtro e a confirmação de sugestão foi condicionada. As chaves do cookie foram para o banco, então o login sobrevive a reinícios da hospedagem. O importador `--importar-sqlite` copia o SQLite anterior, com IDs e chaves, e confere as contagens. Testes de integração em C# e o teste em Node passaram a usar bancos descartáveis `tatufit_teste_*`.
 
-Nenhuma RN numerada do TCC mudou. Mudaram duas regras auxiliares: a cota não ultrapassa o limite com pedidos simultâneos, e uma refeição só aceita alimentos da base ou do próprio usuário. **Os testes com MongoDB ainda não rodaram**, porque o Atlas não estava configurado. Veja [VALIDACAO](VALIDACAO.md#mongodb-etapa-4).
+Nenhuma RN numerada do TCC mudou. Mudaram duas regras auxiliares: a cota não ultrapassa o limite com pedidos simultâneos, e uma refeição só aceita alimentos da base ou do próprio usuário. Depois que Lucas configurou o Atlas, os testes rodaram no cluster real: Node 10/10 e C# 11 + 30. A primeira rodada revelou que o início da sessão de treino mudava de precisão entre a resposta e a leitura. O valor passou a ser arredondado ao milissegundo. Veja [VALIDACAO](VALIDACAO.md#mongodb-etapa-4).
 
 ## 17/12/2026 · Iniciador único (Claude Code)
 

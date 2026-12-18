@@ -1,11 +1,11 @@
 # Retomar o TatuFit em outro chat
 
-**Atualizado em 17/12/2026. O banco passou a ser o MongoDB Atlas (Etapa 4 programada, aguardando validação com o Atlas real). GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl.**
+**Atualizado em 17/12/2026. O banco passou a ser o MongoDB Atlas, já testado no cluster de Lucas. GroqCloud é a única IA. Há um único iniciador, Iniciar-TatuFit.cmd: cole a chave da Groq para ativar a IA ou pressione Enter com o campo vazio para iniciar sem IA. Ele exige a variável Mongo__ConexaoUrl, que já está gravada no usuário do Windows deste computador. O Node.js 26 foi instalado.**
 
 **Ponto de retomada:**
-1. **Lucas** cria o cluster M0 no Atlas, o usuário do banco e a liberação de IP, e grava `Mongo__ConexaoUrl` como variável do usuário do Windows ([README → Conectar o MongoDB](README.md#conectar-o-mongodb)). Instala o Node.js LTS (`winget install OpenJS.NodeJS.LTS`), que faltava neste computador.
-2. **Agente**: com a variável no ambiente, fechar o TatuFit aberto, rodar `dotnet build`, `npm --prefix frontend run build`, `node --test testes/etapa1.test.mjs` e `dotnet run --no-build --project backend/DoceControle.Tests`. Corrigir o que falhar. Até aqui, **nenhum teste com MongoDB rodou** ([VALIDACAO](docs/VALIDACAO.md#mongodb-etapa-4)).
-3. **Lucas** roda a importação única dos dados reais (`--importar-sqlite`, README) e confere o site.
+1. ~~Atlas M0, usuário, IP liberado, `Mongo__ConexaoUrl` e Node.js~~ — feito por Lucas.
+2. ~~Build e testes com o Atlas~~ — feito: Node 10/10, C# 11 + 30 de integração ([VALIDACAO](docs/VALIDACAO.md#mongodb-etapa-4)). Um ajuste de precisão no início da sessão de treino.
+3. **Próximo:** importação única dos dados reais (`--importar-sqlite`, README). O banco `tatufit` ainda está vazio. Depois, conferir o site com os dados importados.
 4. Só então começar a **publicação**: API no Render e páginas na Vercel, com `0.0.0.0/0` no Network Access do Atlas.
 
 **Trabalho em conjunto:** Lucas alterna entre Codex e Claude Code nesta mesma pasta. Ao terminar qualquer tarefa, atualize este arquivo e o [histórico](docs/HISTORICO.md) antes de encerrar. Ao começar, confira `git status` e `git log`, porque o outro agente pode ter deixado commits ou alterações.
@@ -69,7 +69,7 @@ Escolhas técnicas desta etapa, sem efeito funcional: IDs inteiros com contador 
 
 Ajustes de prevenção de erros: a cota reserva o uso antes da chamada e o devolve em caso de falha; uma refeição só aceita alimentos da base ou do próprio usuário (antes aceitava o ID de alimento de outra conta); a confirmação de sugestão e a finalização da sessão de treino ficaram atômicas.
 
-Pendente: executar os testes com o Atlas, importar os dados reais e conferir o site. A proteção adicional das chaves de sessão segue como ponto a avaliar antes de abrir o site a mais pessoas.
+Testes executados no Atlas real em 17/12/2026, todos aprovados. Pendente: importar os dados reais e conferir o site. `npm ci` recusa o `package-lock.json` com o npm 11.21 (dependências opcionais `@emnapi` em beta); o build funciona com as dependências instaladas. A proteção adicional das chaves de sessão segue como ponto a avaliar antes de abrir o site a mais pessoas.
 
 ### 5 · Publicação
 

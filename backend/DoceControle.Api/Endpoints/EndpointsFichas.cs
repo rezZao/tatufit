@@ -68,7 +68,10 @@ public static class EndpointsFichas
         var uid = usuario.UsuarioId();
         var ficha = await db.Fichas.Find(f => f.Id == id && f.UsuarioId == uid).FirstOrDefaultAsync();
         if (ficha is null) return Results.NotFound();
-        var sessao = new SessaoTreino { Id = Guid.NewGuid(), UsuarioId = uid, InicioUtc = DateTime.UtcNow, PlanoJson = ficha.PlanoJson };
+        var sessao = new SessaoTreino
+        {
+            Id = Guid.NewGuid(), UsuarioId = uid, InicioUtc = BancoDeDados.AoMilissegundo(DateTime.UtcNow), PlanoJson = ficha.PlanoJson,
+        };
         try
         {
             await db.SessoesTreino.InsertOneAsync(sessao);
