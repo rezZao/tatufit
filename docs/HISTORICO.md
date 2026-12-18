@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Login fora do ar pelo Render
+
+Lucas não conseguiu entrar pelo celular. O login respondia `503` em qualquer aparelho, com `x-render-routing: hibernate-wake-error`: o Render gratuito não religava a API adormecida, durante um incidente do próprio Render ("Free services not spinning up", aberto às 14h31). O formulário de login, a API e o Atlas estavam certos, e nada foi alterado no código. Detalhes e como diagnosticar em [CONTINUIDADE.md](../CONTINUIDADE.md).
+
 ## 18/12/2026 · Envio e registros de IA mantidos
 
 Lucas pediu o envio ao GitHub, e os commits até `c902b20` foram publicados na Vercel e no Render, que voltou a fazer deploy. Logo depois, ele decidiu: "não quero que os registros de IA sejam apagados, tem que continuar no banco". O Claude Code desfez a opção A em `d16daf1` e enviou a correção. Nesse intervalo, a limpeza apagou em produção as 6 sugestões de IA já confirmadas, de 17 e 18/12. As refeições ficaram intactas e marcadas como feitas com IA. O Atlas M0 não tem cópia de segurança, e o caso entrou no [registro de incidentes](LGPD.md#registro-de-incidentes). Agora tudo fica até a exclusão da conta. Nenhuma RN numerada mudou.
