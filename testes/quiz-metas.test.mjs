@@ -210,6 +210,9 @@ test('a prévia distingue o prazo válido da estratégia incompatível e preserv
 })
 
 test('a prévia mantém bloqueios para todas as estratégias e confere os quilos antes da data', () => {
+  const bloqueado = calcularMetas({ ...base, treino, atividade: 'leve', objetivo: 'preservar', cuidados: ['condicao'] })
+  assert.equal(bloqueado.avisos.length, 1)
+  assert.match(bloqueado.avisos[0], /condição de saúde/)
   assert.match(erroQuilos(0, 70, 165), /0,1/)
   assert.match(erroQuilos(30, 70, 165), /peso final/)
   for (const situacao of [{ idade: 17 }, { cuidados: ['condicao'] }, { idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' }]) {

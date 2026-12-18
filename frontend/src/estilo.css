@@ -1863,6 +1863,12 @@ path.marca-critico {
 .meta-peso div { display: grid; gap: .15rem; }
 .meta-peso span, .resumo-prazo span { font-size: .9rem; color: var(--tinta-2); }
 .resumo-prazo, .cartao .meta-peso { background: var(--plano); }
+.conferencia-prazo { flex-basis: 100%; padding-top: .65rem; border-top: 1px solid var(--borda); }
+.conferencia-prazo p { margin: .2rem 0 0; color: var(--tinta-2); font-size: .94rem; }
+.conferencia-estrategia {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  padding: .4rem .9rem; border-radius: .9rem; background: var(--plano); margin-top: .75rem;
+}
 .ajuste-macros, .contas-quiz { border-top: 1px solid var(--borda); }
 .contas-quiz { margin-bottom: .75rem; }
 .contas-quiz ul { display: grid; gap: .45rem; padding-left: 1.25rem; color: var(--tinta-2); font-size: .93rem; }

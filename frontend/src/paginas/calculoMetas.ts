@@ -216,11 +216,6 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
     avisos.push('Com uma condição de saúde em acompanhamento, como diabetes ou doença renal, valide as metas com o seu médico ou nutricionista.')
   if (r.cuidados.includes('transtorno'))
     avisos.push('Com histórico de transtorno alimentar, metas numéricas podem fazer mal. Converse com a sua equipe de saúde antes de usá-las.')
-  if (prazoLimitado)
-    avisos.push('O prazo pedido exigiria um corte maior que o escolhido. Mantivemos o limite de ' + Math.round(teto * 100) + '%. Considere ampliar o prazo.')
-  if (compativel && metaProteina < proteinaPrevista)
-    avisos.push('A proteína foi limitada a 35% das calorias da base. Revise essa distribuição com um nutricionista.')
-
   let bloqueio = null
   if (perda && (r.idade < 18 || r.cuidados.length > 0 || r.pesoKg < 18.5 * (r.alturaCm / 100) ** 2))
     bloqueio = 'Para este perfil, defina a perda de peso com um profissional de saúde. Você pode inserir o plano orientado em Metas.'
@@ -229,6 +224,11 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
   else if (prazo && metaCalorias >= Math.round(gasto))
     bloqueio = 'Com essa quantidade e esse prazo, a meta arredondada não fica abaixo do gasto estimado. Revise a meta de peso.'
   else bloqueio = incompatibilidade
+
+  if (!bloqueio && prazoLimitado)
+    avisos.push('O prazo pedido exigiria um corte maior que o escolhido. Mantivemos o limite de ' + Math.round(teto * 100) + '%. Considere ampliar o prazo.')
+  if (!bloqueio && metaProteina < proteinaPrevista)
+    avisos.push('A proteína foi limitada a 35% das calorias da base. Revise essa distribuição com um nutricionista.')
 
   return { basal: Math.round(basal), gasto: Math.round(gasto), metaCalorias, metaProteina, limiteCarbo,
     metaGordura, metaFibra, avisos, proteinaKg, ajuste, carboCalculado, bloqueio, prazoLimitado, diasSugeridos }

@@ -5,14 +5,15 @@ import { AjusteMacros } from './AjusteMacros'
 import { dataDaMeta, ritmoSemanal } from './MetaPeso'
 import { dataIso, fmt, lerNumero, somarDias } from '../util'
 import {
-  calcularMetas,
+  conferirEstrategias,
+  erroQuilos,
   erroPrazo,
   diasEntre,
   prazoMinimo,
   prazoMaximo,
   perderPeso,
   treinoValido,
-  distribuicaoValida,
+  erroDistribuicao,
   type Distribuicao,
   type Deficit,
   type Estrategia,
@@ -24,7 +25,6 @@ import {
   type Cuidado,
   type Objetivo,
   type RefeicaoSugerida,
-  type ResultadoQuiz,
   type Sexo,
 } from './calculoMetas'
 
@@ -164,11 +164,24 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   const prazo = perda && comPrazo ? { quilos: lerNumero(quilos) ?? NaN, dias: diasEntre(inicio, fim) } : undefined
   const erro = prazo ? erroPrazo(prazo, medidas.pesoKg, medidas.alturaCm) : null
   const metaPerda = prazo && !erro ? { quilos: prazo.quilos, inicio, fim } : null
+  const passoPrazo = 5
+  const passoEstrategia = perda ? passoPrazo + 1 : passoPrazo
+  const erroQuantidade = prazo && quilos.trim() ? erroQuilos(prazo.quilos, medidas.pesoKg, medidas.alturaCm) : null
+  const conferir = passo >= passoEstrategia || (passo === passoPrazo && !!prazo)
+  const opcoes = conferir && objetivo && sexo && atividade && !erro
+    ? conferirEstrategias({ objetivo, sexo, atividade, controlarCarbo: carbo, cuidados: marcados, treino, deficit, prazo, ...medidas })
+    : null
+  const atual = opcoes?.[estrategia]
+  const alternativa = opcoes && estrategias.find(o => !opcoes[o.valor].erro)
+  const previa = atual?.resultado ?? null
+  const dataSugerida = previa?.diasSugeridos && previa.diasSugeridos <= prazoMaximo
+    ? somarDias(inicio, previa.diasSugeridos) : null
+  const trocar = !!(atual?.resultado.bloqueio && alternativa)
   const respondido = [
     objetivo !== '', sexo !== '', respostasValidas(medidas), atividade !== '',
     modalidade === 'nenhum' || (!!treino && treinoValido(treino)),
     ...(perda ? [!erro] : []),
-    true, refeicoes !== '', true,
+    !trocar, refeicoes !== '', true,
   ]
 
   function ir(novo: number) {
@@ -182,6 +195,16 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
         painel.current.scrollIntoView({ block: 'start' })
     })
   }
+
+  const opcoesEstrategia = estrategias.map(o => {
+    if (!opcoes || !alternativa) return o
+    const { resultado, erro } = opcoes[o.valor]
+    if (erro) return { ...o, detalhe: erro }
+    if (resultado.metaGordura == null || resultado.carboCalculado == null) return o
+    const gramas = fmt(resultado.metaProteina) + ' g de proteína'
+    return { ...o, detalhe: gramas + (o.valor === 'personalizada' ? ' para começar. Ajuste no resultado.'
+      : ' · ' + fmt(resultado.metaGordura) + ' g de gordura' + (carbo ? ' · ' + fmt(resultado.carboCalculado) + ' g de carboidratos' : '')) }
+  })
 
   const perguntas: [string, ReactNode][] = [
     ['Qual é o seu objetivo?', <Escolha nome="quiz-objetivo" opcoes={objetivos} valor={objetivo} aoEscolher={setObjetivo} />],
@@ -243,27 +266,58 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
           <div className="formulario-linha">
             <label className="campo">
               <span>Quilos a perder</span>
-              <input inputMode="decimal" required placeholder="Ex. 3,5" value={quilos} onChange={e => setQuilos(e.target.value)} />
+              <input inputMode="decimal" required aria-invalid={!!erroQuantidade} placeholder="Ex. 3,5" value={quilos} onChange={e => setQuilos(e.target.value)} />
             </label>
             <label className="campo">
               <span>Data da meta</span>
-              <input type="date" required min={somarDias(inicio, prazoMinimo)} max={somarDias(inicio, prazoMaximo)}
+              <input type="date" required aria-invalid={!!(fim && erro && !erroQuantidade && quilos.trim())} min={somarDias(inicio, prazoMinimo)} max={somarDias(inicio, prazoMaximo)}
                 value={fim} onChange={e => setFim(e.target.value)} />
             </label>
           </div>
-          {erro && quilos.trim() && fim && <p role="alert" className="erro-meta">{erro}</p>}
-          {metaPerda && <div className="resumo-prazo" role="status">
-            <strong>De {fmt(medidas.pesoKg)} kg para {fmt(medidas.pesoKg - prazo.quilos)} kg</strong>
-            <span>{prazo.dias} dias · {ritmoSemanal(prazo.quilos, prazo.dias)}</span>
-          </div>}
-          <p className="texto-apoio">Só salvamos a quantidade e as datas ao confirmar o plano.</p>
+          <div role="status" aria-atomic="true">
+            {erroQuantidade || (quilos.trim() && fim && erro) ? (
+              <p className="erro-meta">{erroQuantidade || erro}</p>
+            ) : !metaPerda ? (
+              <p className="texto-apoio">{!quilos.trim() ? 'Informe quantos quilos quer perder.' :
+                'Escolha uma data para conferir o ritmo e as opções de nutrientes.'}</p>
+            ) : opcoes && previa && (
+              <div className="resumo-prazo">
+                <strong>De {fmt(medidas.pesoKg)} kg para {fmt(medidas.pesoKg - prazo.quilos)} kg</strong>
+                <span>{prazo.dias} dias · {ritmoSemanal(prazo.quilos, prazo.dias)}</span>
+                <div className="conferencia-prazo">
+                  {!alternativa ? <p>{atual?.erro}</p> : <>
+                    {previa.prazoLimitado ? <>
+                      <strong>O prazo pede um corte maior que o ritmo escolhido.</strong>
+                      <p>O quiz limita a redução a {fmt(-previa.ajuste * 100)}%. Você pode manter a data como referência ou ampliar o prazo.</p>
+                      {dataSugerida && <button type="button" className="botao-texto" onClick={() => setFim(dataSugerida)}>
+                        Usar {dataDaMeta(dataSugerida)}
+                      </button>}
+                    </> : <strong>O prazo cabe no ritmo escolhido.</strong>}
+                    {opcoes.proteica.erro && !opcoes.equilibrada.erro ?
+                      <p><b>Mais proteínas</b> · {opcoes.proteica.erro} A opção “Equilibrada” mantém a data e prevê {fmt(opcoes.equilibrada.resultado.metaProteina)} g de proteína por dia.</p>
+                      : <p>Base estimada de {fmt(previa.metaCalorias)} kcal por dia. Compare as opções de nutrientes na próxima pergunta.</p>}
+                  </>}
+                </div>
+              </div>
+            )}
+          </div>
         </>}
       </>,
     ] as [string, ReactNode]] : []),
     [
       'Como quer distribuir os nutrientes?',
       <>
-        <Escolha nome="quiz-estrategia" opcoes={estrategias} valor={estrategia} aoEscolher={setEstrategia} />
+        {previa && alternativa && <p className="texto-apoio">Base de {fmt(previa.metaCalorias)} kcal por dia{metaPerda && ' · Meta para ' + dataDaMeta(metaPerda.fim)}</p>}
+        <Escolha nome="quiz-estrategia" opcoes={opcoesEstrategia} valor={estrategia} aoEscolher={setEstrategia} />
+        <div role="status">
+          {trocar && alternativa && <div className="conferencia-estrategia">
+            <strong>Escolha outra opção para continuar.</strong>
+            <button type="button" className="botao-texto" onClick={() => setEstrategia(alternativa.valor)}>
+              Usar {alternativa.rotulo}{metaPerda && ' e manter a data'}
+            </button>
+          </div>}
+          {!alternativa && atual?.erro && <p className="erro-meta">{atual.erro}</p>}
+        </div>
         <label className="marcar prazo-opcao">
           <input type="checkbox" checked={carbo} onChange={e => setCarbo(e.target.checked)} />
           Acompanhar o limite diário de carboidratos
@@ -305,18 +359,11 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     ],
   ]
 
-  const passoPrazo = 5 // Depois de objetivo, sexo, medidas, rotina e treinos.
   const total = perguntas.length
-  let resultado: ResultadoQuiz | null = null
-  if (passo === total && objetivo && sexo && atividade && !erro)
-    resultado = calcularMetas({ objetivo, sexo, atividade, controlarCarbo: carbo, cuidados: marcados,
-      treino, estrategia, deficit, prazo, ...medidas })
-
-  const dataSugerida = resultado?.diasSugeridos && resultado.diasSugeridos <= prazoMaximo
-    ? somarDias(inicio, resultado.diasSugeridos) : null
+  const resultado = passo === total ? previa : null
   const macros = editado ?? (resultado && resultado.metaGordura != null && resultado.carboCalculado != null
     ? { proteina: resultado.metaProteina, gordura: resultado.metaGordura, carbo: resultado.carboCalculado } : null)
-  const foraDaFaixa = macros && resultado && !distribuicaoValida(macros, resultado.metaCalorias, medidas.pesoKg, medidas.idade)
+  const foraDaFaixa = macros && resultado && erroDistribuicao(macros, resultado.metaCalorias, medidas.pesoKg, medidas.idade)
 
   function aplicar() {
     if (!resultado || !macros || resultado.bloqueio || foraDaFaixa || editado === null) return
@@ -335,7 +382,9 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   return (
     <details ref={painel} className="cartao importar-plano quiz-metas">
       <summary>Montar metas com um quiz</summary>
-      {resultado === null ? (
+      {erro && passo > passoPrazo ? (
+        <Aviso tipo="alerta">{erro} <button type="button" className="botao-texto" onClick={() => ir(passoPrazo)}>Rever a data</button></Aviso>
+      ) : resultado === null ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -364,7 +413,12 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
       ) : (
         <div className="quiz-resultado">
           <h3 tabIndex={-1}>Sugestão de metas</h3>
-          {resultado.bloqueio ? <Aviso tipo="alerta">{resultado.bloqueio}</Aviso> : macros && <>
+          {resultado.bloqueio ? (
+            <Aviso tipo="alerta" titulo="Por que o quiz não gerou uma sugestão?">
+              <p>{resultado.bloqueio}</p>
+              {resultado.avisos.map(a => <p key={a}>{a}</p>)}
+            </Aviso>
+          ) : macros && <>
             {metaPerda && <div className="resumo-prazo">
               <strong>Perder {fmt(metaPerda.quilos)} kg até {dataDaMeta(metaPerda.fim)}</strong>
               <span>Peso desejado de {fmt(medidas.pesoKg - metaPerda.quilos)} kg · {ritmoSemanal(metaPerda.quilos, diasEntre(metaPerda.inicio, metaPerda.fim))}</span>
@@ -386,7 +440,7 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
               <p className="texto-apoio">Carboidratos abaixo de 45% da energia. Confirme se a distribuição atende à sua rotina de treino com um nutricionista.</p>}
             <AjusteMacros kcal={resultado.metaCalorias} macros={macros} personalizado={estrategia === 'personalizada'}
               aoAlterar={setEditado} aoRestaurar={() => setEditado(undefined)} aplicado={aplicado} />
-            {foraDaFaixa && <Aviso tipo="alerta">A divisão ultrapassa os limites do quiz. Use de 10 a 35% de proteínas (até 2,4 g/kg), de {medidas.idade < 18 ? 25 : 20} a 35% de gorduras e de 30 a 65% de carboidratos ou restaure a sugestão.</Aviso>}
+            {foraDaFaixa && <Aviso tipo="alerta">{foraDaFaixa} Ajuste o valor ou restaure a sugestão.</Aviso>}
             <details className="contas-quiz">
               <summary>Como chegamos a essas metas?</summary>
               <ul>
@@ -406,7 +460,7 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
               </ul>
             </details>
           </>}
-          {resultado.avisos.length > 0 && (
+          {!resultado.bloqueio && resultado.avisos.length > 0 && (
             <Aviso tipo="alerta" titulo="Atenção antes de usar">
               {resultado.avisos.map((a) => <p key={a}>{a}</p>)}
             </Aviso>
@@ -431,9 +485,17 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
             <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(0)}>
               Rever respostas
             </button>
-            <button type="button" className="botao botao-pequeno" onClick={aplicar} disabled={aplicado || !!resultado.bloqueio || !!foraDaFaixa || editado === null}>
-              Usar no formulário
-            </button>
+            {perda && !marcados.length && medidas.idade >= 18 && <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(passoPrazo)}>
+              Rever ritmo e prazo
+            </button>}
+            {!resultado.bloqueio && <>
+              <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(passoEstrategia)}>
+                Trocar estratégia
+              </button>
+              <button type="button" className="botao botao-pequeno" onClick={aplicar} disabled={aplicado || !!foraDaFaixa || editado === null}>
+                Usar no formulário
+              </button>
+            </>}
           </div>
         </div>
       )}
