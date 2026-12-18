@@ -4,6 +4,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   calcularMetas,
+  distribuicaoValida,
+  erroPrazo,
+  redistribuir,
+  treinoValido,
   refeicoesParaQuantidade,
   respostasValidas,
   taxaBasal,
@@ -93,4 +97,79 @@ test('um perfil incompatível não gera limites negativos', () => {
   assert.equal(r.metaGordura, null)
   assert.equal(r.limiteCarbo, null)
   assert.match(r.avisos.join(' '), /faixas de referência/)
+})
+
+const treino = { modalidade: 'misto', sessoes: 3, minutos: 40, intensidade: 'moderada' }
+
+test('preservar massa e recompor usam o treino sem somar suas calorias', () => {
+  const preservar = calcularMetas({ ...base, objetivo: 'preservar', treino })
+  const semTreino = calcularMetas({ ...base, objetivo: 'preservar' })
+  assert.equal(preservar.gasto, semTreino.gasto)
+  assert.equal(preservar.metaCalorias, semTreino.metaCalorias)
+  assert.equal(preservar.metaProteina, 140)
+  assert.equal(semTreino.metaProteina, 126)
+  assert.equal(preservar.bloqueio, null)
+  const recompor = calcularMetas({ ...base, objetivo: 'recompor', treino, prazo: { quilos: 4, semanas: 1 } })
+  assert.equal(recompor.metaCalorias, 2160)
+  assert.equal(recompor.metaProteina, 126)
+  assert.equal(recompor.prazoLimitado, false)
+})
+
+test('treinos exigem duração e frequência inteiras e diferenciam o estímulo', () => {
+  for (const invalido of [{ sessoes: 0 }, { minutos: 481 }, { minutos: 1.5 }, { sessoes: NaN }])
+    assert.equal(treinoValido({ ...treino, ...invalido }), false)
+  for (const curto of [{ minutos: 15 }, { intensidade: 'leve' }, { modalidade: 'cardio' }, { sessoes: 1 }])
+    assert.equal(calcularMetas({ ...base, treino: { ...treino, ...curto } }).proteinaKg, 1.6)
+  assert.equal(calcularMetas({ ...base, treino }).proteinaKg, 1.8)
+})
+
+test('prazo e déficit definem a base sem ultrapassar o corte escolhido antes de arredondar', () => {
+  const prazo = { quilos: 4, semanas: 10 }
+  const gradual = calcularMetas({ ...base, prazo, deficit: 'gradual' })
+  const moderado = calcularMetas({ ...base, prazo, deficit: 'moderado' })
+  assert.equal(gradual.metaCalorias, 1950)
+  assert.equal(gradual.ajuste, -0.1)
+  assert.equal(moderado.metaCalorias, 1730)
+  assert.equal(moderado.ajuste, -0.2)
+  assert.equal(gradual.semanasSugeridas, 21)
+  assert.equal(moderado.semanasSugeridas, 11)
+  const longo = calcularMetas({ ...base, prazo: { ...prazo, semanas: 20 } })
+  assert.equal(longo.metaCalorias, 1940)
+  assert.equal(longo.semanasSugeridas, null)
+  assert.equal(longo.prazoLimitado, false)
+})
+
+test('valida objetivo, ritmo semanal, faixas e casos sensíveis', () => {
+  for (const [quilos, semanas] of [[2, 0], [2, 3.4], [2, 105], [0, 4], [3.33, 20], [Infinity, 10], [4, 5], [22, 70]])
+    assert.ok(erroPrazo({ quilos, semanas }, 70, 165))
+  assert.equal(erroPrazo({ quilos: 3.5, semanas: 5 }, 70, 165), null)
+  assert.equal(erroPrazo({ quilos: 2.7, semanas: 3 }, 100, 165), null)
+  for (const situacao of [{ idade: 17 }, { cuidados: ['gestacao'] }, { cuidados: ['transtorno'] }, { cuidados: ['condicao'] }, { pesoKg: 48 }])
+    assert.ok(calcularMetas({ ...base, ...situacao }).bloqueio)
+})
+
+test('a estratégia muda a distribuição e mantém a energia', () => {
+  const normal = calcularMetas(base)
+  const proteica = calcularMetas({ ...base, estrategia: 'proteica' })
+  const reduzida = calcularMetas({ ...base, estrategia: 'reduzida' })
+  assert.ok(proteica.metaProteina > normal.metaProteina)
+  assert.ok(reduzida.limiteCarbo < normal.limiteCarbo)
+  for (const r of [normal, proteica, reduzida]) {
+    assert.equal(r.bloqueio, null)
+    assert.ok(Math.abs(4 * (r.metaProteina + r.limiteCarbo) + 9 * r.metaGordura - r.metaCalorias) < 7)
+  }
+  const limite = calcularMetas({ ...base, treino, objetivo: 'preservar', estrategia: 'proteica' })
+  assert.equal(limite.metaProteina, 151)
+  assert.equal(limite.bloqueio, null)
+})
+
+test('editar porcentagens e gramas recalcula o saldo, inclusive com vírgula já convertida', () => {
+  const macros = { proteina: 120, gordura: 60, carbo: 195 }
+  const p = redistribuir(1800, macros, 'proteina', 135.5, false)
+  assert.deepEqual(p, { proteina: 135.5, gordura: 60, carbo: 179.5 })
+  assert.equal(redistribuir(1800, p, 'carbo', 40, true).gordura, 59.8)
+  assert.equal(redistribuir(1800, p, 'gordura', 25, true).carbo, 202)
+  assert.equal(distribuicaoValida(p, 1800, 70, 35), true)
+  assert.equal(distribuicaoValida({ ...p, proteina: 200 }, 1800, 70, 35), false)
+  for (const valor of [NaN, Infinity, -1, 0, 9999]) assert.equal(redistribuir(1800, p, 'carbo', valor, false), null)
 })
