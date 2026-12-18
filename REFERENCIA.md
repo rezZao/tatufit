@@ -25,7 +25,8 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `Program.cs` | Configuração, conexão com o MongoDB, modo `--importar-sqlite`, DataProtection, cookie, limites de entrada, inicialização, arquivos estáticos e rotas. |
+| `Program.cs` | Configuração, conexão com o MongoDB, modo `--importar-sqlite`, DataProtection, cookie e conferência da conta a cada pedido, limites de entrada e geral, teto do corpo, inicialização, arquivos estáticos e rotas. |
+| `Servicos/Seguranca.cs` | Cabeçalhos de segurança e CSP (iguais aos de `frontend/vercel.json`), sem cache na API, recusa de pedidos de outro site, bloqueio por e-mail após senhas erradas (`ProtecaoLogin`) e recusa do cookie de conta excluída (`ContasAtivas`). Ver [docs/LGPD.md](docs/LGPD.md). |
 | `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
 | `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
 | `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, calorias, METs, ajuste de meta, normalização, validação e textos fixos. |

@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 18/12/2026 · Segurança e LGPD
+
+A pedido de Lucas ("preciso da skill de lgpd, e deixar o site muito seguro"), o Claude Code reforçou a API e o site sem mudar regras de negócio: cabeçalhos de segurança e CSP na API e na Vercel, respostas da API sem cache, recusa de pedidos de outro site, bloqueio de 15 minutos por e-mail após 8 senhas erradas, teto de 10 MB e de 600 pedidos por minuto, e sem cabeçalho `Server`. Corrigiu uma falha: depois de excluir a conta, outro aparelho conectado ainda gravava dados órfãos por até 60 minutos. Criou o [docs/LGPD.md](LGPD.md), com inventário de dados, operadores, direitos do titular, riscos e nove pendências que dependem de Lucas, e a skill local `.claude/skills/lgpd`. Não existe uma skill de LGPD pronta para instalar; o catálogo tem plugins de privacidade baseados no GDPR. Nenhuma RN numerada mudou. Commits `b443b5c` e `07ba057`. Consulte [testes](VALIDACAO.md).
+
 ## 18/12/2026 · Conferência das estratégias do quiz
 
 Codex implementou e Claude Code documentou. A pergunta de ritmo e prazo confere a quantidade antes da data e mostra se o prazo cabe no ritmo escolhido. Ela também avisa quando a opção Mais proteínas não cabe. A pergunta de distribuição mostra os gramas ou o motivo de cada opção e não avança com uma estratégia bloqueada se houver outra compatível. O resultado explica o bloqueio e oferece "Trocar estratégia" e "Rever ritmo e prazo". Os limites e as RNs numeradas não mudaram. Commits `40affa8` e `f889e06`. Consulte [regras](REGRAS.md#conferência-das-respostas) e [testes](VALIDACAO.md).

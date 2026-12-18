@@ -111,6 +111,8 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 | `Sessao__MinutosInatividade` | Janela de sessão renovável, 60 minutos por padrão. Manter a aba aberta sem realizar requisições não renova a sessão. |
 | `CodigoBarras__UrlBase` | Base de consulta de produtos, por padrão Open Food Facts. |
 | `Hospedagem__Local` e `Hospedagem__AbrirNavegador` | Modo local e abertura automática do navegador. Na hospedagem ambos ficam desativados. |
+| `Seguranca__TentativasLogin` e `Seguranca__MinutosBloqueioLogin` | Senhas erradas seguidas que bloqueiam o e-mail e a duração do bloqueio. Padrão de 8 tentativas e 15 minutos. |
+| `Seguranca__RequisicoesPorMinuto` | Teto de pedidos à API por endereço, 600 por minuto por padrão. |
 
 ### Integrações e privacidade
 
@@ -118,6 +120,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 - A IA pode identificar refeições ou estimar dados de um alimento. Fotos de refeição e rótulo exigem o plano premium. A leitura de plano alimentar por foto ou PDF exige confirmação específica a cada envio, inclusive no plano gratuito.
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e pode manter dados estruturados de sugestões de refeições. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.
+- O inventário de dados pessoais, os operadores, os direitos do titular, as proteções de segurança e as pendências da LGPD estão em [docs/LGPD.md](docs/LGPD.md).
 
 ## Publicação e Windows
 

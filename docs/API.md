@@ -161,9 +161,12 @@ A resposta de erro da aplicação contém `mensagem` e pode incluir `codigo`. A 
 | HTTP | Significado |
 |---|---|
 | 400 | Entrada inválida, consentimento obrigatório ausente, documento sem confirmação ou soma das refeições acima do limite. |
-| 401 | Sessão inválida ou credenciais incorretas. |
-| 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão. |
+| 401 | Sessão inválida, conta excluída ou credenciais incorretas. |
+| 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão. Também `origem_invalida`, para pedidos que alteram dados vindos de outro site (`Sec-Fetch-Site` igual a `cross-site` ou `same-site`). |
 | 404 | Rota ou registro não encontrado. |
 | 409 | Sessão de treino já aberta, encerrada ou com versão desatualizada. E-mail ou nome de alimento já usado, ou alimento vinculado a uma refeição. |
-| 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. |
+| 413 | Corpo do pedido acima de 10 MB. |
+| 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. Oito senhas erradas seguidas bloqueiam o e-mail por 15 minutos (`login_bloqueado`), mesmo sem conta, e a senha errada na exclusão conta. A API toda aceita até 600 pedidos por minuto por IP. |
 | 503 | IA desativada, falha do provedor ou consulta de produto indisponível. |
+
+Todas as respostas levam cabeçalhos de segurança, e as de `/api` saem com `Cache-Control: no-store`. Detalhes em [LGPD.md](LGPD.md#segurança-arts-46-a-49).

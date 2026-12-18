@@ -1,5 +1,16 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Segurança e LGPD
+
+Feito pelo Claude Code (commits `b443b5c` e `07ba057`). O TatuFit aberto por Lucas prendia `bin\Debug`, então a API e os testes foram compilados numa pasta temporária, que também serviu de `TATUFIT_DLL_TESTE`.
+
+- `dotnet build` dos dois projetos e `npm --prefix frontend run build` sem avisos ou erros. `git diff --check` limpo.
+- `dotnet DoceControle.Tests.dll`: 11 verificações puras e 41 de integração no Atlas, em bancos descartáveis. As cinco novas conferem cabeçalhos (`nosniff`, `DENY`, CSP e ausência de `Server`) e `no-store` em `/api/conta`; 403 `origem_invalida` com `Sec-Fetch-Site: cross-site` e 200 com `same-origin`; 413 para 11 MB; três senhas erradas num e-mail sem conta seguidas de 429 `login_bloqueado`, com o e-mail em maiúsculas (limite de 3 só no teste); e 401 para leitura e gravação com o cookie copiado de outro aparelho depois da exclusão da conta.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs`: 29 de 29.
+- No navegador do Claude, com a API em modo de desenvolvimento e o banco `tatufit_teste_visual`, foi criada uma conta descartável, apagada no fim. Hoje, Metas, Treinos (com as imagens), Conta e Histórico abriram sem violação da CSP nem erros além do 401 anterior ao login. Com a CSP ativa, o PDF.js converteu um PDF sintético de uma página, o WebAssembly da leitora compilou e a leitora devolveu zero códigos numa imagem em branco.
+- `npm audit --omit=dev` e `dotnet list package --vulnerable --include-transitive` sem vulnerabilidades conhecidas.
+- Não testados: os cabeçalhos da Vercel publicados (a CSP de `vercel.json` é a mesma da API, mas só vale depois do próximo deploy); a leitura de um código de barras real e a câmera no celular; o bloqueio por e-mail com a API atrás da Vercel e do Render; e se a Vercel repassa `Sec-Fetch-Site` ao Render (sem o cabeçalho o pedido passa, como antes).
+
 ## 18/12/2026 · Conferência das estratégias do quiz
 
 Validação dos commits `40affa8` e `f889e06`, feitos pelo Codex. A documentação e esta conferência foram feitas pelo Claude Code.
