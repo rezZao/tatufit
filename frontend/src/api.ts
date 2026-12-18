@@ -70,7 +70,14 @@ export interface Meta {
   metaProteina: number | null
 }
 
+export interface MetaPerda {
+  quilos: number
+  semanas: number
+  inicio: string
+}
+
 export interface PlanoAlimentar {
+  metaPerda: MetaPerda | null
   id: number
   vigenteDesde: string
   metaCaloriasDia: number | null
@@ -84,6 +91,7 @@ export interface PlanoAlimentar {
 }
 
 export interface PlanoAlimentarEnvio {
+  metaPerda: MetaPerda | null
   metaCaloriasDia: number | null
   percentualTreino: number | null
   limiteCarboDia: number | null

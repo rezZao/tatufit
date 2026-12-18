@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { api, mensagemDeErro, type PlanoAlimentarLido } from '../api'
+import { api, mensagemDeErro, type PlanoAlimentarLido, type MetaPerda } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { useConta, useContaAtiva } from '../conta'
 import {
@@ -14,6 +14,7 @@ import {
   useDados,
   usosRestantesDaIA,
 } from '../util'
+import { MetaPeso } from './MetaPeso'
 import { QuizMetas, type MetasDoQuiz } from './QuizMetas'
 
 interface RefeicaoForm {
@@ -228,6 +229,7 @@ export function MetasPagina() {
   const [leitura, setLeitura] = useState<PlanoAlimentarLido | null>(null)
   const { recarregar: recarregarConta } = useConta()
   const { dados: atual, erro: erroCarga, carregando, recarregar } = useDados(() => api.metas(dataIso()), [])
+  const [metaPerda, setMetaPerda] = useState<MetaPerda | null>(null)
   const [percentual, setPercentual] = useState('')
   const [calorias, setCalorias] = useState('')
   const [limite, setLimite] = useState('')
@@ -246,6 +248,7 @@ export function MetasPagina() {
 
   useEffect(() => {
     if (!atual) return
+    setMetaPerda(atual.metaPerda ?? null)
     setPercentual(String(atual.percentualTreino ?? ''))
     setCalorias(String(atual.metaCaloriasDia ?? ''))
     setLimite(String(atual.limiteCarboDia ?? ''))
@@ -304,6 +307,7 @@ export function MetasPagina() {
 
   function usarQuiz(metas: MetasDoQuiz) {
     limparRetorno()
+    setMetaPerda(metas.metaPerda)
     setCalorias(String(metas.metaCalorias))
     setGordura(String(metas.metaGordura ?? ''))
     setFibra(String(metas.metaFibra))
@@ -331,6 +335,7 @@ export function MetasPagina() {
     setErro(null)
     try {
       await api.salvarMetas({
+        metaPerda,
         metaCaloriasDia: lerNumero(calorias),
         percentualTreino: calorias.trim() ? lerNumero(percentual) : null,
         limiteCarboDia: limiteNumero,
@@ -376,6 +381,14 @@ export function MetasPagina() {
           ) : (
             <p className="texto-apoio">Preencha suas metas ou revise os valores importados do plano alimentar.</p>
           )}
+          {metaPerda && <>
+            <MetaPeso meta={metaPerda} data={dataIso()} remover={() => { limparRetorno(); setMetaPerda(null) }} />
+            <p className="texto-apoio">Para mudar a quantidade ou o prazo, refaça o quiz. Remover a meta de peso mantém os valores diários.</p>
+          </>}
+          {atual?.metaPerda && !metaPerda && <p role="status" className="texto-apoio">
+            Ao salvar, o plano ficará sem a meta de peso.{' '}
+            <button type="button" className="botao-texto" onClick={() => setMetaPerda(atual.metaPerda)}>Desfazer</button>
+          </p>}
           <div className="formulario-linha metas-diarias">
             <CampoMeta rotulo="Meta base (kcal por dia)" valor={calorias} aoMudar={setCalorias}
               minimo={1} maximo={50000} opcional={!!limite.trim()} dica="Informe o valor antes do ajuste dos treinos." />

@@ -1,3 +1,4 @@
+import { MetaPeso } from './MetaPeso'
 import { Macros } from '../componentes/Macros'
 import { useContaAtiva } from '../conta'
 import { Energia } from '../componentes/Energia'
@@ -194,6 +195,7 @@ export function Painel() {
         <Energia dia={dia} />
         <Macros key={dia.data} dia={dia} />
       </div>
+      {dia.planoAlimentar?.metaPerda && <MetaPeso meta={dia.planoAlimentar.metaPerda} data={data} />}
       <div className="grade-dia agenda">
         <div>
           <div className="cabecalho-pagina">

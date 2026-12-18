@@ -1,8 +1,19 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Aviso } from '../componentes/Base'
-import { fmt, lerNumero } from '../util'
+import type { MetaPerda } from '../api'
+import { AjusteMacros } from './AjusteMacros'
+import { dataFinal, ritmoSemanal } from './MetaPeso'
+import { dataIso, fmt, lerNumero } from '../util'
 import {
   calcularMetas,
+  erroPrazo,
+  perderPeso,
+  treinoValido,
+  distribuicaoValida,
+  type Distribuicao,
+  type Deficit,
+  type Estrategia,
+  type RotinaTreino,
   limitesQuiz,
   refeicoesParaQuantidade,
   respostasValidas,
@@ -15,6 +26,7 @@ import {
 } from './calculoMetas'
 
 export interface MetasDoQuiz {
+  metaPerda: MetaPerda | null
   metaCalorias: number
   metaProteina: number
   metaGordura: number | null
@@ -31,7 +43,9 @@ interface Opcao<T extends string> {
 }
 
 const objetivos: Opcao<Objetivo>[] = [
-  { valor: 'perder', rotulo: 'Perder peso', detalhe: 'A meta fica 20% abaixo do gasto estimado.' },
+  { valor: 'perder', rotulo: 'Perder peso', detalhe: 'Escolha um ritmo e, se quiser, um prazo.' },
+  { valor: 'preservar', rotulo: 'Perder gordura e preservar massa muscular', detalhe: 'Déficit com prioridade para proteínas.' },
+  { valor: 'recompor', rotulo: 'Recomposição corporal', detalhe: 'Calorias de manutenção com mais proteína e foco em treino de força.' },
   { valor: 'manter', rotulo: 'Manter o peso', detalhe: 'A meta acompanha o gasto estimado.' },
   { valor: 'ganhar', rotulo: 'Ganhar peso ou massa', detalhe: 'A meta fica 10% acima do gasto estimado.' },
 ]
@@ -48,9 +62,19 @@ const atividades: Opcao<Atividade>[] = [
   { valor: 'muito', rotulo: 'Muito ativo', detalhe: 'Tenho trabalho físico pesado.' },
 ]
 
-const opcoesCarbo: Opcao<'sim' | 'nao'>[] = [
-  { valor: 'sim', rotulo: 'Sim', detalhe: 'O cálculo parte de 45% das calorias e considera as metas de proteínas e gorduras.' },
-  { valor: 'nao', rotulo: 'Não', detalhe: 'O campo de carboidratos fica em branco. Você pode preenchê-lo depois.' },
+const estrategias: Opcao<Estrategia>[] = [
+  { valor: 'equilibrada', rotulo: 'Equilibrada', detalhe: 'Distribuição sugerida para seu objetivo e seus treinos.' },
+  { valor: 'proteica', rotulo: 'Mais proteínas', detalhe: 'Aumenta a parcela de proteína dentro dos limites do quiz.' },
+  { valor: 'reduzida', rotulo: 'Menos carboidratos', detalhe: 'Reserva 35% da energia para gorduras e mantém a proteína do objetivo.' },
+  { valor: 'personalizada', rotulo: 'Personalizada', detalhe: 'Ajuste gramas ou porcentagens no resultado.' },
+]
+
+const modalidades: Opcao<RotinaTreino['modalidade'] | 'nenhum'>[] = [
+  { valor: 'forca', rotulo: 'Musculação ou força' },
+  { valor: 'cardio', rotulo: 'Cardio' },
+  { valor: 'misto', rotulo: 'Força e cardio' },
+  { valor: 'outro', rotulo: 'Outra modalidade' },
+  { valor: 'nenhum', rotulo: 'Não treino no momento' },
 ]
 
 const cuidados: Opcao<Cuidado>[] = [
@@ -59,7 +83,7 @@ const cuidados: Opcao<Cuidado>[] = [
   { valor: 'transtorno', rotulo: 'Tenho ou já tive transtorno alimentar' },
 ]
 
-const TOTAL_PERGUNTAS = 7
+
 
 function Escolha<T extends string>({ nome, opcoes, valor, aoEscolher }: {
   nome: string
@@ -82,20 +106,21 @@ function Escolha<T extends string>({ nome, opcoes, valor, aoEscolher }: {
   )
 }
 
-function Medida({ rotulo, valor, aoMudar, minimo, maximo }: {
+function Medida({ rotulo, valor, aoMudar, minimo, maximo, inteiro = false }: {
   rotulo: string
   valor: string
   aoMudar: (valor: string) => void
   minimo: number
   maximo: number
+  inteiro?: boolean
 }) {
   const numero = lerNumero(valor)
-  const invalido = valor.trim() !== '' && (numero === null || numero < minimo || numero > maximo)
+  const invalido = valor.trim() !== '' && (numero === null || numero < minimo || numero > maximo || (inteiro && !Number.isInteger(numero)))
   return (
     <label className="campo campo-curto">
       <span>{rotulo}</span>
-      <input inputMode="decimal" value={valor} aria-invalid={invalido} onChange={(e) => aoMudar(e.target.value)} />
-      <small className={invalido ? 'erro-meta' : undefined}>De {fmt(minimo)} a {fmt(maximo)}</small>
+      <input inputMode={inteiro ? 'numeric' : 'decimal'} value={valor} aria-invalid={invalido} onChange={(e) => aoMudar(e.target.value)} />
+      <small className={invalido ? 'erro-meta' : undefined}>De {fmt(minimo)} a {fmt(maximo)}{inteiro && invalido && ' em números inteiros'}</small>
     </label>
   )
 }
@@ -104,6 +129,7 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   refeicoesAtuais: number
   aoAplicar: (metas: MetasDoQuiz) => void
 }) {
+  const painel = useRef<HTMLDetailsElement>(null)
   const [passo, setPasso] = useState(0)
   const [objetivo, setObjetivo] = useState<Objetivo | ''>('')
   const [sexo, setSexo] = useState<Sexo | ''>('')
@@ -111,42 +137,46 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
   const [altura, setAltura] = useState('')
   const [peso, setPeso] = useState('')
   const [atividade, setAtividade] = useState<Atividade | ''>('')
-  const [carbo, setCarbo] = useState<'sim' | 'nao' | ''>('')
+  const [modalidade, setModalidade] = useState<RotinaTreino['modalidade'] | 'nenhum' | ''>('')
+  const [sessoes, setSessoes] = useState('')
+  const [minutos, setMinutos] = useState('')
+  const [intensidade, setIntensidade] = useState<RotinaTreino['intensidade']>('moderada')
+  const [deficit, setDeficit] = useState<Deficit>('gradual')
+  const [comPrazo, setComPrazo] = useState(false)
+  const [quilos, setQuilos] = useState('')
+  const [semanas, setSemanas] = useState('')
+  const [estrategia, setEstrategia] = useState<Estrategia>('equilibrada')
+  const [carbo, setCarbo] = useState(true)
+  const [editado, setEditado] = useState<Distribuicao | null | undefined>()
   const [refeicoes, setRefeicoes] = useState<string>('manter')
   const [marcados, setMarcados] = useState<Cuidado[]>([])
   const [aplicado, setAplicado] = useState(false)
 
   const medidas = { idade: lerNumero(idade) ?? NaN, alturaCm: lerNumero(altura) ?? NaN, pesoKg: lerNumero(peso) ?? NaN }
+  const perda = !!objetivo && perderPeso(objetivo)
+  const treino: RotinaTreino | undefined = modalidade && modalidade !== 'nenhum'
+    ? { modalidade, sessoes: lerNumero(sessoes) ?? NaN, minutos: lerNumero(minutos) ?? NaN, intensidade }
+    : undefined
+  const prazo = perda && comPrazo ? { quilos: lerNumero(quilos) ?? NaN, semanas: lerNumero(semanas) ?? NaN } : undefined
+  const erro = prazo ? erroPrazo(prazo, medidas.pesoKg, medidas.alturaCm) : null
+  const metaPerda = prazo && !erro ? { ...prazo, inicio: dataIso() } : null
   const respondido = [
-    objetivo !== '',
-    sexo !== '',
-    respostasValidas(medidas),
-    atividade !== '',
-    carbo !== '',
-    refeicoes !== '',
-    true,
+    objetivo !== '', sexo !== '', respostasValidas(medidas), atividade !== '',
+    modalidade === 'nenhum' || (!!treino && treinoValido(treino)),
+    ...(perda ? [!erro] : []),
+    true, refeicoes !== '', true,
   ]
-
-  let resultado: ResultadoQuiz | null = null
-  if (passo === TOTAL_PERGUNTAS && objetivo && sexo && atividade && carbo)
-    resultado = calcularMetas({ objetivo, sexo, atividade, controlarCarbo: carbo === 'sim', cuidados: marcados, ...medidas })
 
   function ir(novo: number) {
     setAplicado(false)
+    setEditado(undefined)
     setPasso(novo)
-  }
-
-  function aplicar() {
-    if (!resultado) return
-    aoAplicar({
-      metaCalorias: resultado.metaCalorias,
-      metaProteina: resultado.metaProteina,
-      metaGordura: resultado.metaGordura,
-      metaFibra: resultado.metaFibra,
-      limiteCarbo: resultado.limiteCarbo,
-      refeicoes: refeicoes === 'manter' ? null : refeicoesParaQuantidade(Number(refeicoes)),
+    requestAnimationFrame(() => {
+      const titulo = painel.current?.querySelector<HTMLElement>('legend, h3')
+      titulo?.focus({ preventScroll: true })
+      if (painel.current && painel.current.getBoundingClientRect().top < 0)
+        painel.current.scrollIntoView({ block: 'start' })
     })
-    setAplicado(true)
   }
 
   const perguntas: [string, ReactNode][] = [
@@ -161,9 +191,9 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     [
       'Quais são as suas medidas?',
       <>
-        <p className="texto-apoio">Usadas só neste cálculo. Nada fica guardado.</p>
+        <p className="texto-apoio">Idade, altura e peso ficam apenas neste cálculo. Informe a altura em centímetros.</p>
         <div className="formulario-linha">
-          <Medida rotulo="Idade (anos)" valor={idade} aoMudar={setIdade} {...limitesQuiz.idade} />
+          <Medida inteiro rotulo="Idade (anos)" valor={idade} aoMudar={setIdade} {...limitesQuiz.idade} />
           <Medida rotulo="Altura (cm)" valor={altura} aoMudar={setAltura} {...limitesQuiz.alturaCm} />
           <Medida rotulo="Peso (kg)" valor={peso} aoMudar={setPeso} {...limitesQuiz.pesoKg} />
         </div>
@@ -176,7 +206,59 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
         <Escolha nome="quiz-atividade" opcoes={atividades} valor={atividade} aoEscolher={setAtividade} />
       </>,
     ],
-    ['Quer acompanhar um limite de carboidratos?', <Escolha nome="quiz-carbo" opcoes={opcoesCarbo} valor={carbo} aoEscolher={setCarbo} />],
+    [
+      'Como você costuma treinar?',
+      <>
+        <Escolha nome="quiz-modalidade" opcoes={modalidades} valor={modalidade} aoEscolher={setModalidade} />
+        {treino && <>
+          <div className="formulario-linha rotina-quiz">
+            <Medida inteiro rotulo="Treinos por semana" valor={sessoes} aoMudar={setSessoes} minimo={1} maximo={14} />
+            <Medida inteiro rotulo="Minutos por treino" valor={minutos} aoMudar={setMinutos} minimo={1} maximo={480} />
+            <label className="campo"><span>Intensidade habitual</span>
+              <select value={intensidade} onChange={e => setIntensidade(e.target.value as RotinaTreino['intensidade'])}>
+                <option value="leve">Leve</option><option value="moderada">Moderada</option><option value="alta">Alta</option>
+              </select>
+            </label>
+          </div>
+          <p className="texto-apoio">Use números inteiros. O treino planejado orienta a proteína. Só os treinos registrados podem acrescentar calorias.</p>
+        </>}
+      </>,
+    ],
+    ...(perda ? [[
+      'Qual ritmo você prefere?',
+      <>
+        <Escolha nome="quiz-deficit" opcoes={[
+          { valor: 'gradual', rotulo: 'Gradual', detalhe: 'Reduz até 10% do gasto diário estimado.' },
+          { valor: 'moderado', rotulo: 'Moderado', detalhe: 'Reduz até 20% do gasto diário estimado.' },
+        ]} valor={deficit} aoEscolher={setDeficit} />
+        <label className="marcar prazo-opcao">
+          <input type="checkbox" checked={comPrazo} onChange={e => setComPrazo(e.target.checked)} />
+          Quero definir quantos quilos perder e em quanto tempo
+        </label>
+        {prazo && <>
+          <div className="formulario-linha">
+            <Medida rotulo="Quilos a perder" valor={quilos} aoMudar={setQuilos} minimo={0.1} maximo={100} />
+            <Medida inteiro rotulo="Prazo em semanas" valor={semanas} aoMudar={setSemanas} minimo={1} maximo={104} />
+          </div>
+          {erro && quilos.trim() && semanas.trim() && <p role="alert" className="erro-meta">{erro}</p>}
+          {metaPerda && <div className="resumo-prazo" role="status">
+            <strong>De {fmt(medidas.pesoKg)} kg para {fmt(medidas.pesoKg - prazo.quilos)} kg</strong>
+            <span>{ritmoSemanal(prazo.quilos, prazo.semanas)} · até {dataFinal(metaPerda).split('-').reverse().join('/')}</span>
+          </div>}
+          <p className="texto-apoio">O prazo é um objetivo, sem garantia de resultado. Ao salvar o plano, guardamos a quantidade a perder, o prazo e a data inicial.</p>
+        </>}
+      </>,
+    ] as [string, ReactNode]] : []),
+    [
+      'Como quer distribuir os nutrientes?',
+      <>
+        <Escolha nome="quiz-estrategia" opcoes={estrategias} valor={estrategia} aoEscolher={setEstrategia} />
+        <label className="marcar prazo-opcao">
+          <input type="checkbox" checked={carbo} onChange={e => setCarbo(e.target.checked)} />
+          Acompanhar o limite diário de carboidratos
+        </label>
+      </>,
+    ],
     [
       'Quantas refeições você faz por dia?',
       <Escolha
@@ -192,7 +274,7 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     [
       'Alguma destas situações vale para você?',
       <>
-        <p className="texto-apoio">Opcional. Marque as que valem. O quiz calcula mesmo assim e mostra um aviso.</p>
+        <p className="texto-apoio">Opcional. As respostas ficam no navegador. Algumas situações exigem acompanhamento antes de definir uma meta de perda.</p>
         <div className="quiz-opcoes">
           {cuidados.map((c) => (
             <label key={c.valor} className="quiz-opcao">
@@ -212,8 +294,33 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     ],
   ]
 
+  const passoPrazo = 5 // Depois de objetivo, sexo, medidas, rotina e treinos.
+  const total = perguntas.length
+  let resultado: ResultadoQuiz | null = null
+  if (passo === total && objetivo && sexo && atividade && !erro)
+    resultado = calcularMetas({ objetivo, sexo, atividade, controlarCarbo: carbo, cuidados: marcados,
+      treino, estrategia, deficit, prazo, ...medidas })
+
+  const macros = editado ?? (resultado && resultado.metaGordura != null && resultado.carboCalculado != null
+    ? { proteina: resultado.metaProteina, gordura: resultado.metaGordura, carbo: resultado.carboCalculado } : null)
+  const foraDaFaixa = macros && resultado && !distribuicaoValida(macros, resultado.metaCalorias, medidas.pesoKg, medidas.idade)
+
+  function aplicar() {
+    if (!resultado || !macros || resultado.bloqueio || foraDaFaixa || editado === null) return
+    aoAplicar({
+      metaCalorias: resultado.metaCalorias,
+      metaProteina: macros.proteina,
+      metaGordura: macros.gordura,
+      metaFibra: resultado.metaFibra,
+      limiteCarbo: carbo ? macros.carbo : null,
+      metaPerda,
+      refeicoes: refeicoes === 'manter' ? null : refeicoesParaQuantidade(Number(refeicoes)),
+    })
+    setAplicado(true)
+  }
+
   return (
-    <details className="cartao importar-plano quiz-metas">
+    <details ref={painel} className="cartao importar-plano quiz-metas">
       <summary>Montar metas com um quiz</summary>
       {resultado === null ? (
         <form
@@ -222,9 +329,10 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
             if (respondido[passo]) ir(passo + 1)
           }}
         >
+          <progress className="progresso-quiz" aria-label="Progresso do quiz" value={passo + 1} max={total} />
           <fieldset className="quiz-pergunta">
-            <legend>
-              <small>Pergunta {passo + 1} de {TOTAL_PERGUNTAS}</small>
+            <legend tabIndex={-1}>
+              <small>Pergunta {passo + 1} de {total}</small>
               {perguntas[passo][0]}
             </legend>
             {perguntas[passo][1]}
@@ -236,32 +344,67 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
               </button>
             )}
             <button className="botao botao-pequeno" disabled={!respondido[passo]}>
-              {passo === TOTAL_PERGUNTAS - 1 ? 'Ver resultado' : 'Próxima'}
+              {passo === total - 1 ? 'Ver resultado' : 'Próxima'}
             </button>
           </div>
         </form>
       ) : (
         <div className="quiz-resultado">
-          <h3>Sugestão de metas</h3>
-          <dl className="quiz-numeros">
-            <div><dt>Meta base</dt><dd>{fmt(resultado.metaCalorias)} kcal</dd></div>
-            <div><dt>Proteínas</dt><dd>{fmt(resultado.metaProteina)} g</dd></div>
-            <div><dt>Gorduras</dt><dd>{resultado.metaGordura === null ? 'revisar' : 'até ' + fmt(resultado.metaGordura) + ' g'}</dd></div>
-            <div><dt>Fibras</dt><dd>{fmt(resultado.metaFibra)} g</dd></div>
-            <div><dt>Carboidratos</dt><dd>{resultado.limiteCarbo === null ? (carbo === 'sim' ? 'revisar' : 'sem limite') : `${fmt(resultado.limiteCarbo)} g`}</dd></div>
-          </dl>
-          <p className="texto-apoio">
-            Gasto em repouso estimado de {fmt(resultado.basal)} kcal (Mifflin-St Jeor) e gasto diário de{' '}
-            {fmt(resultado.gasto)} kcal, sem os treinos. É uma estimativa média e não mede o seu gasto real.
-          </p>
-          <p className="texto-apoio">
-            As fibras são estimadas em 14 g por 1.000 kcal, com mínimo de 25 g por dia.
-            As gorduras ficam em até 30% das calorias de base. O treino altera apenas as calorias do dia.
-          </p>
+          <h3 tabIndex={-1}>Sugestão de metas</h3>
+          {resultado.bloqueio ? <Aviso tipo="alerta">{resultado.bloqueio}</Aviso> : macros && <>
+            {metaPerda && <div className="resumo-prazo">
+              <strong>Perder {fmt(metaPerda.quilos)} kg em {metaPerda.semanas} {metaPerda.semanas === 1 ? 'semana' : 'semanas'}</strong>
+              <span>Peso desejado de {fmt(medidas.pesoKg - metaPerda.quilos)} kg · {ritmoSemanal(metaPerda.quilos, metaPerda.semanas)}</span>
+            </div>}
+            <dl className="quiz-numeros" aria-live="polite">
+              <div><dt>Meta base</dt><dd>{fmt(resultado.metaCalorias)} kcal</dd></div>
+              <div><dt>Proteínas</dt><dd>{fmt(macros.proteina)} g</dd></div>
+              <div><dt>Gorduras</dt><dd>{fmt(macros.gordura)} g</dd></div>
+              <div><dt>Carboidratos</dt><dd>{carbo ? fmt(macros.carbo) + ' g' : 'sem limite'}</dd></div>
+              <div><dt>Fibras</dt><dd>{fmt(resultado.metaFibra)} g</dd></div>
+            </dl>
+            <div className="faixa-macros" aria-hidden="true">
+              <span style={{ flex: macros.proteina * 4 }} /><span style={{ flex: macros.gordura * 9 }} /><span style={{ flex: macros.carbo * 4 }} />
+            </div>
+            <p className="texto-apoio">
+              Proteínas {fmt(macros.proteina * 400 / resultado.metaCalorias)}% · Gorduras {fmt(macros.gordura * 900 / resultado.metaCalorias)}% · Carboidratos {fmt(macros.carbo * 400 / resultado.metaCalorias)}%
+            </p>
+            {macros.carbo * 4 < resultado.metaCalorias * 0.45 - 2 &&
+              <p className="texto-apoio">Carboidratos abaixo de 45% da energia. Confirme se a distribuição atende à sua rotina de treino com um nutricionista.</p>}
+            <AjusteMacros kcal={resultado.metaCalorias} macros={macros} personalizado={estrategia === 'personalizada'}
+              aoAlterar={setEditado} aoRestaurar={() => setEditado(undefined)} aplicado={aplicado} />
+            {foraDaFaixa && <Aviso tipo="alerta">A divisão ultrapassa os limites do quiz. Use de 10 a 35% de proteínas (até 2,4 g/kg), de {medidas.idade < 18 ? 25 : 20} a 35% de gorduras e de 30 a 65% de carboidratos ou restaure a sugestão.</Aviso>}
+            <details className="contas-quiz">
+              <summary>Como chegamos a essas metas?</summary>
+              <ul>
+                <li>Seu gasto em repouso foi estimado em {fmt(resultado.basal)} kcal pela fórmula de Mifflin-St Jeor. Com a rotina, fica em {fmt(resultado.gasto)} kcal, sem treinos.</li>
+                <li>{resultado.ajuste === 0 ? 'Mantivemos o gasto estimado' :
+                  (resultado.ajuste < 0 ? 'Reduzimos ' : 'Acrescentamos ') + fmt(Math.abs(resultado.ajuste) * 100) + '%'} e arredondamos para dezenas de kcal.</li>
+                {metaPerda && <li>Usamos 7.700 kcal por kg como aproximação para o corte inicial, respeitando o ritmo escolhido. Seu gasto varia e a perda real pode levar mais ou menos tempo.</li>}
+                <li>O cálculo parte de {fmt(resultado.proteinaKg)} g de proteína por kg conforme o objetivo, a estratégia e a rotina de treino.
+                  {treino && ' Você informou ' + treino.sessoes + (treino.sessoes === 1 ? ' treino e ' : ' treinos e ') + (treino.sessoes * treino.minutos) + ' minutos por semana.'}</li>
+                <li>Proteínas e carboidratos contam 4 kcal/g e gorduras, 9 kcal/g.
+                  {editado ? ' A distribuição foi ajustada por você.' : estrategia === 'reduzida'
+                    ? ' Reservamos 35% para gorduras e destinamos o restante aos carboidratos depois da proteína.'
+                    : estrategia === 'proteica' || objetivo === 'preservar'
+                      ? ' Partimos de 0,8 g/kg de gorduras, entre 20 e 30% da base. O restante vai para carboidratos.'
+                      : ' Partimos de 45% de carboidratos e limitamos a gordura a 30%. A energia restante vai para carboidratos.'}</li>
+                <li>Estimamos 14 g de fibras por 1.000 kcal, com mínimo de 25 g. O ajuste dos treinos registrados afeta apenas as calorias diárias.</li>
+              </ul>
+            </details>
+          </>}
           {resultado.avisos.length > 0 && (
             <Aviso tipo="alerta" titulo="Atenção antes de usar">
               {resultado.avisos.map((a) => <p key={a}>{a}</p>)}
             </Aviso>
+          )}
+          {!aplicado && !resultado.bloqueio && resultado.semanasSugeridas && resultado.semanasSugeridas <= 104 && (
+            <button type="button" className="botao-texto" onClick={() => {
+              setSemanas(String(resultado.semanasSugeridas))
+              ir(passoPrazo)
+            }}>
+              Rever o prazo com {resultado.semanasSugeridas} semanas
+            </button>
           )}
           {aplicado ? (
             <Aviso tipo="ok" titulo="Formulário preenchido. Nada foi salvo ainda.">
@@ -269,13 +412,13 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
             </Aviso>
           ) : null}
           <div className="acoes">
-            <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(TOTAL_PERGUNTAS - 1)}>
+            <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(total - 1)}>
               Voltar
             </button>
             <button type="button" className="botao botao-secundario botao-pequeno" onClick={() => ir(0)}>
-              Refazer
+              Rever respostas
             </button>
-            <button type="button" className="botao botao-pequeno" onClick={aplicar} disabled={aplicado}>
+            <button type="button" className="botao botao-pequeno" onClick={aplicar} disabled={aplicado || !!resultado.bloqueio || !!foraDaFaixa || editado === null}>
               Usar no formulário
             </button>
           </div>
