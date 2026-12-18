@@ -27,11 +27,13 @@ public record ContaDto(
 public record MetaReq(string? Nome, string? Horario, double? LimiteCarbo);
 public record PlanoAlimentarReq(
     double? LimiteCarboDia, double? MetaCaloriasDia, int? PercentualTreino, double? MetaProteinaDia,
-    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje, double? MetaGorduraDia = null, double? MetaFibraDia = null);
+    bool DivisaoPersonalizada, List<MetaReq>? Refeicoes, string? Hoje, double? MetaGorduraDia = null, double? MetaFibraDia = null,
+    MetaPerdaPeso? MetaPerda = null);
 public record MetaDto(string Nome, string Horario, double? LimiteCarbo, double? MetaProteina);
 public record PlanoAlimentarDto(
     int Id, string VigenteDesde, double? LimiteCarboDia, double? MetaCaloriasDia, int? PercentualTreino,
-    double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes, double? MetaGorduraDia = null, double? MetaFibraDia = null);
+    double? MetaProteinaDia, bool DivisaoPersonalizada, List<MetaDto> Refeicoes, double? MetaGorduraDia = null, double? MetaFibraDia = null,
+    MetaPerdaPeso? MetaPerda = null);
 
 
 // Alimentos

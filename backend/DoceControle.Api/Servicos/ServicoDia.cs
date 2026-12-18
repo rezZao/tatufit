@@ -36,7 +36,7 @@ public static class Conversoes
     public static PlanoAlimentarDto ParaDto(this PlanoAlimentar p) => new(
         p.Id, Formatos.Data(p.VigenteDesde), p.LimiteCarboDia > 0 ? p.LimiteCarboDia : null, p.MetaCaloriasDia, p.PercentualTreino,
         p.MetaProteinaDia, p.DivisaoPersonalizada,
-        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto(p.LimiteCarboDia > 0)).ToList(), p.MetaGorduraDia, p.MetaFibraDia);
+        p.Metas.OrderBy(m => m.Ordem).Select(m => m.ParaDto(p.LimiteCarboDia > 0)).ToList(), p.MetaGorduraDia, p.MetaFibraDia, p.MetaPerda);
 
     public static RegistroRefeicaoDto ParaDto(this RegistroRefeicao r) => new(
         r.Id, r.DataHora, r.Refeicao, Regras.Arredondar(r.TotalCarbo()), Regras.Arredondar(r.TotalProteina()),

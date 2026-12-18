@@ -62,6 +62,18 @@ public static class EndpointsMetas
         var usuarioId = principal.UsuarioId();
         var hoje = Formatos.LerData(req.Hoje, out var informado) ? informado : Formatos.Hoje();
 
+        // A data inicial é independente da vigência para que editar uma refeição não reinicie o prazo.
+        if (req.MetaPerda is { } perda)
+        {
+            if (perda.Inicio < new DateOnly(2000, 1, 1) || perda.Inicio > hoje || perda.Inicio.Year > 9997)
+                return Erro.Invalido("Confira a data inicial da meta de peso.");
+            if (perda.Semanas is < 1 or > 104 || perda.Quilos is < 0.1 or > 100
+                || !double.IsFinite(perda.Quilos) || Math.Round(perda.Quilos, 1) != perda.Quilos)
+                return Erro.Invalido("Informe os quilos com até uma casa decimal e um prazo de 1 a 104 semanas.");
+            if (perda.Quilos > 0.9 * perda.Semanas)
+                return Erro.Invalido("O ritmo ultrapassa o limite do planejador. Reveja os quilos e o prazo.");
+        }
+
         var plano = new PlanoAlimentar
         {
             UsuarioId = usuarioId,
@@ -69,6 +81,7 @@ public static class EndpointsMetas
             LimiteCarboDia = req.LimiteCarboDia ?? 0,
             MetaCaloriasDia = req.MetaCaloriasDia,
             PercentualTreino = req.PercentualTreino,
+            MetaPerda = req.MetaPerda,
             MetaFibraDia = req.MetaFibraDia,
             MetaGorduraDia = req.MetaGorduraDia,
             MetaProteinaDia = req.MetaProteinaDia,

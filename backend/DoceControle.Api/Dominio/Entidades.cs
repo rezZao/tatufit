@@ -24,6 +24,9 @@ public class Usuario
     public DateTime CriadoEm { get; set; }
 }
 
+// O peso atual e as demais respostas do quiz não fazem parte do plano salvo.
+public record MetaPerdaPeso(double Quilos, int Semanas, DateOnly Inicio);
+
 public class PlanoAlimentar
 {
     public int Id { get; set; }
@@ -37,6 +40,7 @@ public class PlanoAlimentar
     // Zero no plano indica limite ausente, exposto como null na API (herança do esquema SQLite).
     public double LimiteCarboDia { get; set; }
 
+    public MetaPerdaPeso? MetaPerda { get; set; }
     public double? MetaGorduraDia { get; set; }
     public double? MetaFibraDia { get; set; }
     public double? MetaProteinaDia { get; set; }

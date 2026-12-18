@@ -189,6 +189,21 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     await chamar('PUT', '/metas', { ...metas, refeicoes: [...metas.refeicoes, { nome: 'cafe', horario: '10:00' }] }, 400)
     assert.equal((await chamar('GET', '/metas?data=' + dia)).limiteCarboDia, 101)
   })
+  await t.test('meta de perda por vigência, edição e remoção', async () => {
+    const metaPerda = { inicio: dia, semanas: 12, quilos: 3.5 }
+    const plano = { ...metas, metaPerda }
+    assert.equal((await chamar('GET', '/metas?data=' + dia)).metaPerda, null)
+    assert.deepEqual((await chamar('PUT', '/metas', plano)).metaPerda, metaPerda)
+    assert.deepEqual((await chamar('GET', '/dia?data=' + dia)).planoAlimentar.metaPerda, metaPerda)
+    assert.equal((await chamar('GET', '/metas?data=2025-01-01')).metaPerda, null)
+    for (const campos of [{ quilos: -1 }, { quilos: 0 }, { quilos: 1.23 }, { semanas: 0 },
+      { semanas: 105 }, { semanas: 2 }, { inicio: '2025-01-03' }]) {
+      await chamar('PUT', '/metas', { ...plano, metaPerda: { ...metaPerda, ...campos } }, 400)
+    }
+    assert.deepEqual((await chamar('GET', '/metas?data=' + dia)).metaPerda, metaPerda)
+    await chamar('PUT', '/metas', { ...metas, metaPerda: null })
+    assert.equal((await chamar('GET', '/metas?data=' + dia)).metaPerda, null)
+  })
   await t.test('porções, nutrientes, histórico, relatório após edição e exclusão', async () => {
     const [arroz] = await chamar('GET', '/alimentos?busca=arroz%20branco')
     const refeicao = { dataHora: dia + 'T09:00', refeicao: 'Café', itens: [{ alimentoId: arroz.id, quantidadeG: 100 }] }
