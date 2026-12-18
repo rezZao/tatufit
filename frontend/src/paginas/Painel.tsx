@@ -1,11 +1,12 @@
+import { Macros } from '../componentes/Macros'
 import { useContaAtiva } from '../conta'
 import { Energia } from '../componentes/Energia'
 import { useId, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { api, mensagemDeErro, type Dia, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
+import { api, mensagemDeErro, type RefeicaoDoDia, type RegistroRefeicao } from '../api'
 import { Aviso, Carregando, Icone, Medidor, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { dataDoDiario, dataIso, dataLonga, fmt, gramas, horaDe, somarDias, useDados } from '../util'
+import { dataDoDiario, dataIso, dataLonga, fmt, gramas, textoFibras, horaDe, somarDias, useDados } from '../util'
 
 export function SeletorDeDia({ data, aoMudar }: { data: string; aoMudar: (data: string) => void }) {
   const hoje = dataIso()
@@ -60,7 +61,7 @@ function ListaRegistros({ registros, aoMudar }: { registros: RegistroRefeicao[];
             <div className="registro-linha">
               <span className="registro-hora">{horaDe(r.dataHora)}</span>
               <span className="registro-texto registro-macros">
-                <strong>{fmt(r.totalCalorias)} kcal</strong> · {gramas(r.totalCarbo)} carbo · {gramas(r.totalProteina)} prot. · {gramas(r.totalGordura)} gord.
+                <strong>{fmt(r.totalCalorias)} kcal</strong> · {gramas(r.totalCarbo)} carbo · {gramas(r.totalProteina)} prot. · {gramas(r.totalGordura)} gord. · {textoFibras(r.totalFibra, r.fibraIncompleta)}
               </span>
               <span className="registro-acoes">
                 <Link className="botao-icone" to={`/refeicao/${r.id}`} aria-label={`Editar registro das ${horaDe(r.dataHora)}`}>
@@ -85,40 +86,6 @@ function ListaRegistros({ registros, aoMudar }: { registros: RegistroRefeicao[];
         ))}
       </ul>
     </>
-  )
-}
-
-function Macros({ dia }: { dia: Dia }) {
-  return (
-    <ul className="macros" aria-label="Macronutrientes do dia">
-      <li>
-        <span className="macro-icone" aria-hidden="true">
-          <Icone nome="carbo" />
-        </span>
-        <span className="macro-nome">Carboidratos</span>
-        <strong>
-          {fmt(dia.carboConsumido)}
-          {dia.carboLimite !== null ? <small> / {fmt(dia.carboLimite)} g</small> : ' g'}
-        </strong>
-      </li>
-      <li>
-        <span className="macro-icone" aria-hidden="true">
-          <Icone nome="proteina" />
-        </span>
-        <span className="macro-nome">Proteínas</span>
-        <strong>
-          {fmt(dia.proteinaConsumida)}
-          {dia.proteinaMeta !== null ? <small> / {fmt(dia.proteinaMeta)} g</small> : ' g'}
-        </strong>
-      </li>
-      <li>
-        <span className="macro-icone" aria-hidden="true">
-          <Icone nome="gordura" />
-        </span>
-        <span className="macro-nome">Gorduras</span>
-        <strong>{fmt(dia.gorduraConsumida)} g</strong>
-      </li>
-    </ul>
   )
 }
 
@@ -178,6 +145,7 @@ function LinhaRefeicao({ r, data, aoMudar }: { r: RefeicaoDoDia; data: string; a
             <span>
               <Icone nome="gordura" tamanho={18} /> Gorduras {fmt(r.gorduraConsumida)} g
             </span>
+            <span>Fibras {textoFibras(r.fibraConsumida, r.fibraIncompleta, false)}</span>
           </p>
           <div id={idDetalhes} hidden={!aberta}>
             <ListaRegistros registros={r.registros} aoMudar={aoMudar} />
@@ -224,10 +192,7 @@ export function Painel() {
 
       <div className="grade-dia">
         <Energia dia={dia} />
-        <section className="cartao nutrientes">
-          <h2>Macronutrientes</h2>
-          <Macros dia={dia} />
-        </section>
+        <Macros key={dia.data} dia={dia} />
       </div>
       <div className="grade-dia agenda">
         <div>

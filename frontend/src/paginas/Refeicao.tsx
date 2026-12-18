@@ -10,6 +10,7 @@ import {
   dataIso,
   fmt,
   gramas,
+  textoFibras,
   lerNumero,
   nutriente,
   paraApi,
@@ -52,6 +53,7 @@ function alimentoProvisorio(p: PropostaAlimento, chave: number): Alimento {
     carboPor100g: carbo,
     proteinaPor100g: proteina,
     gorduraPor100g: gordura,
+    fibraPor100g: p.fibraPor100g ?? null,
     porcaoPadraoG: p.porcaoPadraoG,
     porcaoDescricao: p.porcaoDescricao,
     origem: 'IA',
@@ -212,6 +214,10 @@ export function Refeicao() {
   const totalProteina = itens.reduce(
     (soma, i) => soma + (i.alimento ? nutriente(lerNumero(i.quantidade) ?? 0, i.alimento.proteinaPor100g) : 0),
     0,
+  )
+  const fibraIncompleta = itens.some(i => i.alimento && i.alimento.fibraPor100g == null)
+  const totalFibra = itens.reduce(
+    (soma, i) => soma + nutriente(lerNumero(i.quantidade) ?? 0, i.alimento?.fibraPor100g ?? 0), 0,
   )
   const totalGordura = itens.reduce(
     (soma, i) => soma + (i.alimento ? nutriente(lerNumero(i.quantidade) ?? 0, i.alimento.gorduraPor100g) : 0),
@@ -409,6 +415,7 @@ export function Refeicao() {
             categoria: p.categoria,
             carboPor100g: p.carboPor100g ?? 0,
             proteinaPor100g: p.proteinaPor100g ?? 0,
+            fibraPor100g: p.fibraPor100g ?? null,
             gorduraPor100g: p.gorduraPor100g ?? 0,
             porcaoPadraoG: p.porcaoPadraoG,
             porcaoDescricao: p.porcaoDescricao,
@@ -651,7 +658,8 @@ export function Refeicao() {
                         <div className="item-estimado">
                           <p className="texto-apoio">
                             Não está no catálogo. Valores típicos por 100 g: {gramas(item.alimento.carboPor100g)} de carboidratos ·{' '}
-                            {gramas(item.alimento.proteinaPor100g)} de proteínas · {gramas(item.alimento.gorduraPor100g)} de gorduras.
+                            {gramas(item.alimento.proteinaPor100g)} de proteínas · {gramas(item.alimento.gorduraPor100g)} de gorduras · {' '}
+                            {item.alimento.fibraPor100g == null ? 'fibras sem dados' : gramas(item.alimento.fibraPor100g) + ' de fibras'}.
                             Ao gravar, ele entra nos seus alimentos.
                           </p>
                           <div className="item-estimado-acoes">
@@ -740,7 +748,8 @@ export function Refeicao() {
 
         <section className="cartao cartao-destaque" aria-live="polite">
           <p className="numero-medio">
-            {fmt(totalCalorias)} kcal <span>· {gramas(totalCarbo)} de carboidratos · {gramas(totalProteina)} de proteínas · {gramas(totalGordura)} de gorduras</span>
+            {fmt(totalCalorias)} kcal <span>· {gramas(totalCarbo)} de carboidratos · {gramas(totalProteina)} de proteínas · {gramas(totalGordura)} de gorduras · {' '}
+              {textoFibras(totalFibra, fibraIncompleta)}</span>
           </p>
           {meta?.limiteCarbo != null && (
             <p>

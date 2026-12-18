@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, type DiaHistorico } from '../api'
 import { Aviso, Carregando, Icone, Selo } from '../componentes/Base'
 import { GraficoCarbo } from '../componentes/Graficos'
-import { dataCurta, dataIso, diaDaSemana, fmt, gramas, useDados } from '../util'
+import { dataCurta, dataIso, diaDaSemana, fmt, gramas, textoFibras, useDados } from '../util'
 
 export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico[]; comLinks?: boolean }) {
   return (
@@ -18,6 +18,7 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
             <th scope="col" className="num">Limite</th>
             <th scope="col" className="num">Proteínas</th>
             <th scope="col" className="num">Gorduras</th>
+            <th scope="col" className="num">Fibras</th>
           </tr>
         </thead>
         <tbody>
@@ -48,6 +49,7 @@ export function TabelaHistorico({ dias, comLinks = false }: { dias: DiaHistorico
               <td className="num" data-rotulo="Limite">{d.carboLimite === null ? '—' : gramas(d.carboLimite)}</td>
               <td className="num" data-rotulo="Proteínas">{d.refeicoes === 0 ? '—' : gramas(d.proteinaConsumida)}</td>
               <td className="num" data-rotulo="Gorduras">{d.refeicoes === 0 ? '—' : gramas(d.gorduraConsumida)}</td>
+              <td className="num" data-rotulo="Fibras">{d.refeicoes === 0 ? '—' : textoFibras(d.fibraConsumida, d.fibraIncompleta, false)}</td>
             </tr>
           ))}
         </tbody>

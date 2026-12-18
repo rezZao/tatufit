@@ -76,6 +76,8 @@ export interface PlanoAlimentar {
   metaCaloriasDia: number | null
   percentualTreino: number | null
   limiteCarboDia: number | null
+  metaFibraDia: number | null
+  metaGorduraDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
   refeicoes: Meta[]
@@ -85,6 +87,8 @@ export interface PlanoAlimentarEnvio {
   metaCaloriasDia: number | null
   percentualTreino: number | null
   limiteCarboDia: number | null
+  metaFibraDia: number | null
+  metaGorduraDia: number | null
   metaProteinaDia: number | null
   divisaoPersonalizada: boolean
   refeicoes: { nome: string; horario: string; limiteCarbo: number | null }[]
@@ -99,6 +103,7 @@ export interface Alimento {
   categoria: string
   carboPor100g: number
   proteinaPor100g: number
+  fibraPor100g: number | null
   gorduraPor100g: number
   porcaoPadraoG: number
   porcaoDescricao: string
@@ -114,6 +119,7 @@ export interface NovoAlimento {
   categoria: string | null
   carboPor100g: number
   proteinaPor100g: number
+  fibraPor100g: number | null
   gorduraPor100g: number
   porcaoPadraoG: number
   porcaoDescricao: string | null
@@ -127,6 +133,7 @@ export interface PropostaAlimento {
   categoria: string
   carboPor100g: number | null
   proteinaPor100g: number | null
+  fibraPor100g: number | null
   gorduraPor100g: number | null
   porcaoPadraoG: number
   porcaoDescricao: string
@@ -143,6 +150,8 @@ export interface ResultadoCodigoBarras {
 export interface PlanoAlimentarLido {
   metaCaloriasDia: number | null
   limiteCarboDia: number | null
+  metaFibraDia: number | null
+  metaGorduraDia: number | null
   metaProteinaDia: number | null
   refeicoes: { nome: string; horario: string | null; limiteCarbo: number | null }[]
   observacao: string | null
@@ -154,6 +163,7 @@ export interface ItemRegistro {
   quantidadeG: number
   carbo: number
   proteina: number
+  fibra: number | null
   gordura: number
   calorias: number
   daIA: boolean
@@ -166,6 +176,8 @@ export interface RegistroRefeicao {
   totalCalorias: number
   totalCarbo: number
   totalProteina: number
+  totalFibra: number
+  fibraIncompleta: boolean
   totalGordura: number
   itens: ItemRegistro[]
 }
@@ -199,6 +211,8 @@ export interface RefeicaoDoDia {
   caloriasConsumidas: number
   carboConsumido: number
   proteinaConsumida: number
+  fibraConsumida: number
+  fibraIncompleta: boolean
   gorduraConsumida: number
   carboRestante: number | null
   limiteUltrapassado: boolean
@@ -218,7 +232,11 @@ export interface Dia {
   carboRestante: number | null
   limiteUltrapassado: boolean
   proteinaConsumida: number
+  gorduraMeta: number | null
+  fibraMeta: number | null
   proteinaMeta: number | null
+  fibraConsumida: number
+  fibraIncompleta: boolean
   gorduraConsumida: number
   refeicoes: RefeicaoDoDia[]
   outrosRegistros: RegistroRefeicao[]
@@ -234,7 +252,11 @@ export interface DiaHistorico {
   carboLimite: number | null
   limiteUltrapassado: boolean
   proteinaConsumida: number
+  gorduraMeta: number | null
+  fibraMeta: number | null
   proteinaMeta: number | null
+  fibraConsumida: number
+  fibraIncompleta: boolean
   gorduraConsumida: number
   refeicoes: number
 }
@@ -254,6 +276,7 @@ export interface ItemSugerido {
   alimento: Alimento | null
   carbo: number | null
   proteina: number | null
+  fibra: number | null
   gordura: number | null
   /** Alimento fora do catálogo, com valores típicos estimados pela IA. */
   proposta: PropostaAlimento | null

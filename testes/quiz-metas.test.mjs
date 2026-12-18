@@ -73,3 +73,24 @@ test('refeições sugeridas por quantidade, em ordem de horário', () => {
   assert.equal(refeicoesParaQuantidade(6).length, 6)
   assert.equal(refeicoesParaQuantidade(9).length, 6)
 })
+
+test('gorduras e fibras usam a base, inclusive sem acompanhar carboidratos', () => {
+  const r = calcularMetas(base)
+  assert.equal(r.metaGordura, 56)
+  assert.equal(r.metaFibra, 25)
+  const manter = calcularMetas({ ...base, objetivo: 'manter' })
+  assert.equal(manter.metaGordura, 72)
+  assert.equal(manter.metaFibra, 30)
+  assert.equal(manter.limiteCarbo, 294)
+  const sem = calcularMetas({ ...base, objetivo: 'manter', controlarCarbo: false })
+  assert.equal(sem.metaFibra, manter.metaFibra)
+  assert.equal(sem.metaGordura, manter.metaGordura)
+  assert.equal(sem.limiteCarbo, null)
+})
+
+test('um perfil incompatível não gera limites negativos', () => {
+  const r = calcularMetas({ ...base, idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' })
+  assert.equal(r.metaGordura, null)
+  assert.equal(r.limiteCarbo, null)
+  assert.match(r.avisos.join(' '), /faixas de referência/)
+})

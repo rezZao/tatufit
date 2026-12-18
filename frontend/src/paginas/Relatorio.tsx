@@ -51,6 +51,8 @@ export function RelatorioPagina() {
                 {r.planoAlimentarVigente.metaProteinaDia !== null && (
                   <li>Meta diária de proteínas: {gramas(r.planoAlimentarVigente.metaProteinaDia)}</li>
                 )}
+                  {r.planoAlimentarVigente.metaGorduraDia != null && <li>Limite diário de gorduras de {gramas(r.planoAlimentarVigente.metaGorduraDia)}</li>}
+                  {r.planoAlimentarVigente.metaFibraDia != null && <li>Meta diária de fibras de {gramas(r.planoAlimentarVigente.metaFibraDia)}</li>}
                 <li>
                   Refeições:{' '}
                   {r.planoAlimentarVigente.refeicoes.map((m) => m.limiteCarbo === null ? m.nome + " (" + m.horario + ")" : `${m.nome} (${m.horario}, ${fmt(m.limiteCarbo)} g)`).join('; ')}

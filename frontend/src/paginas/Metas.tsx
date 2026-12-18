@@ -147,6 +147,8 @@ function LeituraPorIA({ resumo, aoLer }: {
     ? [
         ['meta de calorias', resumo.metaCaloriasDia !== null],
         ['limite de carboidratos', resumo.limiteCarboDia !== null],
+        ['limite de gorduras', resumo.metaGorduraDia != null],
+        ['meta de fibras', resumo.metaFibraDia != null],
         ['meta de proteínas', resumo.metaProteinaDia !== null],
         ['refeições', resumo.refeicoes.length > 0],
       ]
@@ -229,6 +231,8 @@ export function MetasPagina() {
   const [percentual, setPercentual] = useState('')
   const [calorias, setCalorias] = useState('')
   const [limite, setLimite] = useState('')
+  const [gordura, setGordura] = useState('')
+  const [fibra, setFibra] = useState('')
   const [proteina, setProteina] = useState('')
   const [personalizada, setPersonalizada] = useState(false)
   const [refeicoes, setRefeicoes] = useState<RefeicaoForm[]>(() =>
@@ -245,6 +249,8 @@ export function MetasPagina() {
     setPercentual(String(atual.percentualTreino ?? ''))
     setCalorias(String(atual.metaCaloriasDia ?? ''))
     setLimite(String(atual.limiteCarboDia ?? ''))
+    setGordura(String(atual.metaGorduraDia ?? ''))
+    setFibra(String(atual.metaFibraDia ?? ''))
     setProteina(atual.metaProteinaDia === null ? '' : String(atual.metaProteinaDia))
     setPersonalizada(atual.divisaoPersonalizada)
     setRefeicoes(
@@ -262,6 +268,8 @@ export function MetasPagina() {
     setErro(null)
     if (leitura.metaCaloriasDia !== null) setCalorias(String(leitura.metaCaloriasDia))
     if (leitura.limiteCarboDia !== null) setLimite(String(leitura.limiteCarboDia))
+    if (leitura.metaGorduraDia != null) setGordura(String(leitura.metaGorduraDia))
+    if (leitura.metaFibraDia != null) setFibra(String(leitura.metaFibraDia))
     if (leitura.metaProteinaDia !== null) setProteina(String(leitura.metaProteinaDia))
     if (leitura.refeicoes.length > 0) {
       setPersonalizada(leitura.refeicoes.some((r) => r.limiteCarbo !== null))
@@ -297,6 +305,8 @@ export function MetasPagina() {
   function usarQuiz(metas: MetasDoQuiz) {
     limparRetorno()
     setCalorias(String(metas.metaCalorias))
+    setGordura(String(metas.metaGordura ?? ''))
+    setFibra(String(metas.metaFibra))
     setProteina(String(metas.metaProteina))
     setLimite(metas.limiteCarbo === null ? '' : String(metas.limiteCarbo))
     // Uma nova meta de carboidratos volta para a divisão em partes iguais entre as refeições.
@@ -312,6 +322,8 @@ export function MetasPagina() {
     evento.preventDefault()
     setSalvo(false)
     if (limiteNumero === null && !lerNumero(calorias)) return setErro('Informe a meta de calorias ou o limite de carboidratos.')
+    if (gordura.trim() && lerNumero(gordura) === null) return setErro('Informe um limite de gorduras válido.')
+    if (fibra.trim() && lerNumero(fibra) === null) return setErro('Informe uma meta de fibras válida.')
     if (proteina.trim() && lerNumero(proteina) === null) return setErro('Informe uma meta de proteínas válida.')
     if (somaPassa) return setErro('A soma das refeições ultrapassa o limite diário de carboidratos.')
 
@@ -322,6 +334,8 @@ export function MetasPagina() {
         metaCaloriasDia: lerNumero(calorias),
         percentualTreino: calorias.trim() ? lerNumero(percentual) : null,
         limiteCarboDia: limiteNumero,
+        metaGorduraDia: lerNumero(gordura),
+        metaFibraDia: lerNumero(fibra),
         metaProteinaDia: lerNumero(proteina),
         divisaoPersonalizada: limiteNumero !== null && personalizada,
         refeicoes: refeicoes.map((r) => ({
@@ -370,6 +384,8 @@ export function MetasPagina() {
               rotulo="Meta diária de proteínas (g)" valor={proteina} aoMudar={setProteina} minimo={1} maximo={500}
               opcional dica="A meta será dividida igualmente entre as refeições."
             />
+            <CampoMeta opcional rotulo="Limite diário de gorduras (g)" valor={gordura} aoMudar={setGordura} minimo={1} maximo={500} />
+            <CampoMeta opcional rotulo="Meta diária de fibras (g)" valor={fibra} aoMudar={setFibra} minimo={1} maximo={200} />
           </div>
           {calorias.trim() && (
             <div className="ajuste-treino">
@@ -382,7 +398,7 @@ export function MetasPagina() {
                 {percentual && Number(percentual) >= 0 && Number(percentual) <= 100
                   ? 'Com ' + percentual + '%, um treino de 300 kcal acrescenta ' + fmt(3 * Number(percentual)) + ' kcal à meta do dia.'
                   : 'Escolha uma porcentagem de 0 a 100. Em branco, os treinos ficam registrados sem alterar a meta.'}
-                {' '}A proteína permanece fixa.
+                {' '}As metas em gramas permanecem fixas.
               </p>
             </div>
           )}

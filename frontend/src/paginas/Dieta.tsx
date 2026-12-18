@@ -1,9 +1,10 @@
+import { Macros } from '../componentes/Macros'
 import { Energia } from '../componentes/Energia'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
 import { iconeDaRefeicao } from '../icones'
-import { dataIso, fmt, useDados } from '../util'
+import { dataIso, fmt, textoFibras, useDados } from '../util'
 
 const MAX_IDEIAS = 4
 
@@ -22,6 +23,7 @@ export function Dieta() {
           <Link className="botao" to="/refeicao/nova"><Icone nome="mais" /> Refeição</Link>
         </div>
         <Energia dia={dia} compacto />
+        <Macros dia={dia} />
         <Orientacao texto={dia.avisoOrientacao} />
       </>
     )
@@ -42,13 +44,12 @@ export function Dieta() {
       </div>
 
       <Energia dia={dia} compacto />
+      <Macros dia={dia} />
       <section className="plano-resumo">
         <ul className="chips" aria-label="Resumo das metas">
           <li>
             {dia.refeicoes.length} {dia.refeicoes.length === 1 ? 'refeição' : 'refeições'}
           </li>
-          {planoAlimentar.limiteCarboDia !== null && <li>Carboidratos: {fmt(planoAlimentar.limiteCarboDia)} g</li>}
-          {planoAlimentar.metaProteinaDia !== null && <li>Proteínas: {fmt(planoAlimentar.metaProteinaDia)} g</li>}
           {planoAlimentar.limiteCarboDia !== null && <li>{planoAlimentar.divisaoPersonalizada ? 'Divisão ajustada' : 'Partes iguais'}</li>}
         </ul>
       </section>
@@ -84,6 +85,7 @@ export function Dieta() {
               </summary>
 
               <div className="plano-corpo">
+                {r.registros.length > 0 && <p>{textoFibras(r.fibraConsumida, r.fibraIncompleta)} nesta refeição</p>}
                 {r.metaProteina !== null && <p className="plano-proteina">Proteínas: {fmt(r.metaProteina)} g</p>}
 
                 {r.limiteCarbo !== null && <p>Limite de carboidratos de {fmt(r.limiteCarbo)} g</p>}

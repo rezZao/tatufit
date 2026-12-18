@@ -975,50 +975,6 @@ input[type='file'] {
   color: var(--critico-texto);
 }
 
-.macros {
-  list-style: none;
-  width: 100%;
-  margin: 0;
-  padding: 0.9rem 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  border-top: 1px solid var(--borda);
-}
-
-.macros li {
-  display: grid;
-  justify-items: center;
-  gap: 0.15rem;
-  text-align: center;
-}
-
-.macro-icone {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 50%;
-  background: var(--acento-fundo);
-  color: var(--acento-forte);
-}
-
-
-.macro-nome {
-  color: var(--mudo);
-  font-size: 0.85rem;
-}
-
-.macros strong {
-  font-size: 1.1rem;
-}
-
-.macros small {
-  color: var(--mudo);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
 .secao-titulo {
   font-size: 1.05rem;
   margin: 1.4rem 0 0.6rem;
@@ -1779,12 +1735,41 @@ path.marca-critico {
 .energia dl div:last-child { padding-top: .55rem; margin-top: .3rem; border-top: 1px solid var(--borda); }
 .energia dl div:last-child dd { color: var(--acento); }
 .energia .botao-texto { font-size: .9rem; }
-.nutrientes { display: grid; align-content: center; padding: 1.5rem; }
-.nutrientes .macros { border: 0; padding-top: .5rem; grid-template-columns: 1fr; gap: .8rem; }
-.nutrientes .macros li { display: flex; align-items: center; gap: .65rem; }
-.nutrientes .macros strong { margin-left: auto; font-size: 1rem; }
-.nutrientes li:nth-child(2) .macro-icone { background: #ffe9df; color: #bb491b; }
-.nutrientes li:last-child .macro-icone { background: #e8f4d4; color: #396913; }
+.nutrientes { container-type: inline-size; min-width: 0; padding: 1.25rem; }
+.nutrientes h2 { margin-bottom: .25rem; }
+.nutrientes > p { margin: 0 0 .8rem; font-size: .86rem; }
+.aneis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.nutriente {
+  border: 1px solid transparent; background: var(--plano); color: var(--tinta); cursor: pointer;
+  border-radius: .9rem; display: flex; flex-direction: column; align-items: center;
+  gap: .14rem; padding: .65rem .2rem; font-size: .94rem; font-variant-numeric: tabular-nums;
+}
+.nutriente:hover, .nutriente[aria-expanded=true] { border-color: var(--cor); }
+.nutriente[aria-expanded=true] { background: color-mix(in srgb, var(--cor) 10%, var(--superficie)); }
+.nutriente strong { font-size: .83rem; }
+.nutriente small { font-size: .78rem; color: var(--mudo); }
+.nutriente .excesso { color: var(--critico-texto); font-weight: 600; }
+.nutriente-carbo { --cor: #4e87f6; }
+.nutriente-proteina { --cor: #f17f58; }
+.nutriente-gordura { --cor: #ad78e6; }
+.nutriente-fibra { --cor: #19ad8d; }
+.mini-anel {
+  width: 3.45rem; aspect-ratio: 1; display: grid; place-items: center; position: relative;
+  font-size: .74rem; font-weight: 700; margin-bottom: .22rem;
+}
+.mini-anel svg { width: 100%; position: absolute; inset: 0; fill: none; stroke-width: 4; }
+.fontes-nutriente { margin-top: 1rem; font-size: .9rem; }
+.fontes-nutriente ul { list-style: none; margin: .45rem 0 0; padding: 0; }
+.fontes-nutriente li { display: flex; justify-content: space-between; gap: .5rem; padding: .48rem 0; border-top: 1px solid var(--borda); }
+.fontes-nutriente li span { overflow-wrap: anywhere; }
+.fontes-nutriente li b { white-space: nowrap; }
+@container (min-width: 26rem) { .aneis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (min-width: 19rem) and (max-width: 25.999rem) {
+  .nutriente { display: grid; grid-template-columns: auto 1fr; text-align: left; padding: .6rem .3rem; column-gap: .4rem; }
+  .nutriente strong { font-size: .78rem; }
+  .mini-anel { grid-row: 1 / 4; width: 2.85rem; font-size: .67rem; }
+  .nutriente small { grid-column: 2; }
+}
 .agenda .cabecalho-pagina { margin-bottom: .85rem; }
 .agenda h2 { margin: 0; }
 .vazio { text-align: center; padding: 2rem 1rem; color: var(--mudo); }
@@ -1813,7 +1798,6 @@ path.marca-critico {
   .energia-compacta dl { margin-bottom: .2rem; }
   .painel .seletor-dia { width: 100%; }
   .nutrientes { padding: 1rem; }
-  .nutrientes .macros li { flex-wrap: wrap; }
 }
 
 .ajuste-treino { padding: 1rem; border-radius: 1rem; background: var(--acento-fundo); }

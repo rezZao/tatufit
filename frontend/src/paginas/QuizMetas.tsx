@@ -17,6 +17,8 @@ import {
 export interface MetasDoQuiz {
   metaCalorias: number
   metaProteina: number
+  metaGordura: number | null
+  metaFibra: number
   limiteCarbo: number | null
   // null mantém as refeições que já estão no formulário.
   refeicoes: RefeicaoSugerida[] | null
@@ -47,7 +49,7 @@ const atividades: Opcao<Atividade>[] = [
 ]
 
 const opcoesCarbo: Opcao<'sim' | 'nao'>[] = [
-  { valor: 'sim', rotulo: 'Sim', detalhe: 'O limite diário será 45% das calorias, dividido entre as refeições.' },
+  { valor: 'sim', rotulo: 'Sim', detalhe: 'O cálculo parte de 45% das calorias e considera as metas de proteínas e gorduras.' },
   { valor: 'nao', rotulo: 'Não', detalhe: 'O campo de carboidratos fica em branco. Você pode preenchê-lo depois.' },
 ]
 
@@ -139,6 +141,8 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
     aoAplicar({
       metaCalorias: resultado.metaCalorias,
       metaProteina: resultado.metaProteina,
+      metaGordura: resultado.metaGordura,
+      metaFibra: resultado.metaFibra,
       limiteCarbo: resultado.limiteCarbo,
       refeicoes: refeicoes === 'manter' ? null : refeicoesParaQuantidade(Number(refeicoes)),
     })
@@ -242,11 +246,17 @@ export function QuizMetas({ refeicoesAtuais, aoAplicar }: {
           <dl className="quiz-numeros">
             <div><dt>Meta base</dt><dd>{fmt(resultado.metaCalorias)} kcal</dd></div>
             <div><dt>Proteínas</dt><dd>{fmt(resultado.metaProteina)} g</dd></div>
-            <div><dt>Carboidratos</dt><dd>{resultado.limiteCarbo === null ? 'sem limite' : `${fmt(resultado.limiteCarbo)} g`}</dd></div>
+            <div><dt>Gorduras</dt><dd>{resultado.metaGordura === null ? 'revisar' : 'até ' + fmt(resultado.metaGordura) + ' g'}</dd></div>
+            <div><dt>Fibras</dt><dd>{fmt(resultado.metaFibra)} g</dd></div>
+            <div><dt>Carboidratos</dt><dd>{resultado.limiteCarbo === null ? (carbo === 'sim' ? 'revisar' : 'sem limite') : `${fmt(resultado.limiteCarbo)} g`}</dd></div>
           </dl>
           <p className="texto-apoio">
             Gasto em repouso estimado de {fmt(resultado.basal)} kcal (Mifflin-St Jeor) e gasto diário de{' '}
             {fmt(resultado.gasto)} kcal, sem os treinos. É uma estimativa média e não mede o seu gasto real.
+          </p>
+          <p className="texto-apoio">
+            As fibras são estimadas em 14 g por 1.000 kcal, com mínimo de 25 g por dia.
+            As gorduras ficam em até 30% das calorias de base. O treino altera apenas as calorias do dia.
           </p>
           {resultado.avisos.length > 0 && (
             <Aviso tipo="alerta" titulo="Atenção antes de usar">

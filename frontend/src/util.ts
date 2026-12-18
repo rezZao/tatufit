@@ -115,3 +115,8 @@ export function textoUsosDaIA(ia: IaEstado): string {
   const restantes = usosRestantesDaIA(ia)
   return restantes === null ? 'Sem limite de usos da IA.' : `${restantes} de ${ia.limiteDiario} usos restantes hoje.`
 }
+
+export function textoFibras(valor: number, incompleta: boolean, comNome = true): string {
+  if (valor == null || (incompleta && !valor)) return comNome ? 'Fibras sem dados' : 'Sem dados'
+  return gramas(valor) + (comNome ? ' de fibras' : '') + (incompleta ? ' (parcial)' : '')
+}

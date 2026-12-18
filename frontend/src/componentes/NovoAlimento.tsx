@@ -27,6 +27,7 @@ export function NovoAlimento({
   const [carbo, setCarbo] = useState('')
   const [proteina, setProteina] = useState('')
   const [kcal, setKcal] = useState('')
+  const [fibra, setFibra] = useState('')
   const [gordura, setGordura] = useState('')
   const [porcaoG, setPorcaoG] = useState('100')
   const [porcaoDescricao, setPorcaoDescricao] = useState('')
@@ -53,6 +54,7 @@ export function NovoAlimento({
     setCarbo(p.carboPor100g === null ? '' : String(p.carboPor100g))
     setProteina(p.proteinaPor100g === null ? '' : String(p.proteinaPor100g))
     setKcal(String(p.caloriasPor100g ?? ''))
+    setFibra(String(p.fibraPor100g ?? ''))
     setGordura(p.gorduraPor100g === null ? '' : String(p.gorduraPor100g))
     setPorcaoG(String(p.porcaoPadraoG))
     setPorcaoDescricao(p.porcaoDescricao)
@@ -134,6 +136,8 @@ export function NovoAlimento({
     const c = lerNumero(carbo)
     const p = lerNumero(proteina)
     if (kcal.trim() && lerNumero(kcal) === null) return setErro('Confira as calorias do alimento.')
+    const fb = lerNumero(fibra)
+    if (fibra.trim() && (fb === null || fb < 0 || fb > 100)) return setErro('Confira as fibras por 100 g.')
     const gd = lerNumero(gordura)
     const g = lerNumero(porcaoG)
     if (nome.trim().length < 2) return setErro('Dê um nome ao alimento.')
@@ -149,6 +153,7 @@ export function NovoAlimento({
           carboPor100g: c,
           proteinaPor100g: p,
           gorduraPor100g: gd,
+          fibraPor100g: fb,
           caloriasPor100g: lerNumero(kcal),
           porcaoPadraoG: g,
           porcaoDescricao: porcaoDescricao.trim() || null,
@@ -315,6 +320,11 @@ export function NovoAlimento({
             <label className="campo campo-curto">
               <span>Gorduras (g por 100 g)</span>
               <input inputMode="decimal" required value={gordura} onChange={(e) => setGordura(e.target.value)} />
+              </label>
+              <label className="campo campo-curto">
+                <span>Fibras (g por 100 g)</span>
+                <input inputMode="decimal" placeholder="Opcional" value={fibra} onChange={(e) => setFibra(e.target.value)} />
+                <small>Deixe em branco se não souber.</small>
             </label>
           </div>
           <div className="formulario-linha">

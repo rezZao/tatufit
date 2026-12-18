@@ -24,6 +24,8 @@ export interface ResultadoQuiz {
   gasto: number
   metaCalorias: number
   metaProteina: number
+  metaGordura: number | null
+  metaFibra: number
   limiteCarbo: number | null
   avisos: string[]
 }
@@ -43,7 +45,7 @@ export const ajusteObjetivo: Record<Objetivo, number> = { perder: 0.8, manter: 1
 
 export const proteinaPorKg: Record<Objetivo, number> = { perder: 1.6, manter: 1.2, ganhar: 1.6 }
 
-// Parcela das calorias destinada a carboidratos quando a pessoa quer acompanhar um limite.
+// Parcela inicial das calorias destinada a carboidratos quando a pessoa quer acompanhar um limite.
 export const parcelaCarbo = 0.45
 
 export const caloriasBaixas = 1200
@@ -66,7 +68,15 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
   // Arredonda para dezenas: a estimativa não tem precisão de unidade.
   const metaCalorias = Math.round((gasto * ajusteObjetivo[r.objetivo]) / 10) * 10
   const metaProteina = Math.min(500, Math.round(r.pesoKg * proteinaPorKg[r.objetivo]))
-  const limiteCarbo = r.controlarCarbo ? Math.min(1000, Math.round((metaCalorias * parcelaCarbo) / 4)) : null
+  // Referências e limites da estimativa em docs/REGRAS.md. Sem somar treino ou contar fibras de novo.
+  const metaFibra = Math.max(25, Math.round(metaCalorias * 14 / 1000))
+  const disponivel = metaCalorias - 4 * metaProteina
+  const gorduraKcal = Math.min(0.30 * metaCalorias, disponivel - parcelaCarbo * metaCalorias)
+  const carboKcal = disponivel - gorduraKcal
+  const compativel = gorduraKcal >= metaCalorias * (r.idade < 18 ? 0.25 : 0.20)
+    && carboKcal <= metaCalorias * 0.65 && carboKcal <= 4000
+  const metaGordura = compativel ? Math.round(gorduraKcal / 9) : null
+  const limiteCarbo = compativel && r.controlarCarbo ? Math.round(carboKcal / 4) : null
 
   const avisos: string[] = []
   if (r.idade < 18)
@@ -74,13 +84,15 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
   if (r.cuidados.includes('gestacao'))
     avisos.push('Na gestação e na amamentação, as necessidades mudam. Confirme as metas com quem acompanha o seu pré-natal ou pós-parto.')
   if (r.cuidados.includes('condicao'))
-    avisos.push('Com uma condição de saúde em acompanhamento, como diabetes ou doença renal, valide calorias, proteínas e carboidratos com o seu médico ou nutricionista.')
+    avisos.push('Com uma condição de saúde em acompanhamento, como diabetes ou doença renal, valide as metas com o seu médico ou nutricionista.')
   if (r.cuidados.includes('transtorno'))
     avisos.push('Com histórico de transtorno alimentar, metas numéricas podem fazer mal. Converse com a sua equipe de saúde antes de usá-las.')
+  if (!compativel)
+    avisos.push('A estimativa de proteína e as calorias deixam a divisão fora das faixas de referência. Revise as metas com um nutricionista antes de definir gorduras e carboidratos.')
   if (metaCalorias < caloriasBaixas)
     avisos.push(`A meta ficou abaixo de ${caloriasBaixas.toLocaleString('pt-BR')} kcal. Valores tão baixos devem ter acompanhamento profissional.`)
 
-  return { basal: Math.round(basal), gasto: Math.round(gasto), metaCalorias, metaProteina, limiteCarbo, avisos }
+  return { basal: Math.round(basal), gasto: Math.round(gasto), metaCalorias, metaProteina, limiteCarbo, metaGordura, metaFibra, avisos }
 }
 
 export interface RefeicaoSugerida {
