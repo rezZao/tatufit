@@ -95,13 +95,19 @@ export function treinoValido(t: RotinaTreino): boolean {
     && Number.isInteger(t.minutos) && t.minutos >= 1 && t.minutos <= 480
 }
 
-export function erroPrazo(p: Prazo, peso: number, altura: number): string | null {
-  if (!Number.isFinite(p.quilos) || p.quilos < 0.1 || p.quilos > 100 || Math.round(p.quilos * 10) !== p.quilos * 10)
+export function erroQuilos(quilos: number, peso: number, altura: number): string | null {
+  if (!Number.isFinite(quilos) || quilos < 0.1 || quilos > 100 || Math.round(quilos * 10) !== quilos * 10)
     return 'Informe de 0,1 a 100 kg, com até uma casa decimal.'
+  if (peso - quilos < 18.5 * (altura / 100) ** 2)
+    return 'O peso final ficaria abaixo da faixa de referência para adultos. Revise o objetivo com um profissional.'
+  return null
+}
+
+export function erroPrazo(p: Prazo, peso: number, altura: number): string | null {
+  const erro = erroQuilos(p.quilos, peso, altura)
+  if (erro) return erro
   if (!Number.isInteger(p.dias) || p.dias < prazoMinimo || p.dias > prazoMaximo)
     return 'Escolha uma data entre 7 e 728 dias a partir de hoje.'
-  if (peso - p.quilos < 18.5 * (altura / 100) ** 2)
-    return 'O peso final ficaria abaixo da faixa de referência para adultos. Revise o objetivo com um profissional.'
   const minimo = Math.ceil(7 * p.quilos / Math.min(0.9, peso * 0.01) - 1e-9)
   if (p.dias < minimo)
     return minimo > prazoMaximo ? 'A perda solicitada excede o limite do planejador. Revise o objetivo.'
@@ -140,11 +146,21 @@ export function redistribuir(kcal: number, atual: Distribuicao, campo: Macro, va
 }
 
 // Aceita meio grama de diferença por causa do arredondamento da sugestão inicial.
+export function erroDistribuicao(d: Distribuicao, kcal: number, peso: number, idade: number): string | null {
+  if (![d.proteina, d.gordura, d.carbo, kcal, peso].every(Number.isFinite)) return 'Confira os valores informados.'
+  if (d.proteina > peso * 2.4 + 0.5) return 'A proteína ultrapassa o limite de 2,4 g por kg de peso.'
+  if (d.proteina * 4 > kcal * 0.35 + 2 || d.proteina * 4 < kcal * 0.10 - 2)
+    return 'A proteína ficou fora da faixa de 10% a 35% das calorias.'
+  const minimo = idade < 18 ? 25 : 20
+  if (d.gordura * 9 < kcal * (minimo / 100) - 4.5 || d.gordura * 9 > kcal * 0.35 + 4.5)
+    return 'A gordura ficou fora da faixa de ' + minimo + '% a 35% das calorias.'
+  if (d.carbo * 4 < kcal * 0.30 - 2 || d.carbo * 4 > kcal * 0.65 + 2)
+    return 'Os carboidratos ficaram fora da faixa de 30% a 65% das calorias.'
+  return null
+}
+
 export function distribuicaoValida(d: Distribuicao, kcal: number, peso: number, idade: number) {
-  return d.proteina <= peso * 2.4 + 0.5
-    && d.gordura * 9 >= kcal * (idade < 18 ? 0.25 : 0.20) - 4.5 && d.gordura * 9 <= kcal * 0.35 + 4.5
-    && d.carbo * 4 >= kcal * 0.30 - 2 && d.carbo * 4 <= kcal * 0.65 + 2
-    && d.proteina * 4 <= kcal * 0.35 + 2 && d.proteina * 4 >= kcal * 0.10 - 2
+  return !erroDistribuicao(d, kcal, peso, idade)
 }
 
 export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
@@ -175,10 +191,18 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
     : especial ? Math.min(0.30 * metaCalorias, Math.max(0.20 * metaCalorias, 9 * 0.8 * r.pesoKg))
     : Math.min(0.30 * metaCalorias, disponivel - parcelaCarbo * metaCalorias)
   const carboKcal = disponivel - gorduraKcal
-  const compativel = proteinaPrevista * 4 <= metaCalorias * 0.40
-    && gorduraKcal >= metaCalorias * (r.idade < 18 ? 0.25 : 0.20)
-    && carboKcal >= metaCalorias * 0.30 && carboKcal <= metaCalorias * 0.65 && carboKcal <= 4000
-    && 4 * metaProteina <= 0.35 * metaCalorias && gorduraKcal <= 4500
+  let incompatibilidade = null
+  if (proteinaPrevista * 4 > metaCalorias * 0.40) {
+    const valor = proteinaPrevista * 400 / metaCalorias
+    const percentual = valor.toLocaleString('pt-BR', { maximumFractionDigits: valor < 40.05 ? 2 : 1 })
+    incompatibilidade = `A estimativa inicial de ${proteinaPrevista} g de proteína usaria ${percentual}% das ${metaCalorias.toLocaleString('pt-BR')} kcal. O quiz aceita até 40% nessa etapa.`
+  } else if (gorduraKcal < metaCalorias * (r.idade < 18 ? 0.25 : 0.20) || gorduraKcal > 4500)
+    incompatibilidade = 'A quantidade de gordura ficou fora dos limites do quiz para esta meta de calorias.'
+  else if (carboKcal < metaCalorias * 0.30 || carboKcal > metaCalorias * 0.65 || carboKcal > 4000)
+    incompatibilidade = 'Os carboidratos precisam ficar entre 30% e 65% das calorias e até 1.000 g.'
+  else if (4 * metaProteina > 0.35 * metaCalorias)
+    incompatibilidade = 'A proteína ultrapassou o limite final de 35% das calorias.'
+  const compativel = !incompatibilidade
   const metaGordura = compativel ? Math.round(gorduraKcal / 9) : null
   const carboCalculado = compativel ? Math.round(carboKcal / 4) : null
   const limiteCarbo = r.controlarCarbo ? carboCalculado : null
@@ -196,21 +220,36 @@ export function calcularMetas(r: RespostasQuiz): ResultadoQuiz {
     avisos.push('O prazo pedido exigiria um corte maior que o escolhido. Mantivemos o limite de ' + Math.round(teto * 100) + '%. Considere ampliar o prazo.')
   if (compativel && metaProteina < proteinaPrevista)
     avisos.push('A proteína foi limitada a 35% das calorias da base. Revise essa distribuição com um nutricionista.')
-  if (!compativel)
-    avisos.push('A estimativa de proteína e as calorias deixam a divisão fora das faixas de referência. Revise as metas com um nutricionista antes de definir gorduras e carboidratos.')
-  if (metaCalorias < caloriasBaixas)
-    avisos.push(`A meta ficou abaixo de ${caloriasBaixas.toLocaleString('pt-BR')} kcal. Valores tão baixos devem ter acompanhamento profissional.`)
 
   let bloqueio = null
   if (perda && (r.idade < 18 || r.cuidados.length > 0 || r.pesoKg < 18.5 * (r.alturaCm / 100) ** 2))
     bloqueio = 'Para este perfil, defina a perda de peso com um profissional de saúde. Você pode inserir o plano orientado em Metas.'
-  else if (metaCalorias < caloriasBaixas || (prazo && metaCalorias >= Math.round(gasto)))
-    bloqueio = 'O cálculo ficou fora dos limites do planejador. Revise seu objetivo e o prazo com um profissional.'
-  else if (!compativel)
-    bloqueio = 'A distribuição não cabe nas faixas do quiz. Experimente outra estratégia ou revise com um profissional.'
+  else if (metaCalorias < caloriasBaixas)
+    bloqueio = 'A meta ficou abaixo de 1.200 kcal, o mínimo do quiz. Revise o objetivo com um profissional.'
+  else if (prazo && metaCalorias >= Math.round(gasto))
+    bloqueio = 'Com essa quantidade e esse prazo, a meta arredondada não fica abaixo do gasto estimado. Revise a meta de peso.'
+  else bloqueio = incompatibilidade
 
   return { basal: Math.round(basal), gasto: Math.round(gasto), metaCalorias, metaProteina, limiteCarbo,
     metaGordura, metaFibra, avisos, proteinaKg, ajuste, carboCalculado, bloqueio, prazoLimitado, diasSugeridos }
+}
+
+// A prévia usa as mesmas respostas e os mesmos limites do resultado e do editor.
+export function conferirEstrategias(r: RespostasQuiz) {
+  function conferir(estrategia: Estrategia) {
+    const resultado = calcularMetas({ ...r, estrategia })
+    const { metaCalorias, metaProteina, metaGordura, carboCalculado } = resultado
+    const erro = resultado.bloqueio ?? (metaGordura != null && carboCalculado != null
+      ? erroDistribuicao({ proteina: metaProteina, gordura: metaGordura, carbo: carboCalculado }, metaCalorias, r.pesoKg, r.idade)
+      : 'Não foi possível calcular a distribuição.')
+    return { resultado, erro }
+  }
+  return {
+    equilibrada: conferir('equilibrada'),
+    proteica: conferir('proteica'),
+    reduzida: conferir('reduzida'),
+    personalizada: conferir('personalizada'),
+  }
 }
 
 export interface RefeicaoSugerida {

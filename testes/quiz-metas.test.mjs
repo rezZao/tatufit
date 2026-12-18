@@ -4,6 +4,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   calcularMetas,
+  conferirEstrategias,
+  erroDistribuicao,
+  erroQuilos,
   distribuicaoValida,
   erroPrazo,
   diasEntre,
@@ -59,7 +62,7 @@ test('casos sensíveis calculam com aviso', () => {
   assert.match(r.avisos[0], /menores de 18/)
   const baixa = calcularMetas({ ...base, idade: 70, alturaCm: 150, pesoKg: 42, atividade: 'pouco' })
   assert.ok(baixa.metaCalorias < 1200)
-  assert.match(baixa.avisos.at(-1), /abaixo de 1\.200 kcal/)
+  assert.match(baixa.bloqueio, /abaixo de 1\.200 kcal/)
 })
 
 test('limites de entrada', () => {
@@ -97,7 +100,8 @@ test('um perfil incompatível não gera limites negativos', () => {
   const r = calcularMetas({ ...base, idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' })
   assert.equal(r.metaGordura, null)
   assert.equal(r.limiteCarbo, null)
-  assert.match(r.avisos.join(' '), /faixas de referência/)
+  assert.match(r.bloqueio, /40%/)
+  assert.deepEqual(r.avisos, [])
 })
 
 const treino = { modalidade: 'misto', sessoes: 3, minutos: 40, intensidade: 'moderada' }
@@ -185,4 +189,38 @@ test('datas civis aceitam dias avulsos, virada de ano e ano bissexto', () => {
   const r = calcularMetas({ ...base, prazo: { quilos: 1, dias: 32 } })
   assert.equal(r.metaCalorias, 1920)
   assert.notEqual(r.metaCalorias, calcularMetas({ ...base, prazo: { quilos: 1, dias: 35 } }).metaCalorias)
+})
+
+test('a prévia distingue o prazo válido da estratégia incompatível e preserva as respostas', () => {
+  const r = { ...base, treino, objetivo: 'preservar', atividade: 'leve', estrategia: 'proteica',
+    prazo: { quilos: 5, dias: 100 }, deficit: 'moderado' }
+  const opcoes = conferirEstrategias(r)
+  assert.match(opcoes.proteica.erro, /154 g.*40,3%.*1.530 kcal.*40%/)
+  assert.equal(opcoes.proteica.resultado.bloqueio, opcoes.proteica.erro)
+  assert.equal(opcoes.equilibrada.erro, null)
+  assert.equal(opcoes.equilibrada.resultado.metaProteina, 133)
+  assert.equal(opcoes.equilibrada.resultado.metaCalorias, opcoes.proteica.resultado.metaCalorias)
+  assert.equal(r.estrategia, 'proteica')
+  assert.equal(r.prazo.dias, 100)
+  const limite = conferirEstrategias({ ...r, prazo: { quilos: 5, dias: 101 } })
+  assert.equal(limite.proteica.resultado.metaCalorias, 1540)
+  assert.equal(limite.proteica.erro, null) // exatamente 40%
+  assert.equal(conferirEstrategias({ ...r, deficit: 'gradual' }).proteica.erro, null)
+  assert.equal(conferirEstrategias({ ...r, prazo: undefined }).proteica.erro, opcoes.proteica.erro)
+})
+
+test('a prévia mantém bloqueios para todas as estratégias e confere os quilos antes da data', () => {
+  assert.match(erroQuilos(0, 70, 165), /0,1/)
+  assert.match(erroQuilos(30, 70, 165), /peso final/)
+  for (const situacao of [{ idade: 17 }, { cuidados: ['condicao'] }, { idade: 100, pesoKg: 300, alturaCm: 120, atividade: 'pouco' }]) {
+    const opcoes = conferirEstrategias({ ...base, ...situacao })
+    assert.ok(Object.values(opcoes).every(o => o.erro))
+  }
+})
+
+test('o editor identifica o nutriente fora da faixa', () => {
+  const d = { proteina: 140, gordura: 60, carbo: 225 }
+  for (const [campo, nome] of [['proteina', /proteína/], ['gordura', /gordura/], ['carbo', /carboidratos/]])
+    assert.match(erroDistribuicao({ ...d, [campo]: 10 }, 2000, 70, 35), nome)
+  assert.equal(distribuicaoValida({ ...d, carbo: NaN }, 2000, 70, 35), false)
 })
