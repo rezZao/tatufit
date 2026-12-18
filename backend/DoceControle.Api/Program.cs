@@ -131,7 +131,6 @@ builder.WebHost.ConfigureKestrel(o =>
 builder.Services.AddSingleton(banco);
 builder.Services.AddSingleton<ProtecaoLogin>();
 builder.Services.AddSingleton<ContasAtivas>();
-builder.Services.AddHostedService<LimpezaDados>();
 
 builder.Services.AddScoped<ServicoDia>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();

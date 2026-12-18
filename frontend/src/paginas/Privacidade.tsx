@@ -40,7 +40,7 @@ export function Privacidade() {
         <li>
           <strong>Inteligência artificial, se você autorizar:</strong> a descrição, a foto ou as páginas do plano
           alimentar que você enviar e o catálogo de alimentos, para sugerir os itens. Fotos e textos não são guardados.
-          Ficam guardados, por pouco tempo, os itens sugeridos, para você conferir, e um contador diário de usos.
+          Ficam guardados os itens sugeridos, para você conferir, e um contador diário de usos.
         </li>
         <li>
           <strong>Quiz de metas:</strong> idade, altura, peso e respostas ficam só no seu navegador. Só as metas que você
@@ -101,18 +101,11 @@ export function Privacidade() {
       </p>
 
       <h2>Por quanto tempo</h2>
-      <ul>
-        <li>
-          Conta, metas, refeições, treinos, fichas e alimentos ficam guardados enquanto a conta existir. Ao excluir a
-          conta, todos são apagados na hora do banco do TatuFit.
-        </li>
-        <li>
-          As sugestões da IA são apagadas quando você salva a refeição, descarta a sugestão, pede outra ou retira a
-          autorização da IA. A refeição salva continua marcada como feita com IA.
-        </li>
-        <li>O contador diário de usos da IA é apagado depois de 30 dias.</li>
-        <li>O login expira após 60 minutos sem uso.</li>
-      </ul>
+      <p>
+        Os dados ficam guardados enquanto a conta existir. Ao excluir a conta, todos são apagados na hora do banco do
+        TatuFit. As sugestões da IA ainda não confirmadas são apagadas quando você retira a autorização da IA. O login
+        expira após 60 minutos sem uso.
+      </p>
 
       <h2>Seus direitos</h2>
       <ul>

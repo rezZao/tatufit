@@ -39,9 +39,6 @@ export function TermosAtualizados() {
           pelo Render, empresas dos Estados Unidos, inclusive fora do Brasil.
         </li>
         <li>Na tela Conta, você pode baixar uma cópia dos seus dados e alterar nome, e-mail e senha.</li>
-        <li>
-          As sugestões da IA são apagadas quando você salva a refeição, e o contador de usos da IA, depois de 30 dias.
-        </li>
         <li>Senhas novas precisam ter pelo menos 12 caracteres.</li>
         <li>"Sair" passou a encerrar o login em todos os aparelhos.</li>
       </ul>
