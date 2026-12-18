@@ -63,7 +63,7 @@ O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitu
 
 ## Testar o ciclo do dia
 
-1. Faça login ou crie uma conta. O tratamento de dados de saúde exige consentimento. A IA é opcional.
+1. Faça login ou crie uma conta. O cadastro é só para maiores de 18 anos, a senha tem pelo menos 12 caracteres e o tratamento de dados de saúde exige consentimento. A IA é opcional.
 2. Em [Metas](http://localhost:5187/metas), defina a meta base em kcal antes do treino. Escolha quanto do gasto ativo entra na meta, de 0 a 100%. Em branco, o ajuste fica desativado. Salve. Você também pode manter apenas o limite de carboidratos. A meta de proteína é opcional.
 3. Em [Treinos](http://localhost:5187/treinos), clique em **+ Atividade** para registrar sem ficha. Escolha a atividade, intensidade, data, hora e duração. Para estimar, informe o peso em kg. Para usar um relógio, escolha **Informar o valor** e use as calorias ativas. Outra atividade exige um valor informado.
 4. Confira o cálculo em **Hoje** ou **Alimentação**. Em um teste com base de 2.000 kcal, ajuste de 50% e treino de 300 kcal ativas, a meta final é 2.150 kcal. Edite ou exclua o treino e confira o recálculo. Esses números são exemplos de teste.
@@ -120,6 +120,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 - A IA pode identificar refeições ou estimar dados de um alimento. Fotos de refeição e rótulo exigem o plano premium. A leitura de plano alimentar por foto ou PDF exige confirmação específica a cada envio, inclusive no plano gratuito.
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e pode manter dados estruturados de sugestões de refeições. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.
+- A política de privacidade fica em `/privacidade` no próprio site. Na tela Conta, a pessoa baixa os seus dados em JSON e altera nome, e-mail e senha. "Sair" encerra o login em todos os aparelhos.
 - O inventário de dados pessoais, os operadores, os direitos do titular, as proteções de segurança e as pendências da LGPD estão em [docs/LGPD.md](docs/LGPD.md).
 
 ## Publicação e Windows

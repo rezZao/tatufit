@@ -26,14 +26,14 @@ Os caminhos abaixo partem de [backend/DoceControle.Api](backend/DoceControle.Api
 | Arquivo | Responsabilidade |
 |---|---|
 | `Program.cs` | Configuração, conexão com o MongoDB, modo `--importar-sqlite`, DataProtection, cookie e conferência da conta a cada pedido, limites de entrada e geral, teto do corpo, inicialização, arquivos estáticos e rotas. |
-| `Servicos/Seguranca.cs` | Cabeçalhos de segurança e CSP (iguais aos de `frontend/vercel.json`), sem cache na API, recusa de pedidos de outro site, bloqueio por e-mail após senhas erradas (`ProtecaoLogin`) e recusa do cookie de conta excluída (`ContasAtivas`). Ver [docs/LGPD.md](docs/LGPD.md). |
+| `Servicos/Seguranca.cs` | Cabeçalhos de segurança e CSP (iguais aos de `frontend/vercel.json`), sem cache na API, recusa de pedidos de outro site, bloqueio por e-mail após senhas erradas (`ProtecaoLogin`) e recusa do cookie de conta excluída ou de login encerrado ao sair ou trocar a senha (`ContasAtivas`, pela versão da sessão). Ver [docs/LGPD.md](docs/LGPD.md). |
 | `Contratos.cs` | Requisições, respostas e erros. Manter em sincronia com `frontend/src/api.ts`. |
 | `Dominio/Entidades.cs` | Entidades do diagrama de classes e geração da divisão de metas em `PlanoAlimentar.GerarDieta`. |
 | `Dominio/Regras.cs` | Funções puras de divisão, nutrientes, exemplos, calorias, METs, ajuste de meta, normalização, validação e textos fixos. |
 | `Dados/BancoDeDados.cs` | Coleções do MongoDB, contadores de ID, serialização de datas, índices, cota atômica da IA e carga inicial a partir de `Dados/alimentos.json`. |
 | `Dados/ChavesSessaoMongo.cs` | Chaves do cookie de login na coleção `chavesSessao`. |
 | `Dados/ImportadorSqlite.cs` | Cópia única do SQLite anterior para o MongoDB, com conferência de contagens. |
-| `Endpoints/EndpointsConta.cs` | Cadastro, sessão, consentimento, assinatura simulada e exclusão. |
+| `Endpoints/EndpointsConta.cs` | Cadastro (só maiores de 18, senha de 12 caracteres), sessão com versão (`Sessao`), saída em todos os aparelhos, consentimento, versão dos termos (`Termos`), correção de nome, e-mail e senha, exportação dos dados, assinatura simulada e exclusão. |
 | `Endpoints/EndpointsMetas.cs` | Leitura e gravação do plano por vigência, validação de calorias e percentual de ajuste. |
 | `Dominio/CatalogoExercicios.cs`, `Dominio/Fichas.cs` e `Endpoints/EndpointsFichas.cs` | Catálogo, validação de ficha, cópia ao iniciar e progresso por versão. |
 | `Endpoints/EndpointsTreinos.cs` | Catálogo de atividades, validação e gravação do gasto, edição e exclusão por usuário. |
@@ -68,7 +68,7 @@ erDiagram
 
 | Entidade | Dados e relações relevantes |
 |---|---|
-| `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. |
+| `Usuario` | Id numérico, nome, e-mail normalizado único, hash da senha, datas de consentimento e criação. `Plano` é a assinatura Gratuito ou Premium. `VersaoSessao` sobe ao sair ou trocar a senha. `VersaoTermos`, `TermosAceitosEm` e `MaioridadeDeclaradaEm` registram o aceite da política (0 e vazio nas contas anteriores a 18/12/2026). |
 | `PlanoAlimentar` | Um registro por usuário e data de vigência, com índice único composto. Meta base de kcal, percentual de ajuste, carboidratos, proteína, gorduras, fibras, modo de divisão e `MetaPerdaPeso?` opcional embutida (quilos, início e fim, com semanas apenas nos planos antigos). |
 | `MetaDeRefeicao` | Nome, horário, ordem e valores por refeição, vinculados por `PlanoAlimentarId`. |
 | `RegistroRefeicao` | Usuário, data e hora local, nome da refeição e itens. Índice por usuário e data/hora. |
@@ -89,7 +89,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 | Tela ou módulo | Arquivos e fluxo |
 |---|---|
 | Início | `main.tsx`, `App.tsx`, `conta.tsx` e `api.ts` controlam rotas, sessão e acesso à API. `componentes/ProtecaoDeErro.tsx` mostra um aviso com botão de recarregar quando uma tela quebra. `componentes/Energia.tsx` tem a opção `compacto`, usada em Alimentação e Treinos. |
-| Entrar e cadastrar | `paginas/Entrada.tsx` oferece login e consentimentos separados. |
+| Entrar e cadastrar | `paginas/Entrada.tsx` oferece login, declaração de 18 anos ou mais e consentimentos separados. `paginas/Privacidade.tsx` é a política de privacidade, aberta a todos em `/privacidade`. `componentes/TermosAtualizados.tsx` pede o aceite dos termos novos às contas antigas. |
 | Nutrientes | `componentes/Macros.tsx` usa os totais de `ServicoDia` e agrupa os itens das refeições e dos demais registros por código de alimento. |
 | Hoje | `paginas/Painel.tsx` mostra o dia escolhido, saldo, refeições e outros registros. |
 | Fichas | `paginas/Fichas.tsx` contém editor, lista, sessão e links. `componentes/Movimento.tsx` exibe as duas posições em WebP. [Origem das imagens](docs/EXERCICIOS.md). Ao ampliar o catálogo, mantenha os códigos históricos e atualize desenhos, vídeos, testes e regras. |
@@ -99,7 +99,7 @@ Os caminhos abaixo partem de [frontend/src](frontend/src/).
 | Metas | `paginas/Metas.tsx` aceita entrada manual e revisão de dados importados. `paginas/QuizMetas.tsx` faz as perguntas do quiz e `paginas/calculoMetas.ts` calcula a sugestão (funções puras, testadas em `testes/quiz-metas.test.mjs`). `conferirEstrategias` calcula as quatro estratégias para as perguntas de prazo e distribuição e para o resultado. `erroQuilos` e `erroDistribuicao` devolvem a mensagem de cada limite. |
 | Registrar | `paginas/Refeicao.tsx`, `componentes/NovoAlimento.tsx` e `codigoDeBarras.ts` tratam busca, porções, edição, IA e códigos. |
 | Histórico e relatório | `paginas/Historico.tsx` fornece tabela e resumo também usados em `paginas/Relatorio.tsx`. `componentes/Graficos.tsx` mostra carboidratos e ajusta a largura do desenho à do cartão. No celular, a tabela vira cartões por dia (`.tabela-cartoes`). |
-| Conta e navegação | `paginas/Mais.tsx` e `paginas/Conta.tsx` reúnem atalhos, assinatura, consentimento de IA e exclusão. |
+| Conta e navegação | `paginas/Mais.tsx` e `paginas/Conta.tsx` reúnem atalhos, assinatura, consentimento de IA, "Baixar meus dados" e exclusão. `componentes/DadosDeAcesso.tsx` altera nome, e-mail e senha. |
 | Interface compartilhada | `componentes/Base.tsx`, `Marca.tsx` e `AlternarTema.tsx`, além de `icones.ts`, `tema.ts`, `util.ts` e `estilo.css`. |
 
 ## Persistência e compatibilidade

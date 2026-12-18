@@ -1,5 +1,16 @@
 # Validação do TatuFit
 
+## 18/12/2026 · Decisões de LGPD (política, exportação, dados de acesso, maioridade e saída)
+
+Feito pelo Claude Code (commits `6f0166f` e `e18a274`), compilado na mesma pasta temporária da entrega de segurança.
+
+- `dotnet build` dos dois projetos sem avisos ou erros. `npm --prefix frontend run build` aprovado. `git diff --check` limpo.
+- `dotnet DoceControle.Tests.dll`: 11 verificações puras e 48 de integração no Atlas, em bancos descartáveis. As sete novas conferem: o cadastro sem a maioridade recusado com `sem_maioridade`; a exportação como anexo `no-store`, com conta, plano, 2 refeições com o nome do alimento, 2 treinos, a ficha e o alimento próprio, sem `senhaHash` nem `versaoSessao`; o nome alterado e o nome vazio recusado; o e-mail alterado só com a senha atual (403 com a errada); a senha de 10 caracteres recusada e a de 18 aceita, com 401 para o cookie copiado de outro aparelho e o atual mantido; a conta marcada como antiga com `termosPendentes`, recusas sem a maioridade e com a versão 0, e aceite com a versão 1; e "sair" com 401 para a cópia do cookie e novo login aceito.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs`: 29 de 29. O cadastro sem a maioridade responde `sem_maioridade`, a conta nova vem sem termos pendentes, o quiz recusa 17 anos e aceita 18. Os testes que usavam 16 e 17 anos passaram a usar adultos.
+- No navegador do Claude, com a API em desenvolvimento e o banco `tatufit_teste_visual`, uma conta descartável foi criada pelo formulário e excluída no fim, quando o login dela passou a dar 401. A política abriu sem login em `/privacidade`. O cadastro recusou o envio sem "Tenho 18 anos ou mais". Na tela Conta, nome, e-mail e senha mudaram, e a senha errada na troca de e-mail mostrou "Senha incorreta.". "Baixar meus dados" iniciou o download com o nome `tatufit-meus-dados-2026-12-18.json`. Com a conta marcada como antiga no banco de teste, Hoje, Alimentação e Mais mostraram a tela de termos, Conta abriu com o aviso, o envio sem marcar foi recusado e o aceite liberou o site. O quiz mostrou "De 18 a 100". Não houve violação da CSP nem erro no servidor. O console só teve os 401 e o 403 esperados.
+- Região do Atlas conferida pelas etiquetas do comando `hello`: AWS `SA_EAST_1`, sem imprimir a conexão.
+- Não testados: o site publicado, porque os commits não foram enviados e o Render segue com a API antiga; as telas novas no celular e com leitor de tela; a digitação real de uma senha curta (o teste automático não aciona o `minLength` do navegador, mas a API recusa); a região do Render, que só aparece no painel; e `npm audit`, que não foi repetido porque não há dependência nova.
+
 ## 18/12/2026 · Segurança e LGPD
 
 Feito pelo Claude Code (commits `b443b5c` e `07ba057`). O TatuFit aberto por Lucas prendia `bin\Debug`, então a API e os testes foram compilados numa pasta temporária, que também serviu de `TATUFIT_DLL_TESTE`.

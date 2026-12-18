@@ -28,7 +28,7 @@ Esses exemplos são entradas de teste do software. Não representam metas recome
 
 O [cálculo](../frontend/src/paginas/calculoMetas.ts) sugere valores iniciais editáveis. As combinações e limites são escolhas de implementação de 18/12/2026, sujeitas a revisão profissional. Nenhuma RN numerada foi alterada. A RN15 mantém o aviso de orientação. A aplicação do quiz volta à divisão igualitária da RN03.
 
-As perguntas incluem objetivo, sexo, idade inteira de 14 a 100 anos, altura de 120 a 230 cm, peso de 30 a 300 kg, rotina fora do treino, exercícios, estratégia, controle opcional de carboidratos, refeições e situações de cuidado. Só as duas opções de perda exibem a pergunta de ritmo e prazo. Os dados do perfil e as respostas de saúde ficam na memória do navegador. O envio do formulário grava as metas e, se escolhidos, os quilos a perder, o prazo e a data inicial.
+As perguntas incluem objetivo, sexo, idade inteira de 18 a 100 anos (de 14 a 100 até 18/12/2026, quando Lucas restringiu o TatuFit a maiores de 18; as regras para menores citadas abaixo ficaram no código sem uso), altura de 120 a 230 cm, peso de 30 a 300 kg, rotina fora do treino, exercícios, estratégia, controle opcional de carboidratos, refeições e situações de cuidado. Só as duas opções de perda exibem a pergunta de ritmo e prazo. Os dados do perfil e as respostas de saúde ficam na memória do navegador. O envio do formulário grava as metas e, se escolhidos, os quilos a perder, o prazo e a data inicial.
 
 ### Energia e prazo
 
@@ -126,5 +126,17 @@ O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens 
 - A IA preenche uma proposta revisável. A API preserva apenas uma sugestão de refeição pendente por pessoa. A confirmação de uma sugestão ocorre ao registrar a refeição. As metas importadas só são gravadas pelo envio do formulário.
 - Desde 17/12/2026, na identificação da refeição, a IA usa o catálogo quando há correspondência. Para um alimento fora do catálogo, estima valores típicos por 100 g (carboidratos, proteínas, gorduras, fibras quando disponíveis e porção), na mesma chamada e sem gastar outro uso. A estimativa passa por `Regras.ValidarAlimento`; valores impossíveis não viram proposta, e um nome igual a um alimento existente usa o existente. O alimento estimado só é criado como alimento do usuário (origem IA) quando a refeição é gravada, e a pessoa pode conferir os valores ou escolher um da base antes. Uma nova descrição ou foto com a sugestão pendente acrescenta itens a ela; a sugestão continua única e guarda todos os itens. Antes, a IA não estimava nutrientes no registro da refeição.
 - O consentimento específico para GroqCloud é separado de qualquer aceite anterior. O servidor pode enviar parte do catálogo ao identificar refeições. O plano alimentar admite até três imagens por envio. As assinaturas no aplicativo são simuladas e independem da cota da GroqCloud.
+
+## Conta, sessão e privacidade
+
+Decisões de Lucas de 18/12/2026, implementadas pelo Claude Code (commits `6f0166f` e `e18a274`). Nenhuma RN numerada foi alterada. Detalhes legais em [LGPD.md](LGPD.md).
+
+- O TatuFit é só para maiores de 18 anos. O cadastro exige a declaração "Tenho 18 anos ou mais" e a versão atual dos termos (`Termos.Versao`, hoje 1). A idade não é perguntada nem guardada: fica registrada só a data da declaração. O quiz aceita idades de 18 a 100 anos.
+- Contas criadas antes, com `VersaoTermos` 0, veem a tela "Atualizamos a política de privacidade" em qualquer rota, exceto Conta. Para continuar, declaram a maioridade e aceitam o consentimento novo. Na tela Conta, quem discorda pode baixar os dados e excluir a conta. A trava é só na interface: a API continua respondendo a essas contas.
+- Senhas novas, no cadastro e na troca, têm de 12 a 128 caracteres. Antes eram 8. As senhas antigas continuam entrando até serem trocadas.
+- Nome, e-mail e senha são alterados na tela Conta. E-mail e senha exigem a senha atual. A senha errada conta para o bloqueio de 8 tentativas por e-mail. A troca de senha encerra o login dos outros aparelhos e mantém o atual.
+- "Sair" encerra o login em todos os aparelhos. Cada conta tem uma versão de sessão gravada no cookie. Sair ou trocar a senha aumenta a versão, e cookies com a versão anterior recebem 401. A versão fica em memória por até 2 minutos em cada servidor. No servidor que atendeu o pedido, a mudança vale na hora. Cookies anteriores a esta mudança valem como versão 0.
+- "Baixar meus dados" gera um JSON com tudo o que a conta guarda, exceto a senha e a versão da sessão.
+- A política de privacidade fica em `/privacidade`, aberta a todos. Mudança de finalidade, operador, transferência ou direitos exige subir a versão dos termos nos dois lugares (`Termos.Versao` e `versaoTermos` em `api.ts`).
 
 Consulte o [roteiro de testes](VALIDACAO.md) antes de alterar as regras.

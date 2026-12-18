@@ -26,11 +26,16 @@ Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../
 
 | Método e caminho | Entrada e efeito |
 |---|---|
-| `POST /conta/cadastro` | `nome`, `email`, `senha`, `consentimentoDadosSaude` e `consentimentoIA`. Envie também `provedorIA` igual a `Groq` quando autorizar. Cria a conta e inicia a sessão. |
-| `POST /conta/entrar` | E-mail e senha. Inicia a sessão. |
-| `POST /conta/sair` | Encerra a sessão. |
-| `GET /conta` | Perfil da conta, assinatura, `temPlanoAlimentar`, consentimento, cota e estado da IA. |
+| `POST /conta/cadastro` | `nome`, `email`, `senha` (12 a 128 caracteres), `consentimentoDadosSaude`, `maiorDeIdade` e `versaoTermos` igual a `1`, além de `consentimentoIA`. Envie também `provedorIA` igual a `Groq` quando autorizar. Sem a maioridade, responde 400 `sem_maioridade`. Com outra versão dos termos, 400 `termos_desatualizados`. Cria a conta e inicia a sessão. |
+| `POST /conta/entrar` | E-mail e senha. Inicia a sessão. Senhas antigas de 8 a 11 caracteres continuam entrando. |
+| `POST /conta/sair` | Encerra o login em todos os aparelhos da conta: `VersaoSessao` sobe e os cookies emitidos antes passam a receber 401. |
+| `GET /conta` | Perfil da conta, assinatura, `temPlanoAlimentar`, consentimento, cota e estado da IA. `termosPendentes` indica conta anterior à política atual, que precisa aceitar os termos. |
 | `PUT /conta/consentimento-ia` | `consentir` booleano. Para aceitar, envie também `provedorIA` igual a `Groq`. Revogar descarta as sugestões pendentes. |
+| `POST /conta/termos` | `versaoTermos` igual a `1`, `maiorDeIdade` e `consentimentoDadosSaude` verdadeiros. Grava a versão, a data do aceite e a da declaração de maioridade. |
+| `PUT /conta/nome` | `nome` de 2 a 80 caracteres. |
+| `PUT /conta/email` | `email` e `senha` atual. Senha errada: 403 `credenciais`, contada no bloqueio por e-mail. E-mail de outra conta: 409 `email_em_uso`. |
+| `PUT /conta/senha` | `senhaAtual` e `novaSenha` (12 a 128 caracteres). Encerra o login dos outros aparelhos e renova o cookie deste. |
+| `GET /conta/exportar` | Arquivo JSON para baixar (`Content-Disposition: attachment`) com conta, consentimentos, planos, refeições com nomes e totais, treinos, fichas, treino em andamento, alimentos próprios, sugestões da IA e contador de usos. Não inclui a senha nem a versão da sessão. |
 | `POST /conta/excluir` | Confirma a senha, cancela a assinatura simulada se necessário, exclui os dados e encerra a sessão. |
 | `POST /assinatura/assinar` e `POST /assinatura/cancelar` | Alternam a assinatura simulada. |
 
@@ -160,13 +165,13 @@ A resposta de erro da aplicação contém `mensagem` e pode incluir `codigo`. A 
 
 | HTTP | Significado |
 |---|---|
-| 400 | Entrada inválida, consentimento obrigatório ausente, documento sem confirmação ou soma das refeições acima do limite. |
-| 401 | Sessão inválida, conta excluída ou credenciais incorretas. |
-| 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão. Também `origem_invalida`, para pedidos que alteram dados vindos de outro site (`Sec-Fetch-Site` igual a `cross-site` ou `same-site`). |
+| 400 | Entrada inválida, consentimento obrigatório ausente, documento sem confirmação ou soma das refeições acima do limite. Também `sem_maioridade` e `termos_desatualizados`. |
+| 401 | Sessão inválida, conta excluída, login encerrado por "sair" ou troca de senha em outro aparelho, ou credenciais incorretas. |
+| 403 | Operação sem consentimento de IA, recurso premium ou senha incorreta na exclusão ou na troca de e-mail ou senha. Também `origem_invalida`, para pedidos que alteram dados vindos de outro site (`Sec-Fetch-Site` igual a `cross-site` ou `same-site`). |
 | 404 | Rota ou registro não encontrado. |
 | 409 | Sessão de treino já aberta, encerrada ou com versão desatualizada. E-mail ou nome de alimento já usado, ou alimento vinculado a uma refeição. |
 | 413 | Corpo do pedido acima de 10 MB. |
-| 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. Oito senhas erradas seguidas bloqueiam o e-mail por 15 minutos (`login_bloqueado`), mesmo sem conta, e a senha errada na exclusão conta. A API toda aceita até 600 pedidos por minuto por IP. |
+| 429 | Limite diário da IA ou limite de entrada e cadastro atingido. A entrada e o cadastro compartilham dez tentativas por minuto por IP. Oito senhas erradas seguidas bloqueiam o e-mail por 15 minutos (`login_bloqueado`), mesmo sem conta, e a senha errada na exclusão e na troca de e-mail ou senha conta. A API toda aceita até 600 pedidos por minuto por IP. |
 | 503 | IA desativada, falha do provedor ou consulta de produto indisponível. |
 
 Todas as respostas levam cabeçalhos de segurança, e as de `/api` saem com `Cache-Control: no-store`. Detalhes em [LGPD.md](LGPD.md#segurança-arts-46-a-49).

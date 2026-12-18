@@ -10,14 +10,15 @@ Use este documento ao mudar qualquer coisa que colete, guarde, mostre ou envie d
 - Com contas de amigos, os dados são de terceiros. Com a comercialização prevista, há fim econômico. **Tratar como se a lei já se aplicasse.**
 - Lucas é o controlador (art. 5º, VI). MongoDB Atlas, Render, Vercel e GroqCloud atuam como operadores (art. 5º, VII).
 - Dados de refeições, metas, treinos e peso são dados referentes à saúde, portanto **sensíveis** (art. 5º, II). A base legal é o consentimento específico e destacado (art. 11, I), que o cadastro já exige em separado.
-- Encarregado: a Resolução CD/ANPD nº 2/2022 dispensa agentes de pequeno porte de indicar encarregado, mas exige um canal de comunicação com o titular. A dispensa não vale para tratamento de alto risco, e dados sensíveis são um dos critérios. Enquanto o uso for restrito a amigos, provavelmente não há larga escala. Reavaliar antes de comercializar.
+- Encarregado: a Resolução CD/ANPD nº 2/2022 dispensa agentes de pequeno porte de indicar encarregado, mas exige um canal de comunicação com o titular, que é o e-mail da [política de privacidade](#política-de-privacidade-e-versões-dos-termos). A dispensa não vale para tratamento de alto risco, e dados sensíveis são um dos critérios. Enquanto o uso for restrito a amigos, provavelmente não há larga escala. Reavaliar antes de comercializar.
 
 ## Inventário de dados (art. 37)
 
 | Dado | Onde fica | Categoria | Finalidade | Base legal | Guardado até |
 |---|---|---|---|---|---|
 | Nome, e-mail, hash da senha (PBKDF2 do ASP.NET Identity) | `usuarios` | Pessoal | Conta e login | Execução do serviço pedido pelo titular (art. 7º, V) | Exclusão da conta |
-| Datas dos consentimentos (saúde e GroqCloud) | `usuarios` | Pessoal | Provar o consentimento (art. 8º, § 2º) | Obrigação do controlador | Exclusão da conta |
+| Datas dos consentimentos (saúde e GroqCloud), versão e data do aceite dos termos (`VersaoTermos`, `TermosAceitosEm`) e data da declaração de maioridade (`MaioridadeDeclaradaEm`) | `usuarios` | Pessoal | Provar o consentimento (art. 8º, § 2º) e a restrição a maiores de 18 | Obrigação do controlador | Exclusão da conta |
+| Versão da sessão (`VersaoSessao`) | `usuarios` | Técnico | Encerrar o login em todos os aparelhos ao sair ou trocar a senha | Execução do serviço e segurança (art. 7º, V, e art. 46) | Exclusão da conta |
 | Plano (gratuito ou premium) | `usuarios` | Pessoal | Liberar recursos | Art. 7º, V | Exclusão da conta |
 | Metas de calorias, macronutrientes, fibras e perda de peso (quilos e datas) | `planos` | Sensível (saúde) | Montar a dieta e o painel | Consentimento específico (art. 11, I) | Exclusão da conta |
 | Refeições: alimentos, quantidades, horários | `refeicoes` | Sensível | Diário, histórico e relatório | Art. 11, I | Exclusão da conta |
@@ -27,7 +28,7 @@ Use este documento ao mudar qualquer coisa que colete, guarde, mostre ou envie d
 | Contador diário de uso da IA | `usosIA` | Pessoal | Cota diária | Art. 7º, V | Exclusão da conta |
 | Respostas do quiz (idade, altura, peso, atividade, condições de cuidado) | Só no navegador | Sensível | Sugerir metas | Art. 11, I | Não chegam ao servidor. Só o plano confirmado é gravado |
 | Fotos de refeição, rótulo e páginas do plano alimentar | Memória da API | Sensível | Leitura pela IA | Art. 11, I, com confirmação a cada plano | Não são gravadas. O EXIF/GPS é removido antes do envio |
-| Cookie `dococontrole.sessao` | Navegador | Identificador | Manter o login | Necessário ao serviço | 60 min sem uso |
+| Cookie `dococontrole.sessao` (código da conta e versão da sessão) | Navegador | Identificador | Manter o login | Necessário ao serviço | 60 min sem uso, ou até sair ou trocar a senha em qualquer aparelho |
 | E-mail ou endereço IP com tentativas de login | Memória da API | Pessoal | Barrar tentativa de senha (art. 46) | Legítimo interesse em segurança (art. 7º, IX) | Até 15 min, some ao reiniciar |
 | Tema claro ou escuro | `localStorage` | Preferência | Aparência | Necessário ao serviço | Até limpar o navegador |
 
@@ -37,27 +38,36 @@ Não há análise de uso, publicidade, rastreadores ou cookies de terceiros. O r
 
 | Operador | Recebe | Observação |
 |---|---|---|
-| MongoDB Atlas (M0) | Todos os dados da tabela acima | Conferir a região do cluster no painel do Atlas |
-| Render | Todo pedido à API, em trânsito e em memória | Conferir a região do serviço |
-| Vercel | Páginas e todo pedido à API, no repasse de `/api` | Os dados passam pela Vercel em trânsito |
+| MongoDB Atlas (M0), da MongoDB, Inc. (EUA) | Todos os dados da tabela acima | Cluster na AWS `sa-east-1`, **São Paulo**. Conferido em 18/12/2026 pelas etiquetas do comando `hello` do MongoDB, sem expor a conexão |
+| Render, da Render Services, Inc. (EUA) | Todo pedido à API, em trânsito e em memória | **Fora do Brasil**: o Render não tem região no Brasil. O `render.yaml` não define região, e a padrão é Oregon (EUA). Confirmar no painel do serviço |
+| Vercel, da Vercel Inc. (EUA) | Páginas e todo pedido à API, no repasse de `/api` | Os dados passam pela rede global da Vercel em trânsito, inclusive fora do Brasil |
 | GroqCloud | Descrição, foto ou páginas do plano e o catálogo de alimentos do usuário, só com consentimento | Habilitar Zero Data Retention ([README](../README.md#ativar-a-groqcloud)) |
 | Open Food Facts | Só o número do código de barras | Sem dado pessoal |
 | YouTube | Nada é enviado pelo TatuFit | O link abre em outra aba. A partir daí vale a política do YouTube |
 
-Se algum desses serviços guardar dados fora do Brasil, há transferência internacional. O art. 33 admite, entre outras hipóteses, cláusulas-padrão contratuais (Resolução CD/ANPD nº 19/2024) ou consentimento específico e destacado para a transferência (art. 33, VIII). **O consentimento do cadastro hoje não cita esses operadores nem a transferência.** Ver a pendência 4.
+O banco fica no Brasil, mas Render, Vercel e GroqCloud tratam dados fora dele, então há transferência internacional. O art. 33 admite, entre outras hipóteses, cláusulas-padrão contratuais (Resolução CD/ANPD nº 19/2024) ou consentimento específico e destacado para a transferência (art. 33, VIII). Desde 18/12/2026, o TatuFit usa o consentimento: o cadastro e o aceite dos termos novos citam Atlas, Render e Vercel e a passagem por servidores fora do Brasil no mesmo destaque do consentimento de saúde. A GroqCloud segue com o consentimento próprio e opcional.
+
+## Política de privacidade e versões dos termos
+
+- A política fica em `/privacidade` ([Privacidade.tsx](../frontend/src/paginas/Privacidade.tsx)), aberta a todos, com link na entrada, no cadastro, na tela Mais e na tela Conta. Versão 1, de 18/12/2026.
+- O controlador é Lucas Lima, e o canal do titular é o e-mail que Lucas escolheu para a política. O nome e o e-mail ficam públicos no site e no repositório por decisão dele.
+- O prazo de resposta informado é de 15 dias (art. 19, II).
+- Mudanças nas finalidades, nos operadores, na transferência ou nos direitos exigem informar o titular com destaque (art. 8º, § 6º). Para isso, suba `Termos.Versao` em `EndpointsConta.cs` e `versaoTermos` em `frontend/src/api.ts` e atualize a lista "o que mudou" em `TermosAtualizados.tsx`. Cada conta verá a tela de aceite ao entrar.
 
 ## Direitos do titular (art. 18)
 
 | Direito | Situação |
 |---|---|
-| Confirmação e acesso (I, II e art. 19) | Parcial. O usuário vê os próprios dados nas telas, mas não há um relatório único com tudo |
-| Correção (III) | Parcial. Metas, refeições, treinos e fichas são editáveis. **Nome, e-mail e senha não têm tela de alteração** |
-| Anonimização, bloqueio ou eliminação de excesso (IV) | Não se aplica hoje: não há dado coletado além do necessário |
-| Portabilidade (V) | **Ausente.** Não há exportação |
+| Confirmação e acesso (I, II e art. 19) | Atendido. "Baixar meus dados", na tela Conta, gera um JSON com tudo o que a conta guarda, a origem e a finalidade (`GET /api/conta/exportar`) |
+| Correção (III) | Atendido. Metas, refeições, treinos e fichas são editáveis. Nome, e-mail e senha mudam na tela Conta. E-mail e senha pedem a senha atual |
+| Anonimização, bloqueio ou eliminação de excesso (IV) | Pelo e-mail de contato. Não há dado coletado além do necessário |
+| Portabilidade (V) | Atendido pelo mesmo JSON, legível por outros programas |
 | Eliminação (VI) | Atendido. "Excluir conta e dados" apaga todas as coleções da conta na hora, e o cookie de outros aparelhos deixa de valer |
-| Informação sobre compartilhamento (VII) | Parcial. A GroqCloud é informada. Atlas, Render e Vercel não aparecem para o usuário |
+| Informação sobre compartilhamento (VII) | Atendido. A política lista Atlas, Render, Vercel, GroqCloud e Open Food Facts, e o cadastro cita os de hospedagem |
 | Informação sobre não consentir (VIII) | Atendido. O cadastro explica que a IA é opcional e que o registro manual continua |
 | Revogação do consentimento (IX e art. 8º, § 5º) | Atendido. A IA é revogável na conta. O consentimento de saúde é revogado pela exclusão, que é gratuita e imediata |
+| Petição à ANPD (§ 1º) | Informada na política |
+| Crianças e adolescentes (art. 14) | O TatuFit é só para maiores de 18 anos, por declaração no cadastro e no aceite dos termos. A idade não é guardada |
 
 ## Segurança (arts. 46 a 49)
 
@@ -73,14 +83,21 @@ Acrescentadas em 18/12/2026 (commits `b443b5c` e `07ba057`), sem mudar regras de
 - **Limites**: corpo de até 10 MB (413 acima disso), 600 pedidos por minuto por endereço na API (`Seguranca__RequisicoesPorMinuto`) e sem o cabeçalho `Server`.
 - **Dependências**: `npm audit --omit=dev` e `dotnet list package --vulnerable --include-transitive` sem vulnerabilidades conhecidas em 18/12/2026.
 
+Acrescentadas em 18/12/2026, por decisão de Lucas (commit `6f0166f`):
+
+- **Sair em todos os aparelhos**: o cookie leva a versão da sessão da conta. Sair ou trocar a senha aumenta a versão no banco, e os cookies anteriores recebem 401 no pedido seguinte. A versão fica em memória por até 2 minutos em cada servidor, mas o servidor que atendeu a mudança a aplica na hora. O Render gratuito roda um servidor só.
+- **Senha**: senhas novas precisam ter pelo menos 12 caracteres. Trocar e-mail ou senha exige a senha atual, que conta para o bloqueio por e-mail. Assim, uma sessão esquecida aberta não basta para tomar a conta.
+
 ### Riscos conhecidos e não resolvidos
 
-- O **repositório do GitHub está público** e o histórico tem o e-mail pessoal de Lucas como autor. Não há segredos nem dados de saúde nele (conferido em 17/12/2026), mas a decisão de voltar a privado é de Lucas.
+- O **repositório do GitHub está público** e o histórico tem o e-mail pessoal de Lucas como autor. Não há segredos nem dados de saúde nele (conferido em 17/12/2026). Em 18/12/2026, Lucas concordou em voltar o repositório a privado, mas a mudança ainda não foi feita. O mesmo e-mail passou a ser o contato público da política, então reescrever o histórico para escondê-lo perdeu o sentido.
 - O Render gratuito exige liberar `0.0.0.0/0` no Atlas. A proteção do banco depende só do usuário e da senha da conexão. Use uma senha longa e um usuário do banco com acesso apenas ao banco `tatufit`.
 - A API confia em qualquer `X-Forwarded-For`. Quem chamar o Render direto pode trocar o endereço informado e escapar do limite por IP. O bloqueio por e-mail não depende do endereço e continua valendo.
-- Sair da conta apaga o cookie do navegador, mas um cookie copiado antes continua válido por até 60 min de uso. Revogar no servidor exige guardar as sessões. Ver a pendência 8.
+- Um cookie copiado vale até a pessoa sair ou trocar a senha, ou por 60 min sem uso. Com mais de um servidor da API, a saída pode levar até 2 min para valer nos demais.
 - As chaves do cookie ficam sem criptografia adicional na coleção `chavesSessao`. Quem lê o banco já tem os dados. O ganho seria pequeno.
-- A senha exige só 8 caracteres e não é comparada com listas de senhas vazadas.
+- Senhas antigas de 8 a 11 caracteres continuam valendo até a troca. Nenhuma senha é comparada com listas de senhas vazadas.
+- Contas anteriores à política de 18/12/2026 só ficam travadas na interface até aceitar os termos. A API continua respondendo a elas.
+- A maioridade é declarada, não verificada.
 - Não há registro de incidentes nem alerta de acesso indevido.
 
 ## Incidente de segurança (art. 48)
@@ -94,17 +111,17 @@ Se houver suspeita de vazamento (senha do Atlas exposta, chave da Groq publicada
 
 ## Pendências que dependem de Lucas
 
-Mudam telas, textos jurídicos ou regras. Nenhuma foi implementada.
+Lucas respondeu em 18/12/2026. Situação de cada uma:
 
-1. **Exportar meus dados** (acesso e portabilidade, art. 18, II e V): botão em Conta que baixa um arquivo JSON com conta, metas, refeições, treinos, fichas e alimentos próprios.
-2. **Alterar nome, e-mail e senha** (correção, art. 18, III).
-3. **Política de privacidade** pública (art. 9º): controlador, canal de contato, finalidades, operadores, transferência internacional, prazo de guarda e direitos. Precisa de um e-mail de contato escolhido por Lucas.
-4. **Texto do consentimento**: citar Atlas, Render e Vercel e a transferência internacional, ou adotar cláusulas-padrão. Confirmar antes as regiões do Atlas e do Render.
-5. **Idade mínima** (art. 14): o cadastro não pergunta a idade e o quiz aceita menores de 18 anos. Decidir entre restringir a maiores de 18 ou seguir as regras de adolescentes, e de crianças com consentimento dos pais.
-6. **Prazo de guarda**: definir o que fazer com contas inativas, sugestões confirmadas e contadores de uso antigos.
-7. **Senha mais forte**: 12 caracteres ou conferência com listas de senhas vazadas.
-8. **Revogação de sessão no servidor**: sair encerra só aquele aparelho ou todos? Exige guardar as sessões no banco.
-9. **Repositório**: voltar o GitHub a privado e decidir sobre o e-mail pessoal no histórico.
+1. **Exportar meus dados**: implementado ("implementar"). Botão "Baixar meus dados" na tela Conta (commit `6f0166f`).
+2. **Alterar nome, e-mail e senha**: implementado ("Criar"). Na tela Conta, com a senha atual para e-mail e senha (`6f0166f`).
+3. **Política de privacidade**: publicada em `/privacidade`, com o e-mail de contato escolhido por Lucas (`6f0166f`).
+4. **Texto do consentimento**: Lucas pediu para conferir as regiões. O Atlas está em São Paulo. O Render não tem região no Brasil. O cadastro e a tela de termos novos citam os três operadores de hospedagem e a passagem por servidores fora do Brasil (`6f0166f`). Falta Lucas confirmar a região do Render no painel. Se não for Oregon, nada muda no texto, que diz apenas "fora do Brasil".
+5. **Idade mínima**: só maiores de 18 ("aceitar só maior de 18"). Declaração no cadastro e no aceite dos termos, e quiz de 18 a 100 anos (`6f0166f` e `e18a274`).
+6. **Prazo de guarda**: **aguarda decisão.** Lucas não entendeu a pergunta, que foi refeita com exemplos. Hoje tudo fica guardado até a exclusão da conta.
+7. **Senha mais forte**: Lucas respondeu "OK" às duas opções. Foi adotado o mínimo de 12 caracteres, que não envia dados a nenhum serviço novo. A comparação com senhas vazadas exigiria consultar um serviço externo e não foi feita (`6f0166f`).
+8. **Sair**: encerra todos os aparelhos ("todos"). Foi implementado com uma versão de sessão gravada na conta, sem guardar cada sessão no banco (`6f0166f`).
+9. **Repositório**: Lucas concordou ("ok") em voltar a privado. A mudança de visibilidade não foi feita, porque pode afetar o deploy do Render e da Vercel e é ação de Lucas no GitHub, ou de outro agente com o pedido expresso dele. O histórico não precisa ser reescrito (ver os riscos).
 
 ## Roteiro para cada mudança
 
@@ -117,4 +134,6 @@ Antes de entregar uma mudança que toque dados pessoais:
 5. **Exclusão**: coleção nova entra em `EndpointsConta.Excluir` e na lista de `TestesApi` que confere a exclusão completa.
 6. **Exibição**: nada de dados pessoais em URLs, logs, mensagens de erro ou `localStorage`.
 7. **Cabeçalhos**: recurso externo novo (fonte, imagem, script, iframe) exige mudar a CSP nos dois lugares, `Servicos/Seguranca.cs` e `frontend/vercel.json`, e conferir no navegador.
-8. **Documentar**: atualizar este arquivo, o inventário e a seção de pendências.
+8. **Política**: mudança de finalidade, operador, transferência ou direitos atualiza `/privacidade` e sobe a versão dos termos (seção "Política de privacidade e versões dos termos").
+9. **Exportação**: dado novo da conta entra em `EndpointsConta.Exportar` e no teste da exportação.
+10. **Documentar**: atualizar este arquivo, o inventário e a seção de pendências.
