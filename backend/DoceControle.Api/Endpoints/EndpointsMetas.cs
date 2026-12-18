@@ -67,10 +67,17 @@ public static class EndpointsMetas
         {
             if (perda.Inicio < new DateOnly(2000, 1, 1) || perda.Inicio > hoje || perda.Inicio.Year > 9997)
                 return Erro.Invalido("Confira a data inicial da meta de peso.");
-            if (perda.Semanas is < 1 or > 104 || perda.Quilos is < 0.1 or > 100
-                || !double.IsFinite(perda.Quilos) || Math.Round(perda.Quilos, 1) != perda.Quilos)
-                return Erro.Invalido("Informe os quilos com até uma casa decimal e um prazo de 1 a 104 semanas.");
-            if (perda.Quilos > 0.9 * perda.Semanas)
+            if (perda.Quilos is < 0.1 or > 100 || !double.IsFinite(perda.Quilos) || Math.Round(perda.Quilos, 1) != perda.Quilos)
+                return Erro.Invalido("Informe os quilos com até uma casa decimal.");
+            var dias = (perda.Fim, perda.Semanas) switch
+            {
+                ({ } fim, null) => fim.DayNumber - perda.Inicio.DayNumber,
+                (null, >= 1 and <= 104) => perda.Semanas.Value * 7,
+                _ => 0,
+            };
+            if (dias is < 7 or > 728)
+                return Erro.Invalido("Escolha uma data final entre 7 e 728 dias após o início.");
+            if ((decimal)perda.Quilos * 7 > 0.9m * dias)
                 return Erro.Invalido("O ritmo ultrapassa o limite do planejador. Reveja os quilos e o prazo.");
         }
 

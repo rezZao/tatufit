@@ -201,6 +201,14 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       await chamar('PUT', '/metas', { ...plano, metaPerda: { ...metaPerda, ...campos } }, 400)
     }
     assert.deepEqual((await chamar('GET', '/metas?data=' + dia)).metaPerda, metaPerda)
+    const porData = { inicio: dia, fim: '2025-02-03', quilos: 3.5 }
+    await chamar('PUT', '/metas', { ...metas, metaPerda: porData })
+    assert.deepEqual((await chamar('GET', '/metas?data=' + dia)).metaPerda, porData)
+    for (const campos of [{ fim: dia }, { fim: '2025-01-08' }, { fim: '2027-01-01' },
+      { fim: '2025-01-29' }, { semanas: 5 }, { fim: null }]) {
+      await chamar('PUT', '/metas', { ...metas, metaPerda: { ...porData, ...campos } }, 400)
+    }
+    assert.deepEqual((await chamar('GET', '/dia?data=' + dia)).planoAlimentar.metaPerda, porData)
     await chamar('PUT', '/metas', { ...metas, metaPerda: null })
     assert.equal((await chamar('GET', '/metas?data=' + dia)).metaPerda, null)
   })

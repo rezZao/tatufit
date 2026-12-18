@@ -25,7 +25,20 @@ public class Usuario
 }
 
 // O peso atual e as demais respostas do quiz não fazem parte do plano salvo.
-public record MetaPerdaPeso(double Quilos, int Semanas, DateOnly Inicio);
+public class MetaPerdaPeso
+{
+    public double Quilos { get; set; }
+    public DateOnly Inicio { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    [MongoDB.Bson.Serialization.Attributes.BsonIgnoreIfNull]
+    public DateOnly? Fim { get; set; }
+
+    // Metas anteriores ao calendário continuam válidas sem regravar os planos.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    [MongoDB.Bson.Serialization.Attributes.BsonIgnoreIfNull]
+    public int? Semanas { get; set; }
+}
 
 public class PlanoAlimentar
 {
