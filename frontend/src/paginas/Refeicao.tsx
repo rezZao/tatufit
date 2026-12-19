@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { api, ErroApi, mensagemDeErro, type Alimento, type PropostaAlimento, type Sugestao } from '../api'
+import { api, ErroApi, mensagemDeErro, type Alimento, type PropostaAlimento, type ItemSugerido } from '../api'
 import { lerCodigoDeBarras } from '../codigoDeBarras'
 import { Aviso, Carregando, Icone, Selo } from '../componentes/Base'
+import { ChatEstimativa, type RespostaChat } from '../componentes/ChatEstimativa'
 import { NovoAlimento } from '../componentes/NovoAlimento'
-import { useConta, useContaAtiva } from '../conta'
+import { useContaAtiva } from '../conta'
 import {
   dataHoraLocal,
   dataIso,
@@ -16,9 +17,7 @@ import {
   paraApi,
   prepararFoto,
   rolarPara,
-  textoUsosDaIA,
   useDados,
-  usosRestantesDaIA,
 } from '../util'
 
 interface ItemEdicao {
@@ -31,7 +30,7 @@ interface ItemEdicao {
   proposta?: PropostaAlimento | null
 }
 
-type Modo = 'texto' | 'foto' | 'manual'
+type Modo = 'chat' | 'manual'
 
 const semAcento = (texto: string) =>
   texto
@@ -132,14 +131,17 @@ export function Refeicao() {
   const [parametros] = useSearchParams()
   const navegar = useNavigate()
   const conta = useContaAtiva()
-  const { recarregar: recarregarConta } = useConta()
 
   const dataInicial = parametros.get('data') ?? dataIso()
   const [quando, setQuando] = useState(dataInicial === dataIso() ? dataHoraLocal() : `${dataInicial}T12:00`)
   const [refeicao, setRefeicao] = useState(parametros.get('refeicao') ?? '')
   const [itens, setItens] = useState<ItemEdicao[]>([])
-  const [sugestao, setSugestao] = useState<Sugestao | null>(null)
-  const [modo, setModo] = useState<Modo>(conta.ia.configurada && conta.ia.consentida ? 'texto' : 'manual')
+  const [sugestaoId, setSugestaoId] = useState<number | null>(null)
+  const [incorporados, setIncorporados] = useState(0)
+  const [rascunho, setRascunho] = useState<ItemSugerido[]>([])
+  const [conversa, setConversa] = useState(0)
+  const [produto, setProduto] = useState<Alimento | null>(null)
+  const [modo, setModo] = useState<Modo>(conta.ia.configurada && conta.ia.consentida ? 'chat' : 'manual')
   const [criando, setCriando] = useState<{
     nome: string
     chave: number | null
@@ -149,14 +151,11 @@ export function Refeicao() {
   const [extras, setExtras] = useState<Alimento[]>([])
   const abrirCriacao = (dados: { nome: string; chave: number | null; proposta?: PropostaAlimento }) =>
     setCriando({ ...dados, pedido: Date.now() })
-  const [descricao, setDescricao] = useState('')
   const [analisando, setAnalisando] = useState(false)
-  const [avisoIA, setAvisoIA] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [gravando, setGravando] = useState(false)
   const [carboOriginal, setCarboOriginal] = useState<{ refeicao: string; carbo: number } | null>(null)
   const [trocando, setTrocando] = useState<number | null>(null)
-  const campoFoto = useRef<HTMLInputElement>(null)
 
   const dia = quando.slice(0, 10)
   const { dados: base, erro: erroBase } = useDados(() => api.alimentos('', 400), [])
@@ -261,109 +260,126 @@ export function Refeicao() {
     mudarItem(item.chave, { quantidade: String(Math.round(nova * 10) / 10) })
   }
 
-  // Com uma sugestão pendente, uma nova descrição ou foto acrescenta itens à lista em vez de substituí-la.
-  const acrescentando = sugestao !== null && itens.some((i) => i.daIA)
+  const emRevisao = rascunho.length > 0 || !!produto
+  const quantidadeNova = produto ? 1 : rascunho.length
+  const acimaDoLimite = itens.length + quantidadeNova > 40
 
-  function receberSugestao(nova: Sugestao, acrescentar: boolean) {
-    setSugestao(nova)
-    const novos: ItemEdicao[] = nova.itens.map((i) => {
-      const chave = proximaChave++
-      const alimento = i.alimento ?? (i.proposta ? alimentoProvisorio(i.proposta, chave) : null)
-      return {
-        chave,
-        alimento,
-        proposta: i.alimento ? null : i.proposta,
-        descricao: i.descricao,
-        quantidade: i.quantidadeG > 0 ? String(i.quantidadeG) : alimento ? String(alimento.porcaoPadraoG) : '',
-        daIA: true,
-      }
-    })
-    setItens((lista) => [...(acrescentar ? lista : lista.filter((i) => !i.daIA)), ...novos])
-    setAvisoIA(
-      nova.itens.length === 0
-        ? 'Nenhum alimento foi identificado. Tente descrever de outro jeito ou escolha os alimentos manualmente.'
-        : null,
-    )
-    if (nova.itens.length > 0) {
-      setDescricao('')
-      window.setTimeout(() => rolarPara(document.getElementById('titulo-itens'), 'center'), 80)
-    }
-    void recarregarConta()
-  }
-
-  function tratarErroIA(e: unknown) {
-    setAvisoIA(mensagemDeErro(e))
-    if (e instanceof ErroApi && (e.codigo === 'ia_indisponivel' || e.codigo === 'limite_diario')) setModo('manual')
-  }
-
-  async function analisarTexto(evento: FormEvent) {
-    evento.preventDefault()
-    if (analisando || descricao.trim().length < 2 || usosRestantes === 0) return
+  async function enviarMensagem(texto: string, arquivo?: File): Promise<RespostaChat> {
     setAnalisando(true)
-    setAvisoIA(null)
+    setErro(null)
     try {
-      const acrescentar = acrescentando ? sugestao.id : null
-      receberSugestao(await api.sugerirPorTexto(descricao, acrescentar), acrescentar !== null)
-    } catch (e) {
-      tratarErroIA(e)
-    } finally {
-      setAnalisando(false)
-    }
-  }
-
-  async function analisarFoto(arquivo: File | undefined) {
-    if (!arquivo) return
-    setAnalisando(true)
-    setAvisoIA(null)
-    try {
-      // 1) Código de barras, lido no próprio aparelho: se houver, o produto vem do número, sem gastar a IA.
-      const codigo = await lerCodigoDeBarras(arquivo)
-      if (codigo) {
-        try {
-          const r = await api.buscarCodigo(codigo)
-          if (r.existente) {
-            adicionar(r.existente)
-            setAvisoIA(`Produto encontrado pelo código de barras: ${r.existente.nome}.`)
-            return
+      // Uma foto avulsa de produto continua permitindo consulta sem IA. Uma legenda ou resposta pede análise.
+      if (arquivo && !texto && !rascunho.length) {
+        const codigo = await lerCodigoDeBarras(arquivo)
+        if (codigo) {
+          try {
+            const r = await api.buscarCodigo(codigo)
+            if (r.existente) {
+              setProduto(r.existente)
+              return { titulo: 'Encontrei pelo código de barras', linhas: [r.existente.nome] }
+            }
+            if (r.proposta) {
+              abrirCriacao({ nome: r.proposta.nome, chave: null, proposta: r.proposta })
+              return { titulo: 'Confira o produto encontrado pelo código de barras no formulário.' }
+            }
+          } catch (e) {
+            if (!(e instanceof ErroApi && (e.codigo === 'produto_nao_encontrado' || e.codigo === 'consulta_indisponivel'))) throw e
           }
-          if (r.proposta) {
-            abrirCriacao({ nome: r.proposta.nome, chave: null, proposta: r.proposta })
-            return
-          }
-        } catch (e) {
-          const seguir = e instanceof ErroApi && (e.codigo === 'produto_nao_encontrado' || e.codigo === 'consulta_indisponivel')
-          if (!seguir) throw e
         }
       }
-      const acrescentar = acrescentando ? sugestao.id : null
-      receberSugestao(await api.sugerirPorFoto(await prepararFoto(arquivo), acrescentar), acrescentar !== null)
-    } catch (e) {
-      tratarErroIA(e)
+      const foto = arquivo ? await prepararFoto(arquivo) : undefined
+      let lista: ItemSugerido[]
+      let titulo = 'Minha estimativa'
+      if (sugestaoId !== null && rascunho.length) {
+        const resposta = await api.responderSugestao(sugestaoId, incorporados, rascunho.length, texto, foto)
+        lista = resposta.itens.map(i => i.novo ?? { ...rascunho[i.posicaoAnterior! - 1], quantidadeG: i.quantidadeG })
+        titulo = !resposta.alterada ? 'Mantive a lista. Pode indicar o número do alimento?' :
+          lista.length ? 'Estimativa atualizada' : 'Removi todos os itens da estimativa.'
+      } else {
+        const nova = foto ? await api.sugerirPorFoto(foto, texto, sugestaoId) : await api.sugerirPorTexto(texto, sugestaoId)
+        setSugestaoId(nova.id)
+        lista = nova.itens
+        if (!lista.length) titulo = 'Não identifiquei alimentos. Pode descrever de outro jeito?'
+      }
+      setProduto(null)
+      setRascunho(lista)
+      return {
+        titulo,
+        linhas: lista.map(i => {
+          const alimento = i.alimento ?? i.proposta
+          const peso = i.quantidadeG || alimento?.porcaoPadraoG
+          return `${alimento?.nome ?? i.descricao}${peso ? ' · ' + gramas(peso) : ''}${i.proposta ? ' · novo' : !alimento ? ' · conferir' : ''}`
+        }),
+      }
     } finally {
       setAnalisando(false)
-      if (campoFoto.current) campoFoto.current.value = ''
     }
   }
 
-  async function descartarSugestao() {
-    if (!sugestao) return
-    try {
-      await api.descartarSugestao(sugestao.id)
-    } catch {
-      // Se não der para avisar o servidor agora, a sugestão é substituída na próxima análise.
+  function limparConversa() {
+    setProduto(null)
+    setRascunho([])
+    setConversa(n => n + 1)
+    setErro(null)
+  }
+
+  function adicionarEstimativa() {
+    if (produto) adicionar(produto)
+    else {
+      const novos = rascunho.map((i): ItemEdicao => {
+        const chave = proximaChave++
+        const alimento = i.alimento ?? (i.proposta ? alimentoProvisorio(i.proposta, chave) : null)
+        return {
+          chave, alimento, proposta: i.proposta, descricao: i.descricao,
+          quantidade: String(i.quantidadeG || alimento?.porcaoPadraoG || ''), daIA: true,
+        }
+      })
+      setItens(lista => [...lista, ...novos])
+      setIncorporados(n => n + novos.length)
     }
-    setSugestao(null)
-    setItens((lista) => lista.filter((i) => !i.daIA))
+    limparConversa()
+    window.setTimeout(() => rolarPara(document.getElementById('titulo-itens'), 'center'), 80)
+  }
+
+  async function descartarSugestao(tudo: boolean) {
+    const manter = tudo ? 0 : incorporados
+    setAnalisando(true)
+    try {
+      if (sugestaoId !== null && (tudo || !produto)) {
+        try {
+          await api.descartarSugestao(sugestaoId, manter)
+        } catch (e) {
+          if (!(e instanceof ErroApi && e.codigo === 'sugestao_invalida')) throw e
+          // Outra aba encerrou a sugestão. Ainda é possível descartar a cópia local.
+          setSugestaoId(null)
+          setIncorporados(0)
+        }
+      }
+      if (!manter) setSugestaoId(null)
+      if (tudo) {
+        setItens(lista => lista.filter(i => !i.daIA))
+        setIncorporados(0)
+      }
+      limparConversa()
+    } catch (e) {
+      setErro(mensagemDeErro(e))
+    } finally {
+      setAnalisando(false)
+    }
   }
 
   async function gravar(evento: FormEvent) {
     evento.preventDefault()
+    if (analisando || gravando || emRevisao) return
     if (!refeicao.trim()) return setErro('Escolha a refeição.')
     if (itens.length === 0) return setErro('Inclua pelo menos um alimento.')
+    if (itens.length > 40) return setErro('Uma refeição aceita até 40 alimentos.')
     if (itens.some((i) => !i.alimento))
       return setErro('Há alimentos não reconhecidos. Escolha o alimento na base ou remova o item.')
-    if (itens.some((i) => !((lerNumero(i.quantidade) ?? 0) > 0)))
-      return setErro('Informe a quantidade de cada alimento, em gramas.')
+    if (itens.some(i => {
+      const quantidade = lerNumero(i.quantidade) ?? 0
+      return quantidade <= 0 || quantidade > 5000
+    })) return setErro('Informe uma quantidade maior que zero e de até 5.000 g por alimento.')
 
     setGravando(true)
     setErro(null)
@@ -383,7 +399,7 @@ export function Refeicao() {
         quantidadeG: lerNumero(i.quantidade)!,
         daSugestao: i.daIA,
       })),
-      sugestaoId: sugestao?.id ?? null,
+      sugestaoId: incorporados && lista.some(i => i.daIA) ? sugestaoId : null,
     }
     try {
       const resultado = idEdicao ? await api.atualizarRefeicao(idEdicao, envio) : await api.criarRefeicao(envio)
@@ -439,7 +455,6 @@ export function Refeicao() {
     return resultado
   }
 
-  const usosRestantes = usosRestantesDaIA(conta.ia)
   const quantosNovos = itens.filter((i) => i.proposta).length
 
   return (
@@ -483,19 +498,14 @@ export function Refeicao() {
       {!idEdicao && (
         <section className="cartao" aria-labelledby="titulo-como">
           <h2 id="titulo-como">Como você quer registrar?</h2>
-          <div className="abas" role="group" aria-label="Forma de registro">
-            <button type="button" aria-pressed={modo === 'texto'} onClick={() => setModo('texto')}>
-              Descrever
-            </button>
-            <button type="button" aria-pressed={modo === 'foto'} onClick={() => setModo('foto')}>
-              Foto <Selo tipo="premium">Premium</Selo>
+          <div className="abas abas-registro" role="group" aria-label="Forma de registro">
+            <button type="button" aria-pressed={modo === 'chat'} onClick={() => setModo('chat')}>
+              <Icone nome="chat" tamanho={18} /> Chat com IA
             </button>
             <button type="button" aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>
-              Escolher alimentos
+              <Icone nome="buscar" tamanho={18} /> Banco de alimentos
             </button>
           </div>
-
-          {avisoIA && <Aviso tipo="alerta">{avisoIA}</Aviso>}
 
           {modo !== 'manual' && !conta.ia.configurada && (
             <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
@@ -510,72 +520,29 @@ export function Refeicao() {
             </Aviso>
           )}
 
-          {modo !== 'manual' && conta.ia.configurada && conta.ia.consentida && (
-            <p className="texto-apoio">Para identificar a refeição, a GroqCloud recebe o que você enviar e os nomes e porções do catálogo, inclusive dos seus alimentos.</p>
-          )}
-
-          {modo === 'texto' && conta.ia.configurada && conta.ia.consentida && (
-            <form onSubmit={analisarTexto} className="formulario">
-              <label className="campo">
-                <span>{acrescentando ? 'Faltou algum alimento?' : 'O que você comeu?'}</span>
-                <textarea
-                  rows={3}
-                  maxLength={600}
-                  placeholder={
-                    acrescentando
-                      ? 'Ex.: e um copo de suco de laranja'
-                      : 'Ex.: 2 fatias de pão integral, 1 ovo cozido e café com leite'
-                  }
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                  onKeyDown={(e) => {
-                    // Enter envia; Shift + Enter quebra a linha.
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                      e.preventDefault()
-                      e.currentTarget.form?.requestSubmit()
-                    }
-                  }}
-                />
-              </label>
-              <div className="acoes">
-                <button className="botao" disabled={analisando || descricao.trim().length < 2 || usosRestantes === 0}>
-                  {analisando ? 'Identificando…' : acrescentando ? 'Acrescentar à lista' : 'Identificar alimentos'}
-                </button>
-                <span className="texto-apoio">
-                  {textoUsosDaIA(conta.ia)}
-                </span>
-              </div>
-            </form>
-          )}
-
-          {modo === 'foto' && conta.ia.configurada && conta.ia.consentida && (
-            <>
-              {!conta.ia.fotoLiberada ? (
-                <Aviso tipo="info" titulo="O registro por foto faz parte do plano premium">
-                  O registro por texto e o manual continuam gratuitos. <Link to="/conta">Conhecer o premium</Link>
-                </Aviso>
-              ) : (
-                <div className="formulario">
-                  <label className="campo">
-                    <span>Foto da refeição</span>
-                    <input
-                      ref={campoFoto}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      disabled={analisando || usosRestantes === 0}
-                      onChange={(e) => void analisarFoto(e.target.files?.[0])}
-                    />
-                  </label>
-                  <p className="texto-apoio">
-                    {analisando
-                      ? 'Identificando os alimentos…'
-                      : 'Se a foto tiver um código de barras, ele é lido no seu aparelho e o produto é buscado pelo número. Senão, a IA identifica os alimentos. A foto é enviada sem dados de localização e não fica guardada.'}{' '}
-                    {textoUsosDaIA(conta.ia)}
-                  </p>
-                </div>
-              )}
-            </>
+          {conta.ia.configurada && conta.ia.consentida && (
+            <div hidden={modo !== 'chat'}>
+              <ChatEstimativa key={conversa} ocupado={analisando || gravando || !!criando} aoEnviar={enviarMensagem}
+                somenteConfirmar={!!produto}>
+                {emRevisao && (
+                  <>
+                    {acimaDoLimite ? (
+                      <Aviso tipo="alerta">A refeição aceita até 40 alimentos. Remova algum item antes de adicionar.</Aviso>
+                    ) : !produto && (
+                      <p className="texto-apoio">Confira os itens. Cada alimento entra separadamente.</p>
+                    )}
+                    <div>
+                      <button type="button" className="botao" disabled={acimaDoLimite} onClick={adicionarEstimativa}>
+                        <Icone nome="mais" tamanho={20} /> Adicionar à refeição
+                      </button>
+                      <button type="button" className="botao-texto" onClick={() => void descartarSugestao(false)}>
+                        Descartar
+                      </button>
+                    </div>
+                  </>
+                )}
+              </ChatEstimativa>
+            </div>
           )}
 
           {modo === 'manual' && (
@@ -593,7 +560,7 @@ export function Refeicao() {
         <section className="cartao" aria-labelledby="titulo-itens">
           <h2 id="titulo-itens">Alimentos desta refeição</h2>
 
-          {sugestao && itens.some((i) => i.daIA) && (
+          {sugestaoId && itens.some((i) => i.daIA) && (
             <div className="faixa-ia">
               <p>
                 <Selo tipo="ia">Estimativa da IA</Selo> Confira cada alimento e cada quantidade. Nada foi gravado ainda.
@@ -602,7 +569,7 @@ export function Refeicao() {
                     ? ' 1 alimento novo entra nos seus alimentos ao gravar.'
                     : ` ${quantosNovos} alimentos novos entram nos seus alimentos ao gravar.`)}
               </p>
-              <button type="button" className="botao-texto" onClick={() => void descartarSugestao()}>
+              <button type="button" className="botao-texto" disabled={analisando || gravando || emRevisao} onClick={() => void descartarSugestao(true)}>
                 Descartar sugestão
               </button>
             </div>
@@ -733,7 +700,7 @@ export function Refeicao() {
             </ul>
           )}
 
-          {(idEdicao || modo !== 'manual') && (
+          {idEdicao && (
             <details className="adicionar-mais">
               <summary>Adicionar outro alimento</summary>
               <BuscaAlimento
@@ -761,10 +728,18 @@ export function Refeicao() {
               Você pode gravar mesmo assim: o registro mostra o que foi comido.
             </Aviso>
           )}
+          {emRevisao && (
+            <p>Há uma estimativa pendente.{' '}
+              <button type="button" className="botao-texto" onClick={() => {
+                setModo('chat')
+                rolarPara(document.getElementById('titulo-como'))
+              }}>Revisar no chat</button>
+            </p>
+          )}
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <div className="acoes">
-            <button className="botao botao-largo" disabled={gravando || itens.length === 0}>
-              {gravando ? 'Gravando…' : sugestao ? 'Confirmar e gravar' : idEdicao ? 'Salvar alterações' : 'Gravar refeição'}
+            <button className="botao botao-largo" disabled={gravando || analisando || emRevisao || itens.length === 0}>
+              {gravando ? 'Gravando…' : incorporados && itens.some(i => i.daIA) ? 'Confirmar e gravar' : idEdicao ? 'Salvar alterações' : 'Gravar refeição'}
             </button>
             <Link className="botao botao-secundario" to="/">
               Cancelar

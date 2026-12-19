@@ -85,7 +85,8 @@ export function Privacidade() {
         </li>
         <li>
           <strong>GroqCloud</strong> (Groq, Inc., Estados Unidos), só se você autorizar a IA. Recebe o que você enviar
-          para a IA e o catálogo de alimentos, sem o seu nome nem o seu e-mail.
+          para a IA e, para reconhecer refeições, o catálogo de alimentos. Ao responder no chat, você envia também
+          a estimativa atual. O TatuFit não anexa seu nome nem seu e-mail à mensagem.
         </li>
         <li>
           <strong>Open Food Facts</strong> recebe só o número do código de barras lido, sem dado pessoal.

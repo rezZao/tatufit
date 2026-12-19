@@ -80,7 +80,8 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     const revisao = campos.itens?.items.properties.acao
     const mensagem = revisao && JSON.parse(pedido.messages[1].content[0].text).mensagem
     const texto = JSON.stringify(revisao ? {
-      itens: mensagem === 'inválida' ? [{ acao: 'remover', numero: 99 }] :
+      itens: mensagem === 'sem mudança' ? [] :
+        mensagem === 'inválida' ? [{ acao: 'remover', numero: 99 }] :
         mensagem === 'mais arroz' ? [{ acao: 'adicionar', numero: 0, descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 90 }] :
         mensagem === 'só 70 g' ? [{ acao: 'quantidade', numero: 2, quantidadeG: 70 }] : [
           { acao: 'trocar', numero: 2, descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 120 },
@@ -402,6 +403,16 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       assert.equal(pendente.refeicoes.length, 0)
       assert.doesNotMatch(JSON.stringify(pendente.sugestoesIA), /coxinha|mistério|prato de teste|mais arroz/i)
       const lote = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'outro lanche', acrescentar: primeira.id })
+      const novaRota = '/ia/sugestoes/' + lote.id + '/responder'
+      const semMudanca = await chamar('POST', novaRota, { inicio: 4, quantidade: 4, descricao: 'sem mudança' })
+      assert.equal(semMudanca.alterada, false)
+      assert.equal(semMudanca.itens.length, 4)
+      const extra = await chamar('POST', novaRota, { inicio: 4, quantidade: 4, ...foto, descricao: 'mais arroz' })
+      const contexto = pedidos.at(-1).messages[1].content
+      assert.equal(contexto.length, 2)
+      assert.equal(JSON.parse(contexto[0].text).atuais.length, 4)
+      assert.equal(extra.itens.length, 5)
+      await chamar('POST', novaRota, { inicio: 4, quantidade: 4, descricao: 'mais arroz' }, 409)
       await chamar('DELETE', '/ia/sugestoes/' + lote.id + '?manter=4')
       const gravada = await chamar('POST', '/refeicoes', {
         dataHora: dia + 'T12:00', refeicao: 'Almoço', sugestaoId: lote.id,
@@ -412,10 +423,16 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       const [salva] = (await exportar()).sugestoesIA
       assert.ok(salva.confirmada)
       assert.equal(salva.itens.length, 4)
+      assert.deepEqual(salva.itens.map(i => i.QuantidadeG), [100, 70, 80, 90])
       const { proposta } = await chamar('POST', '/ia/alimentos/foto', foto)
       await chamar('POST', '/ia/alimentos/texto', { descricao: 'é integral', anterior: proposta })
       assert.match(pedidos.at(-1).messages[1].content[0].text, /Teste/)
       assert.equal((await chamar('GET', '/alimentos?busca=Teste')).length, 0)
+      const ultima = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'lanche' })
+      await chamar('PUT', '/conta/consentimento-ia', { consentir: false })
+      await chamar('POST', '/ia/sugestoes/' + ultima.id + '/responder', { inicio: 0, quantidade: 4, descricao: 'mais arroz' }, 409)
+      await chamar('POST', '/ia/alimentos/texto', { descricao: 'é integral', anterior: proposta }, 403)
+      assert.deepEqual((await exportar()).sugestoesIA.map(s => s.id), [lote.id])
     } finally {
       cookie = original
     }

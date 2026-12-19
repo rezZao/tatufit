@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { api, mensagemDeErro, type Alimento, type NovoAlimento as Envio, type PropostaAlimento } from '../api'
 import { lerCodigoDeBarras } from '../codigoDeBarras'
 import { useContaAtiva } from '../conta'
-import { fmt, lerNumero, prepararFoto, rolarPara, textoUsosDaIA, usosRestantesDaIA } from '../util'
+import { fmt, lerNumero, prepararFoto, rolarPara } from '../util'
+import { ChatEstimativa, type RespostaChat } from './ChatEstimativa'
 import { Aviso, Icone, Selo } from './Base'
 
 type Modo = 'manual' | 'ia' | 'codigo'
@@ -36,7 +37,8 @@ export function NovoAlimento({
   const [observacao, setObservacao] = useState<string | null>(null)
   const [preenchido, setPreenchido] = useState(false)
 
-  const [descricaoIA, setDescricaoIA] = useState(nomeInicial)
+  const [estimativa, setEstimativa] = useState(propostaInicial?.origem === 'IA' ? propostaInicial : undefined)
+  const [estimando, setEstimando] = useState(false)
   const [digitos, setDigitos] = useState('')
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -46,7 +48,6 @@ export function NovoAlimento({
 
   const ia = conta.ia
   const iaDisponivel = ia.configurada && ia.consentida
-  const usosRestantes = usosRestantesDaIA(ia)
 
   function preencher(p: PropostaAlimento) {
     setNome(p.nome)
@@ -92,18 +93,28 @@ export function NovoAlimento({
     }
   }
 
-  const estimarPorTexto = () =>
-    executar('Estimando…', async () => {
-      const r = await api.estimarAlimentoPorTexto(descricaoIA)
-      preencher(r.proposta)
-    })
+  function resumo(p: PropostaAlimento): RespostaChat {
+    return {
+      titulo: p.nome + ' · por 100 g',
+      linhas: [
+        `${fmt(p.carboPor100g ?? 0)} g de carboidratos · ${fmt(p.proteinaPor100g ?? 0)} g de proteínas`,
+        `${fmt(p.gorduraPor100g ?? 0)} g de gorduras · ${p.fibraPor100g == null ? 'fibras sem dados' : fmt(p.fibraPor100g) + ' g de fibras'}`,
+        ...(p.caloriasPor100g == null ? [] : [fmt(p.caloriasPor100g) + ' kcal']),
+        `Porção de ${fmt(p.porcaoPadraoG)} g · ${p.porcaoDescricao}`,
+      ],
+    }
+  }
 
-  const estimarPorFoto = (arquivo: File | undefined) =>
-    arquivo &&
-    executar('Lendo a foto…', async () => {
-      const r = await api.estimarAlimentoPorFoto(await prepararFoto(arquivo, 1600), descricaoIA.trim() || null)
-      preencher(r.proposta)
-    })
+  async function estimar(texto: string, foto?: File) {
+    setEstimando(true)
+    try {
+      const r = await api.estimarAlimento(texto, foto ? await prepararFoto(foto, 1600) : undefined, estimativa)
+      setEstimativa(r.proposta)
+      return resumo(r.proposta)
+    } finally {
+      setEstimando(false)
+    }
+  }
 
   async function consultarCodigo(numeros: string) {
     const r = await api.buscarCodigo(numeros)
@@ -164,8 +175,7 @@ export function NovoAlimento({
     })
   }
 
-  const mostrarFormulario = modo === 'manual' || preenchido
-  const bloqueadoPorIA = !iaDisponivel
+  const mostrarFormulario = modo === 'manual' || (modo === 'codigo' && preenchido && origem !== 'IA')
 
   return (
     <section ref={secao} tabIndex={-1} className="cartao novo-alimento" aria-labelledby="titulo-novo-alimento">
@@ -177,13 +187,13 @@ export function NovoAlimento({
       </div>
 
       <div className="abas" role="group" aria-label="Como criar">
-        <button type="button" aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>
+        <button type="button" disabled={estimando || !!ocupado} aria-pressed={modo === 'manual'} onClick={() => setModo('manual')}>
           Manual
         </button>
-        <button type="button" aria-pressed={modo === 'ia'} onClick={() => setModo('ia')}>
-          Com IA
+        <button type="button" disabled={estimando || !!ocupado} aria-pressed={modo === 'ia'} onClick={() => setModo('ia')}>
+          Chat com IA
         </button>
-        <button type="button" aria-pressed={modo === 'codigo'} onClick={() => setModo('codigo')}>
+        <button type="button" disabled={estimando || !!ocupado} aria-pressed={modo === 'codigo'} onClick={() => setModo('codigo')}>
           Código de barras
         </button>
       </div>
@@ -196,63 +206,27 @@ export function NovoAlimento({
         </p>
       )}
 
-      {modo === 'ia' && (
-        <div className="formulario">
-          {!ia.configurada ? (
-            <Aviso tipo="info" titulo="A IA ainda não foi configurada neste servidor">
-              Você pode criar o alimento manualmente.
-            </Aviso>
-          ) : !ia.consentida ? (
-            <Aviso tipo="info" titulo="O uso da IA está desativado">
-              <Link to="/conta">Ative o consentimento na sua conta</Link> para estimar alimentos com IA.
-            </Aviso>
-          ) : null}
-          <label className="campo">
-            <span>Descreva o alimento</span>
-            <textarea
-              rows={2}
-              maxLength={600}
-              placeholder="Ex.: pão de queijo congelado assado, ou tapioca com coco"
-              value={descricaoIA}
-              onChange={(e) => setDescricaoIA(e.target.value)}
-            />
-          </label>
-          <div className="acoes">
-            <button
-              type="button"
-              className="botao"
-              disabled={bloqueadoPorIA || !!ocupado || descricaoIA.trim().length < 2 || usosRestantes === 0}
-              onClick={() => void estimarPorTexto()}
-            >
-              Estimar com IA
-            </button>
-            <label className={`botao botao-secundario${bloqueadoPorIA || !ia.fotoLiberada || usosRestantes === 0 ? ' botao-desativado' : ''}`}>
-              <Icone nome="mais" tamanho={18} /> Foto do rótulo
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="so-leitor"
-                disabled={bloqueadoPorIA || !ia.fotoLiberada || !!ocupado || usosRestantes === 0}
-                onChange={(e) => {
-                  void estimarPorFoto(e.target.files?.[0])
-                  e.target.value = ''
-                }}
-              />
-            </label>
-          </div>
-          <p className="texto-apoio">
-            {ia.fotoLiberada ? (
-              'Com a foto da tabela nutricional, a IA copia os valores do rótulo.'
-            ) : (
-              <>
-                A foto faz parte do plano premium. <Link to="/conta">Conhecer o premium</Link>.
-              </>
-            )}{' '}
-            {iaDisponivel && textoUsosDaIA(ia)}
-          </p>
-        </div>
-      )}
+      <div hidden={modo !== 'ia'}>
+        {!iaDisponivel ? (
+          <Aviso tipo="info" titulo={ia.configurada ? 'O uso da IA está desativado' : 'IA ainda não configurada'}>
+            {ia.configurada && <Link to="/conta">Ative o consentimento na sua conta. </Link>}
+            Você pode criar o alimento manualmente.
+          </Aviso>
+        ) : (
+          <ChatEstimativa alimento ocupado={!!ocupado} aoEnviar={estimar}
+            inicial={propostaInicial?.origem === 'IA' ? '' : nomeInicial}
+            estimativaInicial={propostaInicial?.origem === 'IA' ? resumo(propostaInicial) : undefined}>
+            {estimativa && (
+              <div>
+                <button type="button" className="botao" onClick={() => {
+                  preencher(estimativa)
+                  setModo('manual')
+                }}>Revisar antes de salvar</button>
+              </div>
+            )}
+          </ChatEstimativa>
+        )}
+      </div>
 
       {modo === 'codigo' && (
         <div className="formulario">

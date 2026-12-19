@@ -117,7 +117,7 @@ export function ContaPagina() {
       <section className="cartao" aria-labelledby="titulo-ia">
         <h2 id="titulo-ia">Uso de inteligência artificial</h2>
         <p>
-          A GroqCloud recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
+          A GroqCloud recebe o texto e a foto que você enviar e, nas respostas, a estimativa atual. Para reconhecer refeições, recebe também
           os nomes e as porções de referência do catálogo, inclusive dos alimentos que você cadastrou.
           O TatuFit não anexa o nome nem o e-mail da conta e não guarda as fotos. Você revisa as sugestões
           antes de salvar. A leitura de um plano alimentar pede confirmação a cada envio de foto ou PDF.

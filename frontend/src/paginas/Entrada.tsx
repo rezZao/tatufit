@@ -159,7 +159,7 @@ export function Cadastro() {
         <fieldset className="consentimento">
           <legend>Uso de inteligência artificial</legend>
           <p>
-            A GroqCloud recebe a descrição ou foto que você enviar. Para reconhecer refeições, recebe também
+            A GroqCloud recebe o texto e a foto que você enviar e, nas respostas, a estimativa atual. Para reconhecer refeições, recebe também
             nomes e porções do catálogo, incluindo os alimentos que você cadastrou. As fotos de refeições e rótulos exigem o plano premium. Para ler
             seu plano alimentar, pedimos uma confirmação adicional antes de enviar cada foto ou PDF.
             Você sempre pode preencher os dados manualmente.

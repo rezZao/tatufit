@@ -304,6 +304,18 @@ export interface Sugestao {
   usosRestantes: number | null
 }
 
+interface Revisao {
+  itens: { posicaoAnterior: number | null; quantidadeG: number; novo: ItemSugerido | null }[]
+  alterada: boolean
+  usosRestantes: number | null
+}
+
+function contextoAlimento(p?: PropostaAlimento) {
+  if (!p) return
+  const { nome, categoria, carboPor100g, proteinaPor100g, gorduraPor100g, fibraPor100g, caloriasPor100g, porcaoPadraoG, porcaoDescricao } = p
+  return { nome, categoria, carboPor100g, proteinaPor100g, gorduraPor100g, fibraPor100g, caloriasPor100g, porcaoPadraoG, porcaoDescricao }
+}
+
 export class ErroApi extends Error {
   status: number
   codigo?: string
@@ -430,13 +442,14 @@ export const api = {
 
   sugerirPorTexto: (descricao: string, acrescentar: number | null = null) =>
     chamar<Sugestao>('POST', '/ia/sugestoes/texto', { descricao, acrescentar }),
-  sugerirPorFoto: (imagemBase64: string, acrescentar: number | null = null) =>
-    chamar<Sugestao>('POST', '/ia/sugestoes/foto', { imagemBase64, acrescentar }),
-  descartarSugestao: (id: number) => chamar<void>('DELETE', `/ia/sugestoes/${id}`),
-  estimarAlimentoPorTexto: (descricao: string) =>
-    chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/texto', { descricao }),
-  estimarAlimentoPorFoto: (imagemBase64: string, descricao: string | null) =>
-    chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', '/ia/alimentos/foto', { imagemBase64, descricao }),
+  sugerirPorFoto: (imagemBase64: string, descricao: string, acrescentar: number | null) =>
+    chamar<Sugestao>('POST', '/ia/sugestoes/foto', { imagemBase64, descricao, acrescentar }),
+  responderSugestao: (id: number, inicio: number, quantidade: number, descricao: string, imagemBase64?: string) =>
+    chamar<Revisao>('POST', `/ia/sugestoes/${id}/responder`, { inicio, quantidade, descricao, imagemBase64 }),
+  descartarSugestao: (id: number, manter = 0) => chamar<void>('DELETE', `/ia/sugestoes/${id}?manter=${manter}`),
+  estimarAlimento: (descricao: string, imagemBase64?: string, anterior?: PropostaAlimento) =>
+    chamar<{ proposta: PropostaAlimento; usosRestantes: number | null }>('POST', imagemBase64 ? '/ia/alimentos/foto' : '/ia/alimentos/texto',
+      { descricao, imagemBase64, anterior: contextoAlimento(anterior) }),
   lerPlanoAlimentar: (paginasBase64: string[]) =>
     chamar<{ leitura: PlanoAlimentarLido; usosRestantes: number | null }>('POST', '/ia/plano-alimentar', {
       paginasBase64,

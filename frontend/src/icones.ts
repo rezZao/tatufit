@@ -7,6 +7,9 @@ import play from '@material-symbols/svg-400/outlined/play_arrow.svg?raw'
 import video from '@material-symbols/svg-400/outlined/smart_display.svg?raw'
 import fechar from '@material-symbols/svg-400/outlined/close.svg?raw'
 import buscar from '@material-symbols/svg-400/outlined/search.svg?raw'
+import camera from '@material-symbols/svg-400/outlined/photo_camera.svg?raw'
+import enviar from '@material-symbols/svg-400/outlined/arrow_upward.svg?raw'
+import chat from '@material-symbols/svg-400/outlined/chat.svg?raw'
 import add from '@material-symbols/svg-400/outlined/add.svg?raw'
 import bedtime from '@material-symbols/svg-400/outlined/bedtime.svg?raw'
 import checkCircle from '@material-symbols/svg-400/outlined/check_circle.svg?raw'
@@ -43,6 +46,9 @@ export const caminhos = {
   video: caminho(video),
   fechar: caminho(fechar),
   buscar: caminho(buscar),
+  camera: caminho(camera),
+  enviar: caminho(enviar),
+  chat: caminho(chat),
   mais: caminho(add),
   lixeira: caminho(deleteIcon),
   lapis: caminho(edit),

@@ -1,0 +1,100 @@
+.chat {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+
+.chat-historico {
+  overflow-y: auto;
+  max-height: min(24rem, 45vh);
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+
+.chat-inicio p, .chat-info p {
+  margin: .25rem 0 0;
+  color: var(--tinta-2);
+}
+
+.chat-turno, .chat-historico {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+}
+
+.chat-turno { flex: none; }
+
+.chat-pessoa, .chat-ia {
+  width: fit-content;
+  max-width: 94%;
+  padding: .65rem .9rem;
+  border-radius: 1rem 1rem 1rem .2rem;
+  background: var(--plano);
+}
+
+.chat-ia strong { color: var(--ia-texto); }
+.chat-ia ol { margin: .3rem 0 0; padding-left: 1.4rem; }
+.chat-ia li + li { margin-top: .2rem; }
+.chat-ia li::marker { color: var(--mudo); }
+.chat-pessoa {
+  align-self: flex-end;
+  white-space: pre-wrap;
+  background: var(--acento-fundo);
+  border-radius: 1rem 1rem .2rem 1rem;
+}
+
+.chat-campo {
+  border: 1px solid var(--borda-forte);
+  border-radius: 1rem;
+  padding: .6rem;
+}
+
+.chat-campo:focus-within {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+
+.chat-campo textarea {
+  display: block;
+  padding: .2rem .25rem;
+  resize: vertical;
+  border: 0;
+  outline: 0;
+}
+
+.chat-barra, .chat-anexo, .chat-info, .chat-acoes > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .4rem;
+}
+
+.chat-barra { margin-top: .25rem; }
+.chat-barra a, .chat .botao-texto, .chat-pessoa > span:not(.so-leitor) {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.chat-barra .botao-texto { text-decoration: none; }
+.chat-anexo { justify-content: flex-start; margin-bottom: .5rem; }
+.chat-anexo img { width: 4rem; height: 4rem; border-radius: .55rem; object-fit: cover; }
+.chat-info { font-size: .85rem; }
+.chat-info summary { cursor: pointer; color: var(--acento); }
+.chat-acoes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.chat-acoes:empty { display: none; }
+.chat-acoes .botao { flex: 1 1 auto; }
+.chat-acoes > div { justify-content: center; }
+.chat-acoes p { margin-bottom: .5rem; }
+
+@media (max-width: 30rem) {
+  .abas.abas-registro button {
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: .875rem;
+    padding-inline: .35rem;
+  }
+  .abas.abas-registro button svg { display: none; }
+  .chat-info { font-size: .8rem; }
+}
