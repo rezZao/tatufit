@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using DoceControle.Api.Dominio;
 
 namespace DoceControle.Api.Servicos.IA;
@@ -100,9 +101,40 @@ public class ServicoIAGroq(HttpClient http, IConfiguration config) : IServicoIA
     public Task<ResultadoIA> IdentificarPorTextoAsync(string descricao, IReadOnlyList<Alimento> alimentos, CancellationToken ct) =>
         ChamarAsync<ResultadoIA>("refeicao", InstrucoesRefeicao(alimentos), EsquemaRefeicao, descricao, [], ct);
 
-    public Task<ResultadoIA> IdentificarPorFotoAsync(byte[] foto, IReadOnlyList<Alimento> alimentos, CancellationToken ct) =>
+    public Task<ResultadoIA> IdentificarPorFotoAsync(byte[] foto, string? descricao, IReadOnlyList<Alimento> alimentos, CancellationToken ct) =>
         ChamarAsync<ResultadoIA>("refeicao", InstrucoesRefeicao(alimentos), EsquemaRefeicao,
-            "Identifique os alimentos desta refeição.", [foto], ct);
+            "Identifique os alimentos desta refeição. Dê prioridade à descrição da pessoa sobre a foto. " + descricao, [foto], ct);
+
+    private static readonly string EsquemaRevisao = CriarEsquemaRevisao();
+
+    private static string CriarEsquemaRevisao()
+    {
+        var esquema = JsonNode.Parse(EsquemaRefeicao)!;
+        var item = esquema["properties"]!["itens"]!["items"]!;
+        item["properties"]!["acao"] = JsonNode.Parse(
+            """{"type":"string","enum":["trocar","quantidade","remover","adicionar"]}""");
+        item["properties"]!["numero"] = JsonNode.Parse("""{"type":"integer"}""");
+        item["required"]!.AsArray().Add("acao");
+        item["required"]!.AsArray().Add("numero");
+        return esquema.ToJsonString();
+    }
+
+    public Task<ResultadoIA> RevisarAsync(string descricao, byte[]? foto, IReadOnlyList<ItemContexto> atuais,
+        IReadOnlyList<Alimento> alimentos, CancellationToken ct) =>
+        ChamarAsync<ResultadoIA>("refeicao", InstrucoesRefeicao(alimentos) + """
+
+            REVISÃO de uma estimativa. A pessoa responde à lista "atuais" na mensagem. Considere o texto e
+            a eventual nova foto. Devolva em itens SOMENTE as mudanças pedidas, nunca a lista completa.
+            Use o número do item atual no máximo uma vez. Não inclua itens que devem ficar iguais.
+            - "trocar": substitua o item de numero indicado. Ex.: "era peixe, não frango" troca o frango
+              por peixe em uma única ação. Mantenha o peso anterior salvo indicação de outra quantidade.
+            - "quantidade": só altere o peso, informando o novo total em quantidadeG.
+            - "remover": retire o item indicado, com quantidadeG zero.
+            - "adicionar": use numero 0 somente para alimentos extras, inclusive de uma nova foto sem legenda.
+            Para quantidade e remover repita o nome em descricao e use null nos demais campos opcionais.
+            Se não entender a mudança ou não puder identificar o alvo, devolva itens vazio.
+            """, EsquemaRevisao, JsonSerializer.Serialize(new { atuais, mensagem = descricao }, OpcoesJson),
+            foto is null ? [] : [foto], ct);
 
     public Task<AlimentoEstimado> EstimarAlimentoPorTextoAsync(string descricao, CancellationToken ct) =>
         ChamarAsync<AlimentoEstimado>("alimento", InstrucoesAlimento, EsquemaAlimento, descricao, [], ct);

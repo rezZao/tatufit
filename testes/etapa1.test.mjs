@@ -77,7 +77,16 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     const campos = pedidos.at(-1).response_format.json_schema.schema.properties
     // O teste de partida da GroqCloud espera só o arroz; as refeições do teste trazem também alimentos novos.
     const partida = pedido.messages[1].content[0].text === '100 g de arroz branco cozido'
-    const texto = JSON.stringify(campos.itens ? {
+    const revisao = campos.itens?.items.properties.acao
+    const mensagem = revisao && JSON.parse(pedido.messages[1].content[0].text).mensagem
+    const texto = JSON.stringify(revisao ? {
+      itens: mensagem === 'inválida' ? [{ acao: 'remover', numero: 99 }] :
+        mensagem === 'mais arroz' ? [{ acao: 'adicionar', numero: 0, descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 90 }] :
+        mensagem === 'só 70 g' ? [{ acao: 'quantidade', numero: 2, quantidadeG: 70 }] : [
+          { acao: 'trocar', numero: 2, descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 120 },
+          { acao: 'remover', numero: 4 },
+        ],
+    } : campos.itens ? {
       itens: [
         { descricao: 'Arroz', alimentoBase: 'Arroz branco cozido', quantidadeG: 100 },
         {
@@ -345,6 +354,68 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       await chamar('POST', '/refeicoes', refeicaoIA(segunda.id, 80), 400)
       assert.equal((await chamar('POST', '/ia/alimentos/foto', foto)).proposta.nome, 'Teste')
       assert.equal(pedidos.length, 7)
+    } finally {
+      cookie = original
+    }
+  })
+  await t.test('chat da refeição e do alimento, isolamento, cota e confirmação', async () => {
+    const original = cookie
+    cookie = ''
+    try {
+      await chamar('POST', '/conta/cadastro', { ...conta, email: 'chat@example.org', consentimentoIA: true, provedorIA: 'Groq' })
+      const foto = { imagemBase64: Buffer.from([255, 216, 255, 218, 0, 2, 255, 217]).toString('base64'), descricao: 'prato de teste' }
+      const inicial = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'lanche' })
+      const rota = '/ia/sugestoes/' + inicial.id + '/responder'
+      const enviar = (descricao, quantidade, status = 200, dados = {}) =>
+        chamar('POST', rota, { descricao, inicio: 0, quantidade, ...dados }, status)
+      const propria = cookie
+      cookie = original
+      await enviar('só 70 g', 4, 409)
+      cookie = propria
+      await enviar('só 70 g', 4, 403, foto)
+      await enviar('inválida', 4, 503)
+      await enviar('x'.repeat(601), 4, 400)
+      const peso = await enviar('só 70 g', 4)
+      assert.equal(peso.usosRestantes, 0)
+      assert.equal(peso.itens[1].quantidadeG, 70)
+      assert.equal(peso.itens[1].posicaoAnterior, 2)
+      await enviar('mais arroz', 4, 429)
+      await chamar('POST', '/assinatura/assinar')
+      const primeira = await chamar('POST', '/ia/sugestoes/foto', foto)
+      assert.match(pedidos.at(-1).messages[1].content[0].text, /prato de teste/)
+      assert.equal(pedidos.at(-1).messages[1].content.length, 2)
+      const responder = (descricao, quantidade, status = 200) =>
+        chamar('POST', '/ia/sugestoes/' + primeira.id + '/responder', { descricao, inicio: 0, quantidade }, status)
+      const corrigida = await responder('era arroz, tire o mistério', 4)
+      const partes = pedidos.at(-1).messages[1].content
+      assert.equal(partes.length, 1)
+      assert.equal(JSON.parse(partes[0].text).atuais[1].nome, 'Coxinha de frango')
+      assert.doesNotMatch(partes[0].text, /prato de teste/)
+      assert.deepEqual(corrigida.itens.map(i => i.posicaoAnterior), [1, null, 3])
+      assert.equal(corrigida.itens[1].novo.alimento.nome, 'Arroz branco cozido')
+      await responder('só 70 g', 3)
+      const final = await responder('mais arroz', 3)
+      assert.equal(JSON.parse(pedidos.at(-1).messages[1].content[0].text).atuais[1].quantidadeG, 70)
+      assert.deepEqual(final.itens.map(i => i.quantidadeG), [100, 70, 80, 90])
+      const exportar = () => chamar('GET', '/conta/exportar')
+      const pendente = await exportar()
+      assert.equal(pendente.refeicoes.length, 0)
+      assert.doesNotMatch(JSON.stringify(pendente.sugestoesIA), /coxinha|mistério|prato de teste|mais arroz/i)
+      const lote = await chamar('POST', '/ia/sugestoes/texto', { descricao: 'outro lanche', acrescentar: primeira.id })
+      await chamar('DELETE', '/ia/sugestoes/' + lote.id + '?manter=4')
+      const gravada = await chamar('POST', '/refeicoes', {
+        dataHora: dia + 'T12:00', refeicao: 'Almoço', sugestaoId: lote.id,
+        itens: final.itens.map(i => ({ alimentoId: primeira.itens[0].alimento.id, quantidadeG: i.quantidadeG, daSugestao: true })),
+      })
+      assert.equal(gravada.registro.itens.length, 4)
+      await chamar('POST', '/ia/sugestoes/' + lote.id + '/responder', { descricao: 'mais arroz', inicio: 0, quantidade: 4 }, 409)
+      const [salva] = (await exportar()).sugestoesIA
+      assert.ok(salva.confirmada)
+      assert.equal(salva.itens.length, 4)
+      const { proposta } = await chamar('POST', '/ia/alimentos/foto', foto)
+      await chamar('POST', '/ia/alimentos/texto', { descricao: 'é integral', anterior: proposta })
+      assert.match(pedidos.at(-1).messages[1].content[0].text, /Teste/)
+      assert.equal((await chamar('GET', '/alimentos?busca=Teste')).length, 0)
     } finally {
       cookie = original
     }

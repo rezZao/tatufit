@@ -8,7 +8,7 @@ using MongoDB.Driver;
 
 namespace DoceControle.Api.Endpoints;
 
-public static class EndpointsIA
+public static partial class EndpointsIA
 {
     private const int MaxCaracteresDescricao = 600;
     private const int MaxBytesFoto = 4 * 1024 * 1024;
@@ -18,6 +18,7 @@ public static class EndpointsIA
         var g = api.MapGroup("/ia");
         g.MapPost("/sugestoes/texto", SugerirRefeicaoPorTexto);
         g.MapPost("/sugestoes/foto", SugerirRefeicaoPorFoto);
+        g.MapPost("/sugestoes/{id:int}/responder", ResponderSugestao);
         g.MapDelete("/sugestoes/{id:int}", Descartar);
         g.MapPost("/alimentos/texto", EstimarAlimentoPorTexto);
         g.MapPost("/alimentos/foto", EstimarAlimentoPorFoto);
@@ -127,6 +128,8 @@ public static class EndpointsIA
     private static async Task<IResult> SugerirRefeicaoPorFoto(
         SugestaoFotoReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, CancellationToken ct)
     {
+        var descricao = req.Descricao?.Trim();
+        if (descricao?.Length > MaxCaracteresDescricao) return Erro.Invalido("Use até 600 caracteres na descrição.");
         var uid = principal.UsuarioId();
         var plano = await db.Usuarios.Find(u => u.Id == uid).Project(u => u.Plano).FirstAsync(ct);
         if (plano != Plano.Premium)
@@ -135,13 +138,21 @@ public static class EndpointsIA
 
         return await SugerirRefeicaoAsync(
             principal, db, ia, config, EntradaIA.Foto, exigePremium: true, req.Acrescentar,
-            alimentos => ia.IdentificarPorFotoAsync(foto, alimentos, ct), ct);
+            alimentos => ia.IdentificarPorFotoAsync(foto, descricao, alimentos, ct), ct);
     }
 
     private static async Task<IResult> SugerirRefeicaoAsync(
         ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config, EntradaIA entrada, bool exigePremium,
         int? acrescentar, Func<IReadOnlyList<Alimento>, Task<ResultadoIA>> identificar, CancellationToken ct)
     {
+        var uid = principal.UsuarioId();
+        SugestaoIA? anterior = null;
+        if (acrescentar is { } anteriorId)
+        {
+            anterior = await db.SugestoesIA
+                .Find(s => s.Id == anteriorId && s.UsuarioId == uid && !s.Confirmada).FirstOrDefaultAsync(ct);
+            if (anterior is null) return SugestaoInvalida();
+        }
         var (autorizacao, negado) = await AutorizarAsync(principal, db, ia, config, exigePremium, ct);
         if (negado is not null) return negado;
         var usuario = autorizacao!.Usuario;
@@ -158,45 +169,25 @@ public static class EndpointsIA
         var itens = resultado!.Itens
             .Where(i => !string.IsNullOrWhiteSpace(i.Descricao))
             .Take(25)
-            .Select(i =>
-            {
-                var quantidade = double.IsFinite(i.QuantidadeG) ? Math.Clamp(Math.Round(i.QuantidadeG), 0, 5000) : 0;
-                var alimento = i.AlimentoBase is { } nome ? porNome.GetValueOrDefault(Regras.Normalizar(nome)) : null;
-                var proposta = alimento is null ? PropostaDoItem(i) : null;
-                // A IA deu ao alimento novo o nome de um que já existe: usa o existente.
-                if (proposta is not null && porNome.GetValueOrDefault(Regras.Normalizar(proposta.Nome)) is { } existente)
-                {
-                    alimento = existente;
-                    proposta = null;
-                }
-                return alimento is null
-                    ? new ItemSugeridoDto(i.Descricao.Trim(), quantidade, null, null, null, null, proposta)
-                    : new ItemSugeridoDto(
-                        i.Descricao.Trim(), quantidade, alimento.ParaDto(),
-                        Regras.Arredondar(Regras.Nutriente(quantidade, alimento.CarboPor100g)),
-                        Regras.Arredondar(Regras.Nutriente(quantidade, alimento.ProteinaPor100g)),
-                        Regras.Arredondar(Regras.Nutriente(quantidade, alimento.GorduraPor100g)),
-                        Fibra: alimento.FibraPor100g is { } fibra ? Regras.Arredondar(Regras.Nutriente(quantidade, fibra)) : null);
-            })
+            .Select(i => ConverterItem(i, porNome))
             .ToList();
 
         var restantes = autorizacao.Restantes;
 
-        var registro = itens
-            .Select(i => JsonSerializer.SerializeToElement(
-                new { i.Descricao, i.QuantidadeG, AlimentoId = i.Alimento?.Id, AlimentoNovo = i.Proposta?.Nome }))
-            .ToList();
+        var registro = itens.Select(ParaRegistro).ToList();
         // Uma descrição nova pode acrescentar itens à sugestão pendente, que guarda o conjunto todo.
-        if (acrescentar is { } anteriorId)
+        if (anterior is not null)
         {
-            var anterior = await db.SugestoesIA
-                .Find(s => s.Id == anteriorId && s.UsuarioId == usuario.Id && !s.Confirmada).FirstOrDefaultAsync(ct);
-            if (anterior is not null)
-                registro = [.. JsonSerializer.Deserialize<List<JsonElement>>(anterior.ItensJson) ?? [], .. registro];
+            registro = [.. JsonSerializer.Deserialize<List<ItemRegistrado>>(anterior.ItensJson) ?? [], .. registro];
+            var retirada = await db.SugestoesIA.DeleteOneAsync(s => s.Id == anterior.Id && s.UsuarioId == uid &&
+                !s.Confirmada && s.ItensJson == anterior.ItensJson, ct);
+            if (retirada.DeletedCount == 0) return SugestaoInvalida();
         }
-
-        // Só uma sugestão pendente por usuário; as anteriores não confirmadas são descartadas.
-        await db.SugestoesIA.DeleteManyAsync(s => s.UsuarioId == usuario.Id && !s.Confirmada, ct);
+        else
+        {
+            // Só uma sugestão pendente por usuário; as anteriores não confirmadas são descartadas.
+            await db.SugestoesIA.DeleteManyAsync(s => s.UsuarioId == usuario.Id && !s.Confirmada, ct);
+        }
         var sugestao = new SugestaoIA
         {
             Id = await db.ProximoIdAsync(db.SugestoesIA, ct),
@@ -208,6 +199,27 @@ public static class EndpointsIA
         await db.SugestoesIA.InsertOneAsync(sugestao, cancellationToken: ct);
 
         return Results.Ok(new SugestaoDto(sugestao.Id, entrada, itens, restantes));
+    }
+
+    private static ItemSugeridoDto ConverterItem(ItemIdentificado i, Dictionary<string, Alimento> porNome)
+    {
+        var quantidade = double.IsFinite(i.QuantidadeG) ? Math.Clamp(Math.Round(i.QuantidadeG), 0, 5000) : 0;
+        var alimento = i.AlimentoBase is { } nome ? porNome.GetValueOrDefault(Regras.Normalizar(nome)) : null;
+        var proposta = alimento is null ? PropostaDoItem(i) : null;
+        // A IA deu ao alimento novo o nome de um que já existe: usa o existente.
+        if (proposta is not null && porNome.GetValueOrDefault(Regras.Normalizar(proposta.Nome)) is { } existente)
+        {
+            alimento = existente;
+            proposta = null;
+        }
+        return alimento is null
+            ? new ItemSugeridoDto(i.Descricao.Trim(), quantidade, null, null, null, null, proposta)
+            : new ItemSugeridoDto(
+                i.Descricao.Trim(), quantidade, alimento.ParaDto(),
+                Regras.Arredondar(Regras.Nutriente(quantidade, alimento.CarboPor100g)),
+                Regras.Arredondar(Regras.Nutriente(quantidade, alimento.ProteinaPor100g)),
+                Regras.Arredondar(Regras.Nutriente(quantidade, alimento.GorduraPor100g)),
+                Fibra: alimento.FibraPor100g is { } fibra ? Regras.Arredondar(Regras.Nutriente(quantidade, fibra)) : null);
     }
 
     // Alimento fora do catálogo: valores típicos estimados pela IA. Valores impossíveis não viram proposta.
@@ -229,14 +241,37 @@ public static class EndpointsIA
             i.FibraPor100g is >= 0 and <= 100 ? i.FibraPor100g : null);
     }
 
-    private static async Task<IResult> Descartar(int id, ClaimsPrincipal principal, BancoDeDados db)
+    private static async Task<IResult> Descartar(int id, int? manter, ClaimsPrincipal principal, BancoDeDados db)
     {
         var usuarioId = principal.UsuarioId();
+        if (manter is > 0)
+        {
+            var atual = await db.SugestoesIA.Find(s => s.Id == id && s.UsuarioId == usuarioId && !s.Confirmada).FirstOrDefaultAsync();
+            if (atual is null) return SugestaoInvalida();
+            var itens = JsonSerializer.Deserialize<List<ItemRegistrado>>(atual.ItensJson)!;
+            if (manter > itens.Count) return SugestaoInvalida();
+            if (!await AtualizarPendente(db, atual, itens.Take(manter.Value))) return SugestaoInvalida();
+            return Results.Ok();
+        }
+        if (manter < 0) return Erro.Invalido("Quantidade inválida.");
         await db.SugestoesIA.DeleteOneAsync(s => s.Id == id && s.UsuarioId == usuarioId && !s.Confirmada);
         return Results.Ok();
     }
 
     // Alimento novo
+
+    private static string ComEstimativa(string descricao, EstimativaAnterior? anterior) =>
+        anterior is null ? descricao :
+        "Corrija a estimativa de um único alimento conforme a mensagem. Preserve os dados não afetados, inclusive os do rótulo. " +
+        "Se o alimento mudou, recalcule os valores. " + JsonSerializer.Serialize(new { anterior, mensagem = descricao });
+
+    private static bool ContextoInvalido(EstimativaAnterior? anterior) =>
+        anterior is not null && (anterior.Nome is not { Length: >= 1 and <= 80 } ||
+            anterior.Categoria is not { Length: <= 40 } || anterior.PorcaoDescricao is not { Length: <= 40 } ||
+            !double.IsFinite(anterior.PorcaoPadraoG) || anterior.PorcaoPadraoG is <= 0 or > 2000 ||
+            anterior.CarboPor100g is < 0 or > 100 || anterior.ProteinaPor100g is < 0 or > 100 ||
+            anterior.GorduraPor100g is < 0 or > 100 || anterior.FibraPor100g is < 0 or > 100 ||
+            anterior.CaloriasPor100g is < 0 or > 1000);
 
     private static async Task<IResult> EstimarAlimentoPorTexto(
         SugestaoAlimentoTextoReq req, ClaimsPrincipal principal, BancoDeDados db, IServicoIA ia, IConfiguration config,
@@ -246,7 +281,9 @@ public static class EndpointsIA
         if (descricao.Length is < 2 or > MaxCaracteresDescricao)
             return Erro.Invalido($"Descreva o alimento em até {MaxCaracteresDescricao} letras.");
 
-        return await EstimarAlimentoAsync(principal, db, ia, config, exigePremium: false, () => ia.EstimarAlimentoPorTextoAsync(descricao, ct), ct);
+        if (ContextoInvalido(req.Anterior)) return Erro.Invalido("Confira a estimativa anterior.");
+        return await EstimarAlimentoAsync(principal, db, ia, config, exigePremium: false,
+            () => ia.EstimarAlimentoPorTextoAsync(ComEstimativa(descricao, req.Anterior), ct), ct);
     }
 
     private static async Task<IResult> EstimarAlimentoPorFoto(
@@ -261,7 +298,9 @@ public static class EndpointsIA
         var dica = req.Descricao?.Trim();
         if (dica?.Length > MaxCaracteresDescricao) return Erro.Invalido($"Use até {MaxCaracteresDescricao} letras na descrição.");
 
-        return await EstimarAlimentoAsync(principal, db, ia, config, exigePremium: true, () => ia.EstimarAlimentoPorFotoAsync(foto, dica, ct), ct);
+        if (ContextoInvalido(req.Anterior)) return Erro.Invalido("Confira a estimativa anterior.");
+        return await EstimarAlimentoAsync(principal, db, ia, config, exigePremium: true,
+            () => ia.EstimarAlimentoPorFotoAsync(foto, ComEstimativa(dica ?? "", req.Anterior), ct), ct);
     }
 
     private static async Task<IResult> EstimarAlimentoAsync(

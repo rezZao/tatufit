@@ -110,7 +110,7 @@ public static class EndpointsRegistros
             // Confirmação atômica: a mesma sugestão não gera duas refeições.
             // A sugestão confirmada continua no banco (decisão de Lucas de 18/12/2026: registros de IA não são apagados).
             var confirmada = await db.SugestoesIA.UpdateOneAsync(
-                s => s.Id == sugestao.Id && s.UsuarioId == usuarioId && !s.Confirmada,
+                s => s.Id == sugestao.Id && s.UsuarioId == usuarioId && !s.Confirmada && s.ItensJson == sugestao.ItensJson,
                 Builders<SugestaoIA>.Update.Set(s => s.Confirmada, true));
             if (confirmada.ModifiedCount == 0)
                 return Erro.Invalido("Esta sugestão não está mais disponível.", "sugestao_invalida");

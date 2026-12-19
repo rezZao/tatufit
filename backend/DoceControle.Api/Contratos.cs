@@ -57,8 +57,10 @@ public record PropostaAlimentoDto(
 
 public record CodigoBarrasDto(AlimentoDto? Existente, PropostaAlimentoDto? Proposta);
 
-public record SugestaoAlimentoTextoReq(string? Descricao);
-public record SugestaoAlimentoFotoReq(string? ImagemBase64, string? Descricao);
+public record EstimativaAnterior(string Nome, string Categoria, double? CarboPor100g, double? ProteinaPor100g,
+    double? GorduraPor100g, double? FibraPor100g, double? CaloriasPor100g, double PorcaoPadraoG, string PorcaoDescricao);
+public record SugestaoAlimentoTextoReq(string? Descricao, EstimativaAnterior? Anterior = null);
+public record SugestaoAlimentoFotoReq(string? ImagemBase64, string? Descricao, EstimativaAnterior? Anterior = null);
 
 // Refeições
 public record ItemReq(int AlimentoId, double QuantidadeG, bool DaSugestao);
@@ -95,7 +97,10 @@ public record RelatorioDto(
 
 // IA
 public record SugestaoTextoReq(string? Descricao, int? Acrescentar = null);
-public record SugestaoFotoReq(string? ImagemBase64, int? Acrescentar = null);
+public record SugestaoFotoReq(string? ImagemBase64, int? Acrescentar = null, string? Descricao = null);
+public record RespostaSugestaoReq(string? Descricao, string? ImagemBase64, int Inicio, int Quantidade);
+public record ItemRevistoDto(int? PosicaoAnterior, double QuantidadeG, ItemSugeridoDto? Novo);
+public record RevisaoDto(List<ItemRevistoDto> Itens, bool Alterada, int? UsosRestantes);
 public record ItemSugeridoDto(
     string Descricao, double QuantidadeG, AlimentoDto? Alimento, double? Carbo, double? Proteina, double? Gordura,
     PropostaAlimentoDto? Proposta = null, double? Fibra = null);
