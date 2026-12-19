@@ -2,7 +2,7 @@
 
 ## 19/12/2026 · Correção de estimativas por chat
 
-Lucas pediu foto e texto juntos e a possibilidade de corrigir um item da estimativa sem repetir os demais. Esclareceu que o chat antecede a inclusão e que cada alimento continua separado. A API aceita correções sobre a sugestão pendente e sobre um alimento avulso (`f12d5cd`). O site separa **Chat com IA** e **Banco de alimentos**, aguarda a revisão e preserva o cadastro e a gravação explícitos (`4e044e1`). Cada análise concluída segue a cota atual. Nenhuma RN numerada mudou. [Regras](REGRAS.md#refeições-alimentos-e-ia), [contratos](API.md) e [testes](VALIDACAO.md). Entrega local, sem publicação.
+Lucas pediu foto e texto juntos e a possibilidade de corrigir um item da estimativa sem repetir os demais. Esclareceu que o chat antecede a inclusão e que cada alimento continua separado. A API aceita correções sobre a sugestão pendente e sobre um alimento avulso (`f12d5cd`). O site separa **Chat com IA** e **Banco de alimentos**, aguarda a revisão e preserva o cadastro e a gravação explícitos (`4e044e1`). Cada análise concluída segue a cota atual. Nenhuma RN numerada mudou. [Regras](REGRAS.md#refeições-alimentos-e-ia), [contratos](API.md) e [testes](VALIDACAO.md). Lucas autorizou o envio à `main` do GitHub com a documentação `1a59f72`. A validação do site publicado permanece pendente.
 
 ## 18/12/2026 · Login fora do ar pelo Render
 
