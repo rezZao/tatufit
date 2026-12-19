@@ -2,7 +2,9 @@
 
 O TatuFit contém 304 pares de imagens WebP de [Open Exercise Illustrations](https://github.com/hitmanrepo/open-exercise-illustrations/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732). A fonte publica o material sob [CC0 1.0](../frontend/public/exercicios/CC0.txt). As imagens foram geradas com IA e podem ter detalhes imprecisos. Elas ajudam a identificar os movimentos e não substituem orientação profissional.
 
-Em `frontend/public/exercicios`, os sufixos `-inicio.webp` e `-fim.webp` correspondem a `start.webp` e `end.webp` da pasta de origem. Os códigos são estáveis. 273 exercícios têm vídeo específico: os 16 originais e 257 acrescentados em 18/12/2026, listados em [videos-verificados.txt](videos-verificados.txt). Os outros 31 oferecem busca no YouTube. Ao incluir um exercício, atualize `Dominio/CatalogoExercicios.cs`, os dois arquivos de imagem, este índice e o teste de catálogo.
+Em `frontend/public/exercicios`, os sufixos `-inicio.webp` e `-fim.webp` correspondem a `start.webp` e `end.webp` da pasta de origem. Os códigos são estáveis. 273 exercícios têm vídeo específico, sendo 16 originais e 257 acrescentados em 18/12/2026, listados em [videos-verificados.txt](videos-verificados.txt). Os outros 31 oferecem busca no YouTube. Ao incluir um exercício, atualize `Dominio/CatalogoExercicios.cs`, os dois arquivos de imagem, este índice e o teste de catálogo.
+
+Desde 19/12/2026, **Ver vídeo** carrega o player na própria tela. As ilustrações são locais. Para um vídeo novo, confira se a incorporação é permitida e teste a reprodução no player, inclusive em tela estreita. O link **Abrir no YouTube** continua disponível se o autor restringir a incorporação.
 
 | Código | Ilustração de origem |
 |---|---|

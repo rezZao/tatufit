@@ -1,5 +1,13 @@
 # Validação do TatuFit
 
+## 19/12/2026 · Player de exercícios e versão 2 dos termos
+
+- `dotnet build -m:1` sem erros nem avisos e `npm --prefix frontend run build` aprovado. `git diff --check` sem problemas.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs` aprovou 30 de 30. O cadastro rejeita a versão 1. Os cabeçalhos da API em `/saude` coincidem com os da Vercel, exceto HSTS, que não se aplica ao HTTP do teste. A CSP limita os quadros ao caminho do player. O catálogo manteve 304 exercícios, 273 IDs válidos e 31 buscas.
+- `dotnet run --no-build --project backend/DoceControle.Tests` aprovou 11 verificações puras e 49 de integração. Os testes cobrem contas anteriores aos termos e contas da versão 1 com maioridade já declarada. O aceite com versão antiga falha e o da versão 2 elimina a pendência. Conferidos também o isolamento das contas e os cabeçalhos. Bancos descartáveis no Atlas.
+- No navegador, build local com os cabeçalhos de `frontend/vercel.json`, catálogo do projeto, ficha e conta fictícias, YouTube real. Nenhum iframe na lista ou no editor antes de tocar em **Ver vídeo**. O agachamento livre tocou na ficha no desktop. O vídeo de supino carregou no editor. Na simulação de 375 × 812, o player mediu 313 × 200. A reprodução e a entrada e saída da tela cheia funcionaram pelo teclado. O teste automatizado de toque no iframe da janela de ilustrações ficou inconclusivo por causa do posicionamento fracionário. Esc fechou o vídeo e voltou às ilustrações. O X removeu o iframe e devolveu o foco ao botão. Uma série concluída e a carga de 12 kg digitada na série seguinte permaneceram na sessão. Conferidos o link de busca para exercício sem vídeo, o link alternativo do player, a tela de termos pendentes e a política pública. Console sem erros ou avisos.
+- Não houve publicação, teste em aparelho físico, conferência individual de todos os vídeos nem revisão jurídica. Os vídeos dependem da disponibilidade e das permissões do YouTube.
+
 ## 19/12/2026 · Chat de estimativas
 
 - `dotnet build -m:1` sem avisos ou erros e `npm --prefix frontend run build` aprovado. O build paralelo inicial terminou sem diagnóstico no ambiente restrito. A execução em série com restauração passou.

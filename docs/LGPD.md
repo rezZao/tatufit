@@ -32,8 +32,9 @@ Use este documento ao mudar qualquer coisa que colete, guarde, mostre ou envie d
 | Cookie `dococontrole.sessao` (código da conta e versão da sessão) | Navegador | Identificador | Manter o login | Necessário ao serviço | 60 min sem uso, ou até sair ou trocar a senha em qualquer aparelho |
 | E-mail ou endereço IP com tentativas de login | Memória da API | Pessoal | Barrar tentativa de senha (art. 46) | Legítimo interesse em segurança (art. 7º, IX) | Até 15 min, some ao reiniciar |
 | Tema claro ou escuro | `localStorage` | Preferência | Aparência | Necessário ao serviço | Até limpar o navegador |
+| ID do vídeo escolhido, origem do site, IP e informações do navegador | Conexão direta do navegador ao YouTube ao escolher **Ver vídeo** | Técnico e de uso. O ID pode indicar o exercício | Mostrar a demonstração solicitada | Escolha opcional informada no cadastro, nos termos e na política | Sem registro de visualizações no TatuFit. No YouTube, vale a [política do Google](https://policies.google.com/privacy?hl=pt-BR) |
 
-Não há análise de uso, publicidade, rastreadores ou cookies de terceiros. O registro (log) da API fica no nível Warning e não grava conteúdo de refeições, e-mails nem endereços IP.
+O TatuFit não instala ferramentas de análise de uso nem usa dados para publicidade. O player externo opcional pode usar armazenamento no navegador. O registro (log) da API fica no nível Warning e não grava conteúdo de refeições, e-mails nem endereços IP.
 
 ## Operadores e transferência internacional (art. 33)
 
@@ -44,13 +45,13 @@ Não há análise de uso, publicidade, rastreadores ou cookies de terceiros. O r
 | Vercel, da Vercel Inc. (EUA) | Páginas e todo pedido à API, no repasse de `/api` | Os dados passam pela rede global da Vercel em trânsito, inclusive fora do Brasil |
 | GroqCloud | Texto, foto ou páginas do plano e, para refeições, catálogo de alimentos, só com consentimento. Nas respostas, também a estimativa em revisão | Habilitar Zero Data Retention ([README](../README.md#ativar-a-groqcloud)) |
 | Open Food Facts | Só o número do código de barras | Sem dado pessoal |
-| YouTube | Nada é enviado pelo TatuFit | O link abre em outra aba. A partir daí vale a política do YouTube |
+| YouTube (Google) | ID do vídeo, origem do site, IP e informações do navegador ao escolher **Ver vídeo**. A busca externa leva o nome do exercício e o equipamento | Pode haver tratamento fora do Brasil. O player usa o [modo de privacidade avançada](https://support.google.com/youtube/answer/171780?hl=pt-BR). A busca e o link alternativo abrem outra aba |
 
 O banco fica no Brasil, mas Render, Vercel e GroqCloud tratam dados fora dele, então há transferência internacional. O art. 33 admite, entre outras hipóteses, cláusulas-padrão contratuais (Resolução CD/ANPD nº 19/2024) ou consentimento específico e destacado para a transferência (art. 33, VIII). Desde 18/12/2026, o TatuFit usa o consentimento: o cadastro e o aceite dos termos novos citam Atlas, Render e Vercel e a passagem por servidores fora do Brasil no mesmo destaque do consentimento de saúde. A GroqCloud segue com o consentimento próprio e opcional.
 
 ## Política de privacidade e versões dos termos
 
-- A política fica em `/privacidade` ([Privacidade.tsx](../frontend/src/paginas/Privacidade.tsx)), aberta a todos, com link na entrada, no cadastro, na tela Mais e na tela Conta. Versão 1, de 18/12/2026.
+- A política fica em `/privacidade` ([Privacidade.tsx](../frontend/src/paginas/Privacidade.tsx)), aberta a todos, com link na entrada, no cadastro, na tela Mais e na tela Conta. A versão 2 de 19/12/2026 acrescenta o player do YouTube. Contas com versão 0 ou 1 recebem a tela de novo aceite. O uso dos vídeos continua opcional.
 - O controlador é Lucas Lima, e o canal do titular é o e-mail que Lucas escolheu para a política. O nome e o e-mail ficam públicos no site e no repositório por decisão dele.
 - O prazo de resposta informado é de 15 dias (art. 19, II).
 - Mudanças nas finalidades, nos operadores, na transferência ou nos direitos exigem informar o titular com destaque (art. 8º, § 6º). Para isso, suba `Termos.Versao` em `EndpointsConta.cs` e `versaoTermos` em `frontend/src/api.ts` e atualize a lista "o que mudou" em `TermosAtualizados.tsx`. Cada conta verá a tela de aceite ao entrar.
@@ -64,7 +65,7 @@ O banco fica no Brasil, mas Render, Vercel e GroqCloud tratam dados fora dele, e
 | Anonimização, bloqueio ou eliminação de excesso (IV) | Pelo e-mail de contato. Não há dado coletado além do necessário |
 | Portabilidade (V) | Atendido pelo mesmo JSON, legível por outros programas |
 | Eliminação (VI) | Atendido. "Excluir conta e dados" apaga todas as coleções da conta na hora, e o cookie de outros aparelhos deixa de valer |
-| Informação sobre compartilhamento (VII) | Atendido. A política lista Atlas, Render, Vercel, GroqCloud e Open Food Facts, e o cadastro cita os de hospedagem |
+| Informação sobre compartilhamento (VII) | A política lista Atlas, Render, Vercel, GroqCloud, Open Food Facts e YouTube. O cadastro explica a hospedagem, a IA e os vídeos opcionais |
 | Informação sobre não consentir (VIII) | Atendido. O cadastro explica que a IA é opcional e que o registro manual continua |
 | Revogação do consentimento (IX e art. 8º, § 5º) | Atendido. A IA é revogável na conta. O consentimento de saúde é revogado pela exclusão, que é gratuita e imediata |
 | Petição à ANPD (§ 1º) | Informada na política |
@@ -121,6 +122,10 @@ A Resolução CD/ANPD nº 15/2024 pede o registro de todo incidente, mesmo sem c
 
 ## Pendências que dependem de Lucas
 
+**Vídeos em 19/12/2026** — Lucas aprovou o player dentro da ficha e o novo aceite. A política, o cadastro e a tela de aceite informam que a conexão com o YouTube só ocorre por escolha da pessoa. Nenhuma visualização, preferência ou coleção nova é gravada. A versão e a data de aceite seguem na conta, com a exportação e a exclusão já existentes. Não há mudança de cota, acesso a fichas ou registros de saúde.
+
+O iframe usa apenas o ID público do catálogo e `playsinline=1`. A CSP da API e da Vercel permite quadros apenas em `https://www.youtube-nocookie.com/embed/`. O site mantém `Referrer-Policy: same-origin`. Somente o iframe usa `strict-origin-when-cross-origin` para informar a origem do site [como pede o YouTube](https://developers.google.com/youtube/terms/required-minimum-functionality), sem caminho, parâmetros, identificação da conta ou dados da ficha. Nenhum script do YouTube é adicionado à página do TatuFit.
+
 **Revisão de 19/12/2026** — O chat mantém finalidade, operadores, transferências, direitos e prazo de guarda. Nenhuma decisão nova de privacidade pendente. A política e as telas de consentimento explicam o contexto das respostas, sem mudar a versão dos termos. A GroqCloud recebe os nomes e pesos da lista em revisão ou os dados nutricionais da estimativa avulsa. A API não reenvia mensagens nem fotos anteriores. O texto livre não tem campo de armazenamento. As descrições curtas dos itens continuam no JSON da sugestão, com as mesmas regras de exportação e exclusão. O teste com duas contas cobre isolamento, revogação e manutenção da sugestão confirmada. A Vercel passou a repetir também o cabeçalho `Cross-Origin-Resource-Policy` da API.
 
 Lucas respondeu em 18/12/2026. Situação de cada uma:
@@ -128,7 +133,7 @@ Lucas respondeu em 18/12/2026. Situação de cada uma:
 1. **Exportar meus dados**: implementado ("implementar"). Botão "Baixar meus dados" na tela Conta (commit `6f0166f`).
 2. **Alterar nome, e-mail e senha**: implementado ("Criar"). Na tela Conta, com a senha atual para e-mail e senha (`6f0166f`).
 3. **Política de privacidade**: publicada em `/privacidade`, com o e-mail de contato escolhido por Lucas (`6f0166f`).
-4. **Texto do consentimento**: Lucas pediu para conferir as regiões. O Atlas está em São Paulo. O Render não tem região no Brasil. O cadastro e a tela de termos novos citam os três operadores de hospedagem e a passagem por servidores fora do Brasil (`6f0166f`). O painel do Render, aberto por Lucas, mostrou a região Oregon (EUA), o que confere com o texto da política.
+4. **Texto do consentimento**: Lucas pediu para conferir as regiões. O Atlas está em São Paulo. O Render não tem região no Brasil. O cadastro e a tela de termos novos citam os três operadores de hospedagem e a passagem por servidores fora do Brasil (`6f0166f`). O painel do Render, aberto por Lucas, mostrou a região Oregon (EUA), o que confere com o texto da política. Em 19/12, Lucas aprovou a versão 2 para explicar a conexão opcional com o YouTube e o possível tratamento fora do Brasil.
 5. **Idade mínima**: só maiores de 18 ("aceitar só maior de 18"). Declaração no cadastro e no aceite dos termos, e quiz de 18 a 100 anos (`6f0166f` e `e18a274`).
 6. **Prazo de guarda**: tudo fica até a exclusão da conta. Lucas escolheu primeiro a opção A (sugestões da IA apagadas ao gravar a refeição e contadores de uso após 30 dias, `2b7729a`) e, logo depois, decidiu: "não quero que os registros de IA sejam apagados, tem que continuar no banco". A limpeza foi desfeita em `d16daf1`, mas antes apagou 6 sugestões em produção (ver o registro de incidentes). Continua como antes: a sugestão pendente some ao descartar, ao pedir outra ou ao revogar a IA, e só a confirmada fica. Perguntado, Lucas manteve esse comportamento ("Deixar como está"). A política voltou ao texto anterior, ainda na versão 1.
 7. **Senha mais forte**: Lucas respondeu "OK" às duas opções. Foi adotado o mínimo de 12 caracteres, que não envia dados a nenhum serviço novo. A comparação com senhas vazadas exigiria consultar um serviço externo e não foi feita (`6f0166f`).

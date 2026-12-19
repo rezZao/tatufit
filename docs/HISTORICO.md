@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 19/12/2026 · Vídeos dentro do treino
+
+Lucas pediu para ver o vídeo do exercício sem abrir outra aba e aprovou o player opcional e o novo aceite. A versão 2 da política explica a conexão do navegador ao YouTube. A CSP passou a permitir apenas o endereço de incorporação no modo de privacidade avançada (`1b93ead`). O botão **Ver vídeo** carrega o player no catálogo, na ficha, nas ilustrações e no treino. Fechar mantém o progresso e os campos digitados (`dd9a7e3`). Continuam disponíveis a busca externa nos 31 exercícios sem vídeo e o link alternativo dos 273 com vídeo. Nenhuma RN numerada mudou. [Validação](VALIDACAO.md) e [privacidade](LGPD.md). Commits locais, sem publicação.
+
 ## 19/12/2026 · Correção de estimativas por chat
 
 Lucas pediu foto e texto juntos e a possibilidade de corrigir um item da estimativa sem repetir os demais. Esclareceu que o chat antecede a inclusão e que cada alimento continua separado. A API aceita correções sobre a sugestão pendente e sobre um alimento avulso (`f12d5cd`). O site separa **Chat com IA** e **Banco de alimentos**, aguarda a revisão e preserva o cadastro e a gravação explícitos (`4e044e1`). Cada análise concluída segue a cota atual. Nenhuma RN numerada mudou. [Regras](REGRAS.md#refeições-alimentos-e-ia), [contratos](API.md) e [testes](VALIDACAO.md). Lucas autorizou o envio à `main` do GitHub com a documentação `1a59f72`. A validação do site publicado permanece pendente.

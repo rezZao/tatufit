@@ -26,12 +26,12 @@ Consulte [Contratos.cs](../backend/DoceControle.Api/Contratos.cs) e [api.ts](../
 
 | Método e caminho | Entrada e efeito |
 |---|---|
-| `POST /conta/cadastro` | `nome`, `email`, `senha` (12 a 128 caracteres), `consentimentoDadosSaude`, `maiorDeIdade` e `versaoTermos` igual a `1`, além de `consentimentoIA`. Envie também `provedorIA` igual a `Groq` quando autorizar. Sem a maioridade, responde 400 `sem_maioridade`. Com outra versão dos termos, 400 `termos_desatualizados`. Cria a conta e inicia a sessão. |
+| `POST /conta/cadastro` | `nome`, `email`, `senha` (12 a 128 caracteres), `consentimentoDadosSaude`, `maiorDeIdade` e `versaoTermos` igual a `2`, além de `consentimentoIA`. Envie também `provedorIA` igual a `Groq` quando autorizar. Sem a maioridade, responde 400 `sem_maioridade`. Com outra versão dos termos, 400 `termos_desatualizados`. Cria a conta e inicia a sessão. |
 | `POST /conta/entrar` | E-mail e senha. Inicia a sessão. Senhas antigas de 8 a 11 caracteres continuam entrando. |
 | `POST /conta/sair` | Encerra o login em todos os aparelhos da conta: `VersaoSessao` sobe e os cookies emitidos antes passam a receber 401. |
 | `GET /conta` | Perfil da conta, assinatura, `temPlanoAlimentar`, consentimento, cota e estado da IA. `termosPendentes` indica conta anterior à política atual, que precisa aceitar os termos. |
 | `PUT /conta/consentimento-ia` | `consentir` booleano. Para aceitar, envie também `provedorIA` igual a `Groq`. Revogar descarta as sugestões pendentes. |
-| `POST /conta/termos` | `versaoTermos` igual a `1`, `maiorDeIdade` e `consentimentoDadosSaude` verdadeiros. Grava a versão, a data do aceite e a da declaração de maioridade. |
+| `POST /conta/termos` | `versaoTermos` igual a `2`, `maiorDeIdade` e `consentimentoDadosSaude` verdadeiros. Grava a versão, a data do aceite e a da declaração de maioridade. |
 | `PUT /conta/nome` | `nome` de 2 a 80 caracteres. |
 | `PUT /conta/email` | `email` e `senha` atual. Senha errada: 403 `credenciais`, contada no bloqueio por e-mail. E-mail de outra conta: 409 `email_em_uso`. |
 | `PUT /conta/senha` | `senhaAtual` e `novaSenha` (12 a 128 caracteres). Encerra o login dos outros aparelhos e renova o cookie deste. |
@@ -109,7 +109,7 @@ Todas as operações exigem sessão autenticada e usam a conta do cookie.
 
 | Operação | Contrato |
 |---|---|
-| `GET /fichas` | `exercicios` com código, nome, grupo, equipamento, termos de `busca` e ID de `video` opcional. Quando o ID é nulo a interface oferece pesquisa no YouTube. Retorna também `fichas` com ID e plano, `sessao` ativa ou nula. |
+| `GET /fichas` | `exercicios` com código, nome, grupo, equipamento, termos de `busca` e ID de `video` opcional. Com ID válido, a interface carrega o player do YouTube somente a pedido. Sem ID, oferece pesquisa externa. Retorna também `fichas` com ID e plano, `sessao` ativa ou nula. |
 | `POST /fichas` e `PUT /fichas/{id}` | Recebem o plano abaixo e respondem com `{id, plano}`. |
 | `DELETE /fichas/{id}` | 204. Preserva a sessão em andamento e os treinos concluídos. |
 | `POST /fichas/{id}/iniciar` | Sem corpo. Devolve `{id, inicioUtc, plano, series, versao}`. ID da sessão em GUID, início em UTC com Z, versão inicial zero. |

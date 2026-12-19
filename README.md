@@ -56,7 +56,7 @@ O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitu
 
 ## Montar um treino
 
-1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. A biblioteca reúne [304 movimentos](docs/EXERCICIOS.md). Busque por nome e combine os filtros de grupo muscular e equipamento. Cada página exibe até 12 opções. Toque no desenho para comparar duas posições. **Ver vídeo** abre um vídeo específico em 273 exercícios. **Buscar vídeo** abre a pesquisa do YouTube nos outros 31.
+1. Abra [Treinos](http://localhost:5187/treinos) e escolha **Criar ficha**. A biblioteca reúne [304 movimentos](docs/EXERCICIOS.md). Busque por nome e combine os filtros de grupo muscular e equipamento. Cada página exibe até 12 opções. Toque no desenho para comparar duas posições. Em 273 exercícios, **Ver vídeo** carrega o player do YouTube sobre a ficha. Dê play e use a tela cheia se quiser. Feche pelo X ou pela tecla Esc para voltar ao treino. Se o vídeo não carregar, escolha **Abrir no YouTube**. Os outros 31 exercícios têm **Buscar vídeo**, que abre a pesquisa em outra aba.
 2. Adicione os exercícios, organize a ordem, ajuste séries, repetições e carga opcional em kg. Dê um nome e clique em **Salvar ficha**.
 3. Clique em **Iniciar treino**. Ajuste os valores realizados e marque cada série. Para sair e voltar, use **Continuar depois** e **Retomar**. Só as séries marcadas ficam salvas.
 4. Em **Finalizar treino**, confira a duração, que inclui o tempo fora da tela. Ajuste se necessário. Escolha a estimativa ou informe o gasto ativo do relógio. Clique em **Concluir e registrar** e confira o **Diário**. A sessão entra no cálculo do dia uma vez. Evite registrar a mesma atividade manualmente.
@@ -127,6 +127,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e os itens das sugestões de refeição confirmadas até a exclusão da conta. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.
 - A política de privacidade fica em `/privacidade` no próprio site. Na tela Conta, a pessoa baixa os seus dados em JSON e altera nome, e-mail e senha. "Sair" encerra o login em todos os aparelhos.
+- A versão 2 da política explica o player opcional. Contas que aceitaram uma versão anterior precisam conferir os termos ao entrar. O navegador só se conecta ao player quando você escolhe **Ver vídeo**. As ilustrações funcionam sem o YouTube.
 - O inventário de dados pessoais, os operadores, os direitos do titular, as proteções de segurança e as pendências da LGPD estão em [docs/LGPD.md](docs/LGPD.md).
 
 ## Publicação e Windows
