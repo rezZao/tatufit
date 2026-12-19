@@ -4,7 +4,7 @@ import { api, mensagemDeErro } from '../api'
 import { useConta } from '../conta'
 import { Aviso } from './Base'
 
-// Contas criadas antes da política de 18/12/2026 veem o que mudou e aceitam antes de continuar (LGPD, art. 8º, § 6º).
+// Contas com uma versão anterior da política veem o que mudou e aceitam antes de continuar.
 // A tela Conta continua aberta para quem preferir baixar os dados e excluir a conta.
 export function TermosAtualizados() {
   const { recarregar, sair } = useConta()
@@ -31,17 +31,25 @@ export function TermosAtualizados() {
   return (
     <section className="cartao" aria-labelledby="titulo-termos">
       <h1 id="titulo-termos">Atualizamos a política de privacidade</h1>
-      <p>Antes de continuar, confira o que mudou:</p>
-      <ul>
-        <li>O TatuFit passou a ser só para maiores de 18 anos.</li>
-        <li>
-          A política informa onde os dados ficam: guardados no MongoDB Atlas, em São Paulo, e de passagem pela Vercel e
-          pelo Render, empresas dos Estados Unidos, inclusive fora do Brasil.
-        </li>
-        <li>Na tela Conta, você pode baixar uma cópia dos seus dados e alterar nome, e-mail e senha.</li>
-        <li>Senhas novas precisam ter pelo menos 12 caracteres.</li>
-        <li>"Sair" passou a encerrar o login em todos os aparelhos.</li>
-      </ul>
+      <p>
+        Agora você pode assistir aos vídeos dos exercícios sem sair da ficha. Só ao tocar em <strong>Ver vídeo</strong>
+        {' '}você permite que o YouTube receba o identificador do vídeo, seu IP, informações do navegador e a origem
+        do site, inclusive fora do Brasil. Sua ficha, séries e cargas ficam no TatuFit.
+      </p>
+      <p>Os vídeos são opcionais. Aceitar a política não carrega o player. Você pode continuar usando as ilustrações.</p>
+      <details>
+        <summary>Mudanças da versão anterior, de 18 de dezembro de 2026</summary>
+        <ul>
+          <li>O TatuFit passou a ser só para maiores de 18 anos.</li>
+          <li>
+            A política informa onde os dados ficam: guardados no MongoDB Atlas, em São Paulo, e de passagem pela Vercel e
+            pelo Render, empresas dos Estados Unidos, inclusive fora do Brasil.
+          </li>
+          <li>Na tela Conta, você pode baixar uma cópia dos seus dados e alterar nome, e-mail e senha.</li>
+          <li>Senhas novas precisam ter pelo menos 12 caracteres.</li>
+          <li>"Sair" passou a encerrar o login em todos os aparelhos.</li>
+        </ul>
+      </details>
       <p>
         <Link to="/privacidade">Ler a política de privacidade completa</Link>
       </p>

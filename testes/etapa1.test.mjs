@@ -141,7 +141,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   }
 
   const conta = {
-    nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true, maiorDeIdade: true, versaoTermos: 1,
+    nome: 'Exemplo', email: 'teste@example.org', senha: randomUUID(), consentimentoDadosSaude: true, maiorDeIdade: true, versaoTermos: 2,
   }
   const dia = '2025-01-02'
   const metas = {
@@ -150,6 +150,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
   }
   await t.test('cadastro, consentimento obrigatório e sessão', async () => {
     await chamar('GET', '/conta', undefined, 401)
+    assert.equal((await chamar('POST', '/conta/cadastro', { ...conta, versaoTermos: 1 }, 400)).codigo, 'termos_desatualizados')
     await chamar('POST', '/conta/cadastro', { ...conta, consentimentoDadosSaude: false }, 400)
     assert.equal((await chamar('POST', '/conta/cadastro', { ...conta, maiorDeIdade: false }, 400)).codigo, 'sem_maioridade')
     await chamar('POST', '/conta/cadastro', conta)
@@ -487,6 +488,13 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
     const ler = () => chamar('GET', '/fichas')
     const catalogo = (await ler()).exercicios
     assert.equal(new Set(catalogo.map(e => e.codigo)).size, 304)
+    const vercel = JSON.parse(await readFile(new URL('../frontend/vercel.json', import.meta.url), 'utf8'))
+    const cabecalhos = (await fetch(api.url + '/saude')).headers
+    for (const { key, value } of vercel.headers[0].headers) {
+      // O servidor de teste roda em HTTP local, sem HSTS.
+      if (key !== 'Strict-Transport-Security') assert.equal(cabecalhos.get(key), value, key)
+    }
+    assert.match(cabecalhos.get('Content-Security-Policy'), /frame-src https:\/\/www\.youtube-nocookie\.com\/embed\/;/)
     assert.equal(catalogo.filter(e => e.video).length, 273)
     assert.ok(catalogo.every(e => e.video === null || /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
     for (const ex of catalogo) {

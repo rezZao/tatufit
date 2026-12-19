@@ -156,6 +156,12 @@ export function Cadastro() {
           </p>
         </fieldset>
 
+        <p className="texto-apoio">
+          Os vídeos de exercícios são opcionais. Só ao tocar em <strong>Ver vídeo</strong> você permite que o
+          YouTube receba o identificador do vídeo, seu IP, informações do navegador e a origem do site, inclusive
+          fora do Brasil. Você pode treinar usando apenas as ilustrações.
+        </p>
+
         <fieldset className="consentimento">
           <legend>Uso de inteligência artificial</legend>
           <p>

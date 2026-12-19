@@ -8,11 +8,11 @@ namespace DoceControle.Api.Servicos;
 // A Vercel repete os mesmos cabeçalhos em frontend/vercel.json; mantenha os dois iguais.
 public static class Seguranca
 {
-    // Só o próprio site: scripts, estilos, imagens, o worker do PDF.js e o WebAssembly da leitora de código de barras.
+    // O único quadro externo permitido é o player opcional do YouTube em modo de privacidade avançada.
     public const string PoliticaConteudo =
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; " +
         "font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; media-src 'self'; " +
-        "frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";
+        "frame-src https://www.youtube-nocookie.com/embed/; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";
 
     public const string PoliticaPermissoes =
         "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), " +

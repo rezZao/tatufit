@@ -33,19 +33,19 @@ public static class TestesApi
             var cadastro = await http.PostAsJsonAsync("/api/conta/cadastro", new
             {
                 nome = "Teste", email = "teste@exemplo.com", senha = "senha-teste-1", consentimentoDadosSaude = true,
-                consentimentoIA = false, provedorIA = (string?)null, maiorDeIdade = true, versaoTermos = 1,
+                consentimentoIA = false, provedorIA = (string?)null, maiorDeIdade = true, versaoTermos = 2,
             });
             conferir(cadastro.IsSuccessStatusCode, "Cadastro");
             var repetido = await http.PostAsJsonAsync("/api/conta/cadastro", new
             {
                 nome = "Outro", email = "teste@exemplo.com", senha = "senha-teste-2", consentimentoDadosSaude = true,
-                maiorDeIdade = true, versaoTermos = 1,
+                maiorDeIdade = true, versaoTermos = 2,
             });
             conferir(repetido.StatusCode == HttpStatusCode.Conflict, "E-mail único");
             var menor = await http.PostAsJsonAsync("/api/conta/cadastro", new
             {
                 nome = "Menor", email = "menor@exemplo.com", senha = "senha-teste-3", consentimentoDadosSaude = true,
-                maiorDeIdade = false, versaoTermos = 1,
+                maiorDeIdade = false, versaoTermos = 2,
             });
             conferir(menor.StatusCode == HttpStatusCode.BadRequest
                 && (string?)(await menor.Content.ReadFromJsonAsync<JsonNode>())?["codigo"] == "sem_maioridade",
@@ -238,13 +238,23 @@ public static class TestesApi
         await usuarios.UpdateOneAsync(FilterDefinition<MongoDB.Bson.BsonDocument>.Empty, new MongoDB.Bson.BsonDocument("$set",
             new MongoDB.Bson.BsonDocument { { "VersaoTermos", 0 }, { "MaioridadeDeclaradaEm", MongoDB.Bson.BsonNull.Value } }));
         var pendente = (bool)(await http.GetFromJsonAsync<JsonNode>("/api/conta"))!["termosPendentes"]!;
-        var semMaioridade = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 1, maiorDeIdade = false, consentimentoDadosSaude = true });
+        var semMaioridade = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 2, maiorDeIdade = false, consentimentoDadosSaude = true });
         var versaoAntiga = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 0, maiorDeIdade = true, consentimentoDadosSaude = true });
-        var aceitos = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 1, maiorDeIdade = true, consentimentoDadosSaude = true });
+        var aceitos = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 2, maiorDeIdade = true, consentimentoDadosSaude = true });
         var resolvido = !(bool)(await http.GetFromJsonAsync<JsonNode>("/api/conta"))!["termosPendentes"]!;
         conferir(pendente && semMaioridade.StatusCode == HttpStatusCode.BadRequest && versaoAntiga.StatusCode == HttpStatusCode.BadRequest
             && aceitos.IsSuccessStatusCode && resolvido,
             "Conta antiga aceita os termos novos com a declaração de maioridade");
+
+        // Uma conta que já declarou a maioridade na versão 1 também precisa ler a atualização do YouTube.
+        await usuarios.UpdateOneAsync(FilterDefinition<MongoDB.Bson.BsonDocument>.Empty,
+            Builders<MongoDB.Bson.BsonDocument>.Update.Set("VersaoTermos", 1));
+        var faltaVersaoDois = (bool)(await http.GetFromJsonAsync<JsonNode>("/api/conta"))!["termosPendentes"]!;
+        var anterior = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 1, maiorDeIdade = true, consentimentoDadosSaude = true });
+        var novoAceite = await http.PostAsJsonAsync("/api/conta/termos", new { versaoTermos = 2, maiorDeIdade = true, consentimentoDadosSaude = true });
+        var atualizada = await http.GetFromJsonAsync<JsonNode>("/api/conta");
+        conferir(faltaVersaoDois && anterior.StatusCode == HttpStatusCode.BadRequest && novoAceite.IsSuccessStatusCode
+            && !(bool)atualizada!["termosPendentes"]!, "Versão 1 exige novo aceite para o player opcional");
 
         using (var outro = OutroAparelho(cookies, url))
         {
@@ -267,6 +277,8 @@ public static class TestesApi
             && h.TryGetValues("X-Content-Type-Options", out var nosniff) && nosniff.Single() == "nosniff"
             && h.TryGetValues("X-Frame-Options", out var quadro) && quadro.Single() == "DENY"
             && h.TryGetValues("Content-Security-Policy", out var csp) && csp.Single().Contains("frame-ancestors 'none'")
+            && csp.Single().Contains("frame-src https://www.youtube-nocookie.com/embed/;")
+            && h.TryGetValues("Referrer-Policy", out var referencia) && referencia.Single() == "same-origin"
             && !h.Contains("Server"),
             "Cabeçalhos de segurança e resposta sem cache");
 

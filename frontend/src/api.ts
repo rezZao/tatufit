@@ -25,7 +25,7 @@ export interface Conta {
 }
 
 /** Versão da política de privacidade e do consentimento. Igual a Termos.Versao em EndpointsConta.cs. */
-export const versaoTermos = 1
+export const versaoTermos = 2
 
 /** Mínimo para senhas novas. Igual a EndpointsConta.SenhaMinima. */
 export const senhaMinima = 12

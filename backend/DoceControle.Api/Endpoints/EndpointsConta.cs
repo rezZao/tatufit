@@ -50,7 +50,7 @@ public static class Sessao
 // Ao mudar o texto de finalidades, serviços, transferência ou direitos, suba a versão: as contas aceitam de novo (LGPD, art. 8º, § 6º).
 public static class Termos
 {
-    public const int Versao = 1;
+    public const int Versao = 2;
 
     public static bool Pendentes(Usuario usuario) => usuario.VersaoTermos < Versao || usuario.MaioridadeDeclaradaEm is null;
 }

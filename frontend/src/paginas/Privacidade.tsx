@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useConta } from '../conta'
 
-// Texto aprovado por Lucas em 18/12/2026 (docs/LGPD.md). Ao mudar finalidades, serviços, transferência ou direitos,
+// Ao mudar finalidades, serviços, transferência ou direitos,
 // suba versaoTermos em api.ts e Termos.Versao em EndpointsConta.cs: as contas aceitam a versão nova ao entrar.
 const contato = 'lulima19701@hotmail.com'
 
@@ -14,7 +14,7 @@ export function Privacidade() {
         <Link to={conta ? '/conta' : '/entrar'}>{conta ? 'Voltar para a conta' : 'Voltar para a entrada'}</Link>
       </p>
       <h1>Política de privacidade</h1>
-      <p className="texto-apoio">Versão 1, de 18 de dezembro de 2026.</p>
+      <p className="texto-apoio">Versão 2, de 19 de dezembro de 2026.</p>
 
       <h2>Quem cuida dos seus dados</h2>
       <p>
@@ -56,8 +56,7 @@ export function Privacidade() {
         </li>
       </ul>
       <p>
-        O TatuFit não usa os seus dados para publicidade, não vende dados e não usa ferramentas de análise de uso nem
-        cookies de terceiros.
+        O TatuFit não vende dados, não os usa para publicidade e não usa ferramentas de análise de uso.
       </p>
 
       <h2>Bases legais</h2>
@@ -92,7 +91,21 @@ export function Privacidade() {
           <strong>Open Food Facts</strong> recebe só o número do código de barras lido, sem dado pessoal.
         </li>
       </ul>
-      <p>Os vídeos de exercícios abrem o YouTube em outra aba. O TatuFit não envia dados ao YouTube.</p>
+      <h2>Vídeos de exercícios</h2>
+      <p>
+        Os vídeos são opcionais. Só ao escolher <strong>Ver vídeo</strong> você permite que o navegador carregue
+        o player do YouTube (Google) no modo de privacidade avançada. O YouTube recebe o endereço IP, informações
+        do navegador, o endereço de origem do TatuFit e o identificador do vídeo, que pode indicar o exercício.
+        Esses dados podem ser tratados fora do Brasil. O TatuFit não envia seu nome, e-mail, ficha, séries ou cargas.
+      </p>
+      <p>
+        Feche o player para interromper a reprodução. Você pode usar as ilustrações e registrar o treino sem
+        carregar vídeos. Os links <strong>Buscar vídeo</strong> e <strong>Abrir no YouTube</strong> levam ao site
+        do YouTube em outra aba. Consulte a{' '}
+        <a href="https://policies.google.com/privacy?hl=pt-BR" target="_blank" rel="noopener noreferrer">
+          política de privacidade do Google
+        </a>.
+      </p>
 
       <h2>Transferência para fora do Brasil</h2>
       <p>
@@ -152,7 +165,8 @@ export function Privacidade() {
       <h2>Cookies e armazenamento no navegador</h2>
       <p>
         O TatuFit usa um único cookie, necessário para manter você conectado. A escolha entre tema claro e escuro fica
-        salva no seu navegador.
+        salva no seu navegador. Ao carregar um vídeo, o YouTube pode usar armazenamento no navegador conforme
+        a política do Google. O TatuFit não guarda um histórico dos vídeos assistidos.
       </p>
 
       <h2>Mudanças nesta política</h2>
