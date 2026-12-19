@@ -72,10 +72,30 @@
 .link-video, .adicionar-ex { min-height: 2.65rem; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
 .link-video { color: var(--acento); font-size: .85rem; text-decoration: none; font-weight: 650; padding-inline: .25rem; flex-shrink: 0; }
 .link-video:hover { text-decoration: underline; }
+button.link-video { border: 0; background: transparent; padding-block: 0; font-family: inherit; cursor: pointer; }
 .adicionar-ex { background: var(--acento-fundo); color: var(--acento); width: 2.65rem; border-radius: 50%; border: 0; cursor: pointer; }
 .adicionar-ex:disabled { background: #c3fa66; color: #12213e; cursor: default; }
 .demonstracao { border: 0; padding: 1.4rem; background: var(--superficie); color: var(--tinta); width: min(94vw, 38rem); border-radius: 1.25rem; }
 .demonstracao::backdrop { background: #08183599; }
+.demonstracao.video-exercicio {
+  width: min(96vw, 50rem);
+  max-height: 96dvh;
+  padding: clamp(.75rem, 2.5vw, 1.25rem);
+  overscroll-behavior: contain;
+}
+.video-exercicio iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  max-height: calc(96dvh - 9rem);
+  margin: .85rem 0 .5rem;
+  background: #000;
+  border: 0;
+}
+.video-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .4rem; font-size: .9rem; }
+.video-rodape a { padding-block: .55rem; font-weight: 600; }
+html:has(.video-exercicio[open]) { overflow: hidden; }
 .dupla-poses { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); color: #fff; margin: 1rem 0; gap: .5rem; }
 .dupla-poses figure { margin: 0; background: #0b0b0c; padding: 0 0 .7rem; overflow: hidden; border-radius: .9rem; }
 .dupla-poses figcaption { text-align: center; color: #e2e7f0; font-size: .85rem; }

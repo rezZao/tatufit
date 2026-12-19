@@ -18,13 +18,46 @@ const filtros = [
 ] as const
 
 function Video({ ex }: { ex: Exercicio }) {
-  const url = ex.video ? 'https://www.youtube.com/watch?v=' + ex.video
-    : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.nome + ' ' + ex.equipamento + ' execução exercício')
-  const rotulo = ex.video ? 'Ver vídeo' : 'Buscar vídeo'
-  return <a className="link-video" href={url}
-    target="_blank" rel="noopener noreferrer" aria-label={rotulo + ' de ' + ex.nome + ' no YouTube em outra aba'}>
-    <Icone nome="video" tamanho={20} /> {rotulo}
-  </a>
+  const modal = useRef<HTMLDialogElement>(null)
+  const [aberto, setAberto] = useState(false)
+  if (!ex.video || !/^[\w-]{11}$/.test(ex.video)) {
+    const busca = encodeURIComponent(ex.nome + ' ' + ex.equipamento + ' execução exercício')
+    return <a className="link-video" href={'https://www.youtube.com/results?search_query=' + busca}
+      target="_blank" rel="noopener noreferrer" aria-label={'Buscar vídeo de ' + ex.nome + ' no YouTube em outra aba'}>
+      <Icone nome="video" tamanho={20} /> Buscar vídeo
+    </a>
+  }
+
+  // Só criar o iframe por escolha da pessoa. Desmontá-lo ao fechar interrompe o áudio e a reprodução.
+  return <>
+    <button type="button" className="link-video" aria-haspopup="dialog"
+      aria-label={'Ver vídeo de ' + ex.nome + ' no player do YouTube'} title="Carregar vídeo do YouTube aqui"
+      onClick={() => { modal.current?.showModal(); setAberto(true) }}>
+      <Icone nome="video" tamanho={20} /> Ver vídeo
+    </button>
+    <dialog className="demonstracao video-exercicio" ref={modal} aria-label={'Vídeo de ' + ex.nome}
+      onClose={() => setAberto(false)}>
+      <div className="linha-ficha">
+        <div><span className="texto-apoio">{ex.grupo} · {ex.equipamento}</span><h2>{ex.nome}</h2></div>
+        <button type="button" className="botao-icone" aria-label="Fechar vídeo" onClick={() => modal.current?.close()}>
+          <Icone nome="fechar" />
+        </button>
+      </div>
+      {aberto && <iframe
+        title={'Demonstração de ' + ex.nome + ' no YouTube'}
+        src={'https://www.youtube-nocookie.com/embed/' + ex.video + '?playsinline=1'}
+        referrerPolicy="strict-origin-when-cross-origin"
+        allow="encrypted-media; picture-in-picture"
+        allowFullScreen
+      />}
+      <div className="video-rodape">
+        <span className="texto-apoio">Vídeo indisponível?</span>
+        <a href={'https://www.youtube.com/watch?v=' + ex.video} target="_blank" rel="noopener noreferrer">
+          Abrir no YouTube <span className="so-leitor">em outra aba</span>
+        </a>
+      </div>
+    </dialog>
+  </>
 }
 
 function Exemplo({ ex, grande = false }: { ex: Exercicio; grande?: boolean }) {
