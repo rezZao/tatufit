@@ -149,11 +149,16 @@ O diário devolve `execucao` nula para uma atividade avulsa ou `{nome, series}` 
 | Método e caminho | Entrada e efeito |
 |---|---|
 | `POST /ia/sugestoes/texto` | `descricao` da refeição. Retorna itens sugeridos para revisão. |
-| `POST /ia/sugestoes/foto` | `imagemBase64` em JPEG. Premium. |
-| `DELETE /ia/sugestoes/{id}` | Descarta uma sugestão ainda não confirmada. |
+| `POST /ia/sugestoes/foto` | `imagemBase64` em JPEG, `descricao` opcional como legenda. Premium. |
+| `POST /ia/sugestoes/{id}/responder` | Revisa a sugestão pendente da conta. Recebe `inicio` (quantidade de itens já incorporados), `quantidade` (itens em revisão), `descricao` e/ou `imagemBase64` (Premium). |
+| `DELETE /ia/sugestoes/{id}?manter=N` | Descarta a pendência. Com `manter` positivo, preserva seus N primeiros itens e descarta somente o restante. |
 | `POST /ia/alimentos/texto` | `descricao` do alimento. Retorna proposta de cadastro. |
 | `POST /ia/alimentos/foto` | `imagemBase64` e `descricao` opcional. Premium. |
 | `POST /ia/plano-alimentar` | `paginasBase64` com um a três JPEG em base64, até 4 MB no total após limpeza, e `confirmaEnvio` verdadeiro. Retorna `leitura` e `usosRestantes`. |
+
+As rotas de sugestão por texto e foto aceitam `acrescentar` com o ID de uma pendência da conta para começar outra lista após adicionar a anterior. Retornam um novo ID e apenas os itens novos. Para responder à lista em revisão, use por exemplo `{"inicio":0,"quantidade":3,"descricao":"Era tilápia no lugar do frango"}`. A resposta mantém o ID e traz `alterada`, `usosRestantes` e a lista completa em revisão. Cada item traz `quantidadeG` e uma referência `posicaoAnterior` (a partir de 1) ou o objeto `novo` para inclusão ou troca. Itens removidos saem da lista. Uma referência inválida da IA resulta em 503 sem alterar a pendência nem consumir cota. Pendência ausente, alheia, confirmada ou incompatível com o trecho informado resulta em 409 `sugestao_invalida`.
+
+As duas rotas de `/ia/alimentos` aceitam `anterior` opcional com nome, categoria, porção e valores por 100 g da última estimativa. O retorno é outra proposta e a criação ainda exige `POST /alimentos`.
 
 O máximo por arquivo é 4 MiB depois de decodificar o Base64. Uma descrição de texto admite até 600 caracteres. O esquema do plano aceita meta de kcal, limite diário de carboidratos, proteína, refeições e observação. O saneador remove horários ou valores inválidos. Dados ausentes podem retornar nulos. A leitura não cria um plano.
 

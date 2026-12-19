@@ -25,6 +25,7 @@ Use este documento ao mudar qualquer coisa que colete, guarde, mostre ou envie d
 | Treinos, fichas e sessões: atividade, duração, intensidade, peso corporal, kcal | `treinos`, `fichas`, `sessoesTreino` | Sensível | Ajustar a meta do dia | Art. 11, I | Exclusão da conta |
 | Alimentos cadastrados pelo usuário | `alimentos` | Pessoal | Registro de refeições | Art. 11, I | Exclusão da conta |
 | Itens sugeridos pela IA (sem o texto livre e sem a foto) | `sugestoesIA` | Sensível | Confirmar a refeição sugerida | Art. 11, I | Exclusão da conta, por decisão de Lucas. As pendentes somem ao descartar, ao pedir outra ou ao revogar a IA |
+| Mensagens do chat, prévia da foto e estimativa de alimento avulso | Memória da tela. Cada envio passa pela API | Sensível | Corrigir a estimativa antes da inclusão ou do cadastro | Consentimento de saúde e autorização opcional da GroqCloud | Sem histórico persistente. A conversa da refeição sai da tela ao adicionar ou descartar, a do cadastro ao fechar o formulário. Sair da tela encerra ambas |
 | Contador diário de uso da IA | `usosIA` | Pessoal | Cota diária | Art. 7º, V | Exclusão da conta, por decisão de Lucas |
 | Respostas do quiz (idade, altura, peso, atividade, condições de cuidado) | Só no navegador | Sensível | Sugerir metas | Art. 11, I | Não chegam ao servidor. Só o plano confirmado é gravado |
 | Fotos de refeição, rótulo e páginas do plano alimentar | Memória da API | Sensível | Leitura pela IA | Art. 11, I, com confirmação a cada plano | Não são gravadas. O EXIF/GPS é removido antes do envio |
@@ -41,7 +42,7 @@ Não há análise de uso, publicidade, rastreadores ou cookies de terceiros. O r
 | MongoDB Atlas (M0), da MongoDB, Inc. (EUA) | Todos os dados da tabela acima | Cluster na AWS `sa-east-1`, **São Paulo**. Conferido em 18/12/2026 pelas etiquetas do comando `hello` do MongoDB, sem expor a conexão |
 | Render, da Render Services, Inc. (EUA) | Todo pedido à API, em trânsito e em memória | **Fora do Brasil**: o Render não tem região no Brasil. O serviço `docecontrole-api` fica em Oregon (EUA), conferido no painel em 18/12/2026 |
 | Vercel, da Vercel Inc. (EUA) | Páginas e todo pedido à API, no repasse de `/api` | Os dados passam pela rede global da Vercel em trânsito, inclusive fora do Brasil |
-| GroqCloud | Descrição, foto ou páginas do plano e o catálogo de alimentos do usuário, só com consentimento | Habilitar Zero Data Retention ([README](../README.md#ativar-a-groqcloud)) |
+| GroqCloud | Texto, foto ou páginas do plano e, para refeições, catálogo de alimentos, só com consentimento. Nas respostas, também a estimativa em revisão | Habilitar Zero Data Retention ([README](../README.md#ativar-a-groqcloud)) |
 | Open Food Facts | Só o número do código de barras | Sem dado pessoal |
 | YouTube | Nada é enviado pelo TatuFit | O link abre em outra aba. A partir daí vale a política do YouTube |
 
@@ -119,6 +120,8 @@ A Resolução CD/ANPD nº 15/2024 pede o registro de todo incidente, mesmo sem c
 | 18/12/2026 | O commit `2b7729a` (prazo de guarda da opção A) foi enviado ao GitHub às 13h57 (horário de Brasília), ficou no ar no Render das 13h59 às 14h13 (painel do Render, eventos de deploy) e, ao iniciar, apagou as sugestões da IA já confirmadas. Minutos depois, Lucas decidiu que os registros de IA devem continuar no banco. | 6 sugestões confirmadas de 17 e 18/12/2026, com os itens que a IA propôs. As 6 refeições gravadas a partir delas continuaram intactas e marcadas como feitas com IA. Os contadores de uso eram todos de 17 e 18/12 e não foram apagados. Nada vazou. | `d16daf1`, enviado às 14h01 e no ar às 14h13, desfez a limpeza. Às 15h35, a contagem continuava em 6, então nada mais se perdeu no intervalo. O Atlas M0 não tem cópia de segurança, então as 6 sugestões não podem ser recuperadas. | Não exigida: perda pequena, sem vazamento e sem dano relevante, porque as refeições ficaram. |
 
 ## Pendências que dependem de Lucas
+
+**Revisão de 19/12/2026** — O chat mantém finalidade, operadores, transferências, direitos e prazo de guarda. Nenhuma decisão nova de privacidade pendente. A política e as telas de consentimento explicam o contexto das respostas, sem mudar a versão dos termos. A GroqCloud recebe os nomes e pesos da lista em revisão ou os dados nutricionais da estimativa avulsa. A API não reenvia mensagens nem fotos anteriores. O texto livre não tem campo de armazenamento. As descrições curtas dos itens continuam no JSON da sugestão, com as mesmas regras de exportação e exclusão. O teste com duas contas cobre isolamento, revogação e manutenção da sugestão confirmada. A Vercel passou a repetir também o cabeçalho `Cross-Origin-Resource-Policy` da API.
 
 Lucas respondeu em 18/12/2026. Situação de cada uma:
 

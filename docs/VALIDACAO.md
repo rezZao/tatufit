@@ -1,5 +1,13 @@
 # Validação do TatuFit
 
+## 19/12/2026 · Chat de estimativas
+
+- `dotnet build -m:1` sem avisos ou erros e `npm --prefix frontend run build` aprovado. O build paralelo inicial terminou sem diagnóstico no ambiente restrito. A execução em série com restauração passou.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs` aprovou 30 de 30. Em seguida, `dotnet run --no-build --project backend/DoceControle.Tests` aprovou 11 verificações puras e 48 de integração. Os testes com o Atlas usaram bancos descartáveis e acesso de rede liberado para a execução. GroqCloud e Open Food Facts simulados.
+- A API recebeu foto com legenda, correção por texto sem reenviar a foto, troca e remoção simultâneas, ajuste de peso, acréscimo, resposta sem mudança, nova foto e descarte parcial. Conferidos o isolamento entre duas contas, a cota devolvida após resposta inválida, os bloqueios de Premium, consentimento e cota, a exportação sem texto da conversa, a confirmação única e a preservação da sugestão confirmada após revogar a IA. O cadastro avulso recebeu contexto sem criar alimento automaticamente.
+- Navegador com build local, conta fictícia e respostas simuladas. Foto de teste com legenda, Enter, arroz de 100 g preservado e frango de 120 g trocado por tilápia. Os totais ficaram zerados até **Adicionar à refeição**, depois surgiram dois itens editáveis, sem duplicação. Na criação avulsa, a correção de pão para pão integral apareceu antes de salvar. A 375 px, as duas abas ficaram lado a lado, a troca de aba preservou o rascunho e o descarte manteve a banana escolhida manualmente.
+- Não validados nesta etapa o reconhecimento com a GroqCloud real, a câmera de celular físico, o leitor de tela, um código de barras real e o site publicado. O simulador visual serviu os arquivos compilados e respostas fictícias sem o ícone do cabeçalho. Os testes de API usaram o backend real separadamente.
+
 ## 18/12/2026 · Envio e registros de IA mantidos no banco
 
 - Envio ao GitHub autorizado por Lucas: `8dfe0bf..c902b20` às 13h57 e a reversão `d16daf1` às 14h01. A conferência do pacote enviado não achou segredo ou conexão. O único dado pessoal é o e-mail de contato que Lucas escolheu.

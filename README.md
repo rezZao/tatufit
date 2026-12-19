@@ -70,6 +70,12 @@ O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitu
 5. Em **Hoje**, clique em **+ Refeição**. Confira consumo e saldo. **Histórico** permite consultar outros dias e abrir o relatório para imprimir ou salvar em PDF. O avatar abre as opções de conta e saída.
 6. Para importar metas, abra **Importar plano alimentar com IA** em Metas, confirme cada envio e revise as informações antes de salvar. A porcentagem de treino é sempre escolhida por você.
 
+### Corrigir uma estimativa antes de registrar
+
+Em **+ Refeição → Chat com IA**, escreva o que comeu, anexe uma foto ou combine os dois. A foto exige Premium. Confira a lista numerada e responda, por exemplo, “Era tilápia no lugar do frango”, “O item 2 tinha 80 g” ou “Também tomei um suco”. Cada análise bem-sucedida usa uma unidade da cota. O histórico da conversa só fica na tela durante a revisão.
+
+Use **Adicionar à refeição** quando a estimativa estiver certa. Só então cada item entra na lista editável e nos totais. Confira as porções e use **Confirmar e gravar**. Para acrescentar algo manualmente, abra **Banco de alimentos**. Em **Criar alimento → Chat com IA**, confira a estimativa por 100 g, responda se necessário e escolha **Revisar antes de salvar**. O cadastro só acontece com **Salvar alimento**. Alimentos novos estimados no prato também podem ser cadastrados ao gravar a refeição.
+
 ## Executar localmente
 
 Use o SDK .NET 10 e Node.js com npm. Para o PDF.js use Node 22.13 ou mais recente da linha 22, ou Node 24 ou superior. O ambiente validado usou Node 24. Execute os comandos na pasta que contém `DoceControle.slnx`.
@@ -116,7 +122,7 @@ Configure segredos **somente por variáveis de ambiente**. Nunca inclua valores 
 
 ### Integrações e privacidade
 
-- Para identificar uma refeição, a GroqCloud recebe a descrição ou foto escolhida e os nomes e porções do catálogo, inclusive de alimentos pessoais. Fichas, treinos, nome e e-mail da conta não são anexados. Confira se o conteúdo enviado contém dados pessoais.
+- Para identificar uma refeição, a GroqCloud recebe o texto e a foto que você enviar e os nomes e porções do catálogo, inclusive de alimentos pessoais. Ao responder, recebe também a estimativa em revisão. Fotos e mensagens anteriores não são reenviadas. Fichas, treinos, nome e e-mail da conta não são anexados. Confira se o conteúdo enviado contém dados pessoais.
 - A IA pode identificar refeições ou estimar dados de um alimento. Fotos de refeição e rótulo exigem o plano premium. A leitura de plano alimentar por foto ou PDF exige confirmação específica a cada envio, inclusive no plano gratuito.
 - Os arquivos são processados em memória e enviados ao provedor externo após consentimento. O TatuFit não persiste os arquivos. O documento pode conter dados pessoais. A aplicação guarda o contador de uso e os itens das sugestões de refeição confirmadas até a exclusão da conta. O usuário confere os valores antes de gravar uma refeição ou plano.
 - O navegador lê o código de barras. Se o produto não estiver na base local, a API consulta o [Open Food Facts](https://world.openfoodfacts.org) pelo número. Confira os dados colaborativos com o rótulo.

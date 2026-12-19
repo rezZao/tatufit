@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 19/12/2026 · Correção de estimativas por chat
+
+Lucas pediu foto e texto juntos e a possibilidade de corrigir um item da estimativa sem repetir os demais. Esclareceu que o chat antecede a inclusão e que cada alimento continua separado. A API aceita correções sobre a sugestão pendente e sobre um alimento avulso (`f12d5cd`). O site separa **Chat com IA** e **Banco de alimentos**, aguarda a revisão e preserva o cadastro e a gravação explícitos (`4e044e1`). Cada análise concluída segue a cota atual. Nenhuma RN numerada mudou. [Regras](REGRAS.md#refeições-alimentos-e-ia), [contratos](API.md) e [testes](VALIDACAO.md). Entrega local, sem publicação.
+
 ## 18/12/2026 · Login fora do ar pelo Render
 
 Lucas não conseguiu entrar pelo celular. O login respondia `503` em qualquer aparelho, com `x-render-routing: hibernate-wake-error`: o Render gratuito não religava a API adormecida, durante um incidente do próprio Render ("Free services not spinning up", aberto às 14h31). O formulário de login, a API e o Atlas estavam certos. A API era paga até a noite anterior, quando o Blueprint aplicou o `plan: free` do `render.yaml`. Com a autorização de Lucas, voltou ao plano 0.5c-512mb (US$ 7/mês) às 16h14, e o `render.yaml` passou a dizer o mesmo. Logo depois, o site respondeu ao login em 1 segundo. Detalhes e como diagnosticar em [CONTINUIDADE.md](../CONTINUIDADE.md).
