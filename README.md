@@ -72,6 +72,8 @@ O importador lê `%LOCALAPPDATA%\DoceControle\dieta\dieta.db` somente para leitu
 
 ### Corrigir uma estimativa antes de registrar
 
+Use **Câmera** para tirar a foto ou **Galeria** para escolher uma imagem. Em celulares compatíveis, o TatuFit pede a câmera traseira. No computador, permita o acesso à webcam quando o navegador solicitar. Confira a prévia e toque em **Enviar** ou **Responder**. Para substituir a foto, escolha uma das duas opções de novo. Se cancelar, a foto anterior continua anexada.
+
 Em **+ Refeição → Chat com IA**, escreva o que comeu, anexe uma foto ou combine os dois. A foto exige Premium. Confira a lista numerada e responda, por exemplo, “Era tilápia no lugar do frango”, “O item 2 tinha 80 g” ou “Também tomei um suco”. Cada análise bem-sucedida usa uma unidade da cota. O histórico da conversa só fica na tela durante a revisão.
 
 Use **Adicionar à refeição** quando a estimativa estiver certa. Só então cada item entra na lista editável e nos totais. Confira as porções e use **Confirmar e gravar**. Para acrescentar algo manualmente, abra **Banco de alimentos**. Em **Criar alimento → Chat com IA**, confira a estimativa por 100 g, responda se necessário e escolha **Revisar antes de salvar**. O cadastro só acontece com **Salvar alimento**. Alimentos novos estimados no prato também podem ser cadastrados ao gravar a refeição.
@@ -89,7 +91,7 @@ dotnet run --project backend/DoceControle.Api
 
 Abra [o site local](http://localhost:5187). O build do Vite gera `backend/DoceControle.Api/wwwroot`. Se só a API responder, confira o build do frontend. Para recarga automática, mantenha a API na porta 5187 e execute `npm --prefix frontend run dev` em outro terminal. Abra [o Vite](http://localhost:5173), que encaminha `/api` para a API local.
 
-Para executar os testes após compilar, rode `node --test testes/quiz-metas.test.mjs` (cálculo do quiz, sem banco), `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. Eles usam apenas dados fictícios e um servidor local que simula a GroqCloud. Com `Mongo__ConexaoUrl` no ambiente, criam bancos descartáveis `tatufit_teste_*` no mesmo cluster e os apagam ao final, sem tocar no banco `tatufit`. Sem a variável, rodam só as verificações que não usam banco. Não rode os dois ao mesmo tempo: os testes em C# apagam os bancos de teste que encontram.
+Para executar os testes após compilar, rode `node --test testes/quiz-metas.test.mjs testes/camera.test.mjs` (quiz e câmera simulada, sem banco), `node --test testes/etapa1.test.mjs` e depois `dotnet run --no-build --project backend/DoceControle.Tests`. Eles usam apenas dados fictícios e um servidor local que simula a GroqCloud. Com `Mongo__ConexaoUrl` no ambiente, criam bancos descartáveis `tatufit_teste_*` no mesmo cluster e os apagam ao final, sem tocar no banco `tatufit`. Sem a variável, rodam só as verificações que não usam banco. Execute as duas suítes de integração em sequência porque os testes em C# apagam os bancos de teste que encontram.
 
 ### Ativar a GroqCloud
 

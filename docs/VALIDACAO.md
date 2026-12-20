@@ -1,5 +1,13 @@
 # Validação do TatuFit
 
+## 20/12/2026 · Câmera e galeria
+
+- `npm --prefix frontend run build`, `dotnet build -m:1` e `git diff --check` aprovados.
+- `node --test testes/etapa1.test.mjs testes/quiz-metas.test.mjs testes/camera.test.mjs` aprovou 33 de 33. Os testes de câmera verificam vídeo sem áudio, preferência pela traseira e liberação das faixas ao fechar, cancelar durante a permissão ou falhar a reprodução. A API e a Vercel coincidem em `camera=(self)`, com microfone e localização bloqueados.
+- `dotnet run --no-build --project backend/DoceControle.Tests` aprovou 11 verificações puras e 49 de integração com bancos descartáveis.
+- No navegador local, com conta, câmera e respostas simuladas, a captura gerou uma prévia junto ao texto da refeição. Em 375 × 812, os dois botões e o envio ficaram acessíveis. Cancelar uma segunda captura preservou a primeira e o texto. A câmera desligou ao capturar e cancelar. **Enviar** obteve a estimativa de teste e o chat manteve as duas opções para a resposta. A recusa de permissão mostrou a orientação de usar a galeria. Em **Metas**, fotografar o plano deixou a autorização desmarcada e a leitura bloqueada.
+- Ainda falta testar o seletor nativo da galeria, a câmera em aparelho físico, a webcam real e a GroqCloud no site publicado. Em Android e iOS, conferir a lente, alternar entre câmera e galeria, corrigir a estimativa por texto e revisar os itens separados. Repetir com rótulo no cadastro, código de barras e troca de foto por PDF no plano. Confirmar que a troca pede nova autorização.
+
 ## 19/12/2026 · Player de exercícios e versão 2 dos termos
 
 - `dotnet build -m:1` sem erros nem avisos e `npm --prefix frontend run build` aprovado. `git diff --check` sem problemas.

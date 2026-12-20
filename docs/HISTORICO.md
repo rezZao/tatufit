@@ -1,5 +1,9 @@
 # Histórico de entregas
 
+## 20/12/2026 · Tirar foto ou escolher da galeria
+
+Lucas pediu as duas opções e autorizou commit e push no GitHub. Os chats de refeição e alimento permitem tirar a foto, revisar, trocar ou remover antes de enviar a mensagem (`dcc4a9d`). O leitor de código de barras e a importação do plano usam o mesmo seletor. O plano continua aceitando PDF e cada envio exige confirmação. A câmera do navegador opera sem áudio e só na origem do TatuFit. Termos v2, cota, acesso Premium e RNs numeradas preservados. Ver [validação](VALIDACAO.md) e [privacidade](LGPD.md).
+
 ## 19/12/2026 · Vídeos dentro do treino
 
 Lucas pediu para ver o vídeo do exercício sem abrir outra aba e aprovou o player opcional e o novo aceite. A versão 2 da política explica a conexão do navegador ao YouTube. A CSP passou a permitir apenas o endereço de incorporação no modo de privacidade avançada (`1b93ead`). O botão **Ver vídeo** carrega o player no catálogo, na ficha, nas ilustrações e no treino. Fechar mantém o progresso e os campos digitados (`dd9a7e3`). Continuam disponíveis a busca externa nos 31 exercícios sem vídeo e o link alternativo dos 273 com vídeo. Nenhuma RN numerada mudou. [Validação](VALIDACAO.md) e [privacidade](LGPD.md). Lucas autorizou o envio à `main` do GitHub, incluindo a documentação `57544aa`. A validação no site publicado permanece pendente.

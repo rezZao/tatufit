@@ -117,6 +117,8 @@ O [índice das ilustrações](EXERCICIOS.md) identifica os 304 pares de imagens 
 
 ## Refeições, alimentos e IA
 
+- Câmera e galeria seguem as mesmas regras de acesso e confirmação. No chat, fotografar anexa a imagem à mensagem em edição. Só enviar a mensagem inicia a análise. Cada alimento continua separado na revisão. Nenhuma RN numerada mudou.
+
 - Uma refeição tem de 1 a 40 itens, todos da base ou criados pelo próprio usuário. Cada quantidade deve ser positiva e de até 5.000 g. A data do registro precisa ser a partir de 2000 e não pode superar o horário do servidor em mais de dois dias.
 - Os três macronutrientes têm valores de 0 a 100 g por 100 g de alimento e soma máxima de 100,5 g por tolerância de arredondamento. A porção de referência é positiva e tem até 2.000 g.
 - Cada usuário pode cadastrar até 300 alimentos. O nome deve ser distinto dos seus alimentos e da base. Alimentos próprios não entram nas porções de exemplo. Um alimento utilizado em refeições não pode ser removido isoladamente.
