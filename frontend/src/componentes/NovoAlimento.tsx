@@ -5,7 +5,8 @@ import { lerCodigoDeBarras } from '../codigoDeBarras'
 import { useContaAtiva } from '../conta'
 import { fmt, lerNumero, prepararFoto, rolarPara } from '../util'
 import { ChatEstimativa, type RespostaChat } from './ChatEstimativa'
-import { Aviso, Icone, Selo } from './Base'
+import { Aviso, Selo } from './Base'
+import { SeletorFoto } from './SeletorFoto'
 
 type Modo = 'manual' | 'ia' | 'codigo'
 
@@ -230,20 +231,7 @@ export function NovoAlimento({
 
       {modo === 'codigo' && (
         <div className="formulario">
-          <label className="botao botao-secundario botao-largo">
-            <Icone nome="mais" tamanho={18} /> Fotografar o código de barras
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="so-leitor"
-              disabled={!!ocupado}
-              onChange={(e) => {
-                void lerFotoDoCodigo(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-          </label>
+          <SeletorFoto desativado={!!ocupado} aoEscolher={lerFotoDoCodigo} />
           <form onSubmit={buscarDigitos} className="formulario-linha">
             <label className="campo">
               <span>Ou digite os números</span>

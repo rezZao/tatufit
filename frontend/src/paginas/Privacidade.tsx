@@ -56,6 +56,11 @@ export function Privacidade() {
         </li>
       </ul>
       <p>
+        Ao tocar em <strong>Câmera</strong>, você pode tirar uma foto em vez de escolher um arquivo da galeria.
+        A prévia da câmera fica no aparelho. O TatuFit não solicita acesso ao microfone. Nos chats e na leitura do
+        plano, só a imagem que você decidir enviar segue para análise. A leitura do código de barras é local.
+      </p>
+      <p>
         O TatuFit não vende dados, não os usa para publicidade e não usa ferramentas de análise de uso.
       </p>
 

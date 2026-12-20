@@ -495,6 +495,7 @@ test('TatuFit com base descartável', { skip: !process.env.Mongo__ConexaoUrl && 
       if (key !== 'Strict-Transport-Security') assert.equal(cabecalhos.get(key), value, key)
     }
     assert.match(cabecalhos.get('Content-Security-Policy'), /frame-src https:\/\/www\.youtube-nocookie\.com\/embed\/;/)
+    assert.match(cabecalhos.get('Permissions-Policy'), /^camera=\(self\), microphone=\(\), geolocation=\(\),/)
     assert.equal(catalogo.filter(e => e.video).length, 273)
     assert.ok(catalogo.every(e => e.video === null || /^[a-zA-Z0-9_-]{11}$/.test(e.video)))
     for (const ex of catalogo) {

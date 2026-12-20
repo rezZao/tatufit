@@ -1212,6 +1212,52 @@ input[type='file'] {
   align-items: flex-start;
 }
 
+.seletor-foto {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.seletor-foto > button {
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: .45rem .75rem;
+  border-radius: .7rem;
+  border: 0;
+  color: var(--acento);
+  background: var(--acento-fundo);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seletor-foto > button:hover { color: var(--acento-forte); }
+.seletor-foto > button:disabled { opacity: .55; cursor: not-allowed; }
+.camera-foto {
+  width: min(95vw, 38rem);
+  max-height: 95dvh;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--raio);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.camera-foto::backdrop { background: #081835aa; }
+.camera-foto video {
+  width: 100%;
+  max-height: max(10rem, 95dvh - 10rem);
+  object-fit: contain;
+  border-radius: .75rem;
+  background: #000;
+}
+.camera-foto .acoes { margin-top: .75rem; }
+.importar-plano .seletor-foto { margin-bottom: .75rem; }
+.importar-plano .texto-apoio { overflow-wrap: anywhere; }
+
 .importar-plano {
   padding: 0.45rem 1.1rem;
   margin-bottom: 1rem;

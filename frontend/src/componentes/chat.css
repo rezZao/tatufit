@@ -71,7 +71,20 @@
   gap: .4rem;
 }
 
-.chat-barra { margin-top: .25rem; }
+.chat-barra { margin-top: .25rem; container-type: inline-size; }
+.chat .chat-barra .seletor-foto > button { padding-inline: .45rem; font-size: .9rem; }
+.chat-barra > .botao { margin-left: auto; }
+@container (max-width: 22rem) {
+  .chat-barra > .botao { width: 2.75rem; padding-inline: 0; }
+  .chat-barra > .botao span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chat .chat-barra .seletor-foto > button { padding-inline: .3rem; gap: .2rem; }
+}
 .chat-barra a, .chat .botao-texto, .chat-pessoa > span:not(.so-leitor) {
   display: flex;
   align-items: center;

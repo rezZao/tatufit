@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, mensagemDeErro, type PlanoAlimentarLido, type MetaPerda } from '../api'
 import { Aviso, Carregando, Icone, Orientacao } from '../componentes/Base'
+import { SeletorFoto } from '../componentes/SeletorFoto'
 import { useConta, useContaAtiva } from '../conta'
 import {
   dataCurta,
@@ -92,7 +93,6 @@ function LeituraPorIA({ resumo, aoLer }: {
   const ia = conta.ia
   const usosRestantes = usosRestantesDaIA(ia)
 
-  const campoArquivo = useRef<HTMLInputElement>(null)
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [selecao, setSelecao] = useState('')
   const pdf = arquivo?.type === 'application/pdf' || arquivo?.name.toLowerCase().endsWith('.pdf')
@@ -134,7 +134,6 @@ function LeituraPorIA({ resumo, aoLer }: {
         return setErro('As imagens ficaram grandes demais. Selecione menos páginas ou outra foto.')
       const r = await api.lerPlanoAlimentar(paginas)
       setArquivo(null)
-      if (campoArquivo.current) campoArquivo.current.value = ''
       aoLer(r.leitura)
       void recarregar()
     } catch (e) {
@@ -179,12 +178,11 @@ function LeituraPorIA({ resumo, aoLer }: {
           <p className="texto-apoio">
             Escolha uma foto ou um PDF de até 4 MB. Revise os valores e horários antes de salvar.
           </p>
-          <label className="campo">
-            <span>Plano alimentar</span>
-            <input type="file" accept="image/*,application/pdf" disabled={lendo || usosRestantes === 0}
-              onChange={e => escolher(e.target.files?.[0])} ref={campoArquivo} />
-          </label>
+          <SeletorFoto aceitarPdf desativado={lendo || usosRestantes === 0} aoEscolher={escolher} />
           {arquivo && <>
+            <p className="texto-apoio">Arquivo selecionado: {arquivo.name}{' '}
+              <button type="button" className="botao-texto" disabled={lendo} onClick={() => escolher(undefined)}>Remover</button>
+            </p>
             {pdf && <label className="campo">
               <span>Páginas do PDF</span>
               <input type="text" placeholder="Ex. 1, 3, 5" value={selecao} disabled={lendo} maxLength={32}

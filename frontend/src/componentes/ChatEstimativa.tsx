@@ -4,6 +4,7 @@ import { mensagemDeErro } from '../api'
 import { useConta, useContaAtiva } from '../conta'
 import { textoUsosDaIA, usosRestantesDaIA } from '../util'
 import { Aviso, Icone } from './Base'
+import { SeletorFoto } from './SeletorFoto'
 import './chat.css'
 
 export interface RespostaChat {
@@ -37,7 +38,6 @@ export function ChatEstimativa({
     estimativaInicial ? [{ ...estimativaInicial, texto: '', foto: false }] : [])
   const [enviando, setEnviando] = useState(false)
   const historico = useRef<HTMLDivElement>(null)
-  const campoFoto = useRef<HTMLInputElement>(null)
   const bloqueado = ocupado || enviando
   const semCota = usosRestantesDaIA(ia) === 0
   const podeEnviar = !bloqueado && !semCota && (foto ? ia.fotoLiberada : texto.trim().length >= 2)
@@ -124,20 +124,13 @@ export function ChatEstimativa({
           }} />
         <div className="chat-barra">
           {ia.fotoLiberada ? (
-            <>
-              <input hidden ref={campoFoto} type="file" accept="image/*" aria-label="Anexar foto"
-                onChange={e => {
-                  if (e.target.files?.[0]) setFoto(e.target.files[0])
-                  e.target.value = ''
-                }} />
-              <button type="button" className="botao-texto" disabled={bloqueado || semCota}
-                onClick={() => campoFoto.current?.click()}>
-                <Icone nome="camera" /> {foto ? 'Trocar foto' : 'Foto'}
-              </button>
-            </>
+            <SeletorFoto desativado={bloqueado || semCota} aoEscolher={arquivo => {
+              setErro('')
+              setFoto(arquivo)
+            }} />
           ) : <Link to="/conta" className="texto-apoio"><Icone nome="camera" tamanho={19} /> Foto · Premium</Link>}
           <button className="botao botao-pequeno" disabled={!podeEnviar}>
-            {turnos.length ? 'Responder' : 'Enviar'} <Icone nome="enviar" tamanho={19} />
+            <span>{turnos.length ? 'Responder' : 'Enviar'}</span> <Icone nome="enviar" tamanho={19} />
           </button>
         </div>
       </form>

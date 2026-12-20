@@ -15,7 +15,7 @@ public static class Seguranca
         "frame-src https://www.youtube-nocookie.com/embed/; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'";
 
     public const string PoliticaPermissoes =
-        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), " +
+        "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), " +
         "magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()";
 
     // Requisições maiores são recusadas com 413. Fotos e páginas do plano chegam reduzidas pelo navegador (até 4 MB).
